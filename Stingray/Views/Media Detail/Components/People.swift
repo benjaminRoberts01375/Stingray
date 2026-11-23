@@ -33,31 +33,7 @@ public struct PeopleBrowserView: View {
                 ForEach(Array(self.people.enumerated()), id: \.offset) { offset, person in
                     Button { /* Temp Focus Workaround */ } label: {
                         VStack(spacing: 0) {
-                            if let blurHash = person.imageHashes?.primary {
-                                AsyncBlurImage(
-                                    blurHash: blurHash,
-                                    blurSize: CGSize(width: 30, height: 45),
-                                    imageURL: self.streamingService.getImageURL(imageType: .primary, mediaID: person.id, width: 600)
-                                )
-                                .frame(width: 350, height: 600)
-                                .clipShape(RoundedRectangle(cornerRadius: 16))
-                            }
-                            else {
-                                ZStack {
-                                    Color.gray
-                                    VStack {
-                                        Image(systemName: "person.slash.fill")
-                                            .accessibilityLabel("Missing person icon")
-                                            .accessibilityHidden(true)
-                                            .font(.title)
-                                        Text("No image available")
-                                            .font(.headline)
-                                            .multilineTextAlignment(.center)
-                                    }
-                                }
-                                .frame(width: 350, height: 600)
-                                .clipShape(RoundedRectangle(cornerRadius: 16))
-                            }
+
                             MarqueeText(text: person.name, animate: self.focusedPerson == offset, font: .headline)
                                 .foregroundStyle(
                                     self.focusedPerson == offset ? AnyShapeStyle(.black) : self.theme.currentTheme.header2
@@ -73,5 +49,40 @@ public struct PeopleBrowserView: View {
         }
         .padding(.vertical)
         .scrollClipDisabled()
+    }
+}
+
+public struct PersonImageView: View {
+    /// Person to display
+    let person: any MediaPersonProtocol
+    /// Streaming service to load the person's image from
+    let streamingService: any MediaImageProviding
+
+    public var body: some View {
+        if let blurHash = self.person.imageHashes?.primary {
+            AsyncBlurImage(
+                blurHash: blurHash,
+                blurSize: CGSize(width: 30, height: 45),
+                imageURL: self.streamingService.getImageURL(imageType: .primary, mediaID: self.person.id, width: 600)
+            )
+            .frame(width: 350, height: 600)
+            .clipShape(RoundedRectangle(cornerRadius: 16))
+        }
+        else {
+            ZStack {
+                Color.gray
+                VStack {
+                    Image(systemName: "person.slash.fill")
+                        .accessibilityLabel("Missing person icon")
+                        .accessibilityHidden(true)
+                        .font(.title)
+                    Text("No image available")
+                        .font(.headline)
+                        .multilineTextAlignment(.center)
+                }
+            }
+            .frame(width: 350, height: 600)
+            .clipShape(RoundedRectangle(cornerRadius: 16))
+        }
     }
 }
