@@ -18,22 +18,27 @@ public struct PeopleBrowserView: View {
 
     @FocusState private var focusedPerson: Int?
 
+    @Binding private var navigation: NavigationPath
+
     /// Displays a list of people's photos, names, and roles
     /// - Parameters:
     ///   - people: People to render
     ///   - streamingService: Location to load media from
-    public init(people: [any MediaPersonProtocol], streamingService: MediaImageProviding) {
+    ///   - navigation: App navigation
+    public init(people: [any MediaPersonProtocol], streamingService: MediaImageProviding, navigation: Binding<NavigationPath>) {
         self.people = people
         self.streamingService = streamingService
+        self._navigation = navigation
     }
 
     public var body: some View {
         ScrollView(.horizontal) {
             LazyHStack {
                 ForEach(Array(self.people.enumerated()), id: \.offset) { offset, person in
-                    Button { /* Temp Focus Workaround */ } label: {
+                    Button { self.navigation.append(person) }
+                    label: {
                         VStack(spacing: 0) {
-
+                            PersonImageView(person: person, streamingService: self.streamingService)
                             MarqueeText(text: person.name, animate: self.focusedPerson == offset, font: .headline)
                                 .foregroundStyle(
                                     self.focusedPerson == offset ? AnyShapeStyle(.black) : self.theme.currentTheme.header2
@@ -54,9 +59,9 @@ public struct PeopleBrowserView: View {
 
 public struct PersonImageView: View {
     /// Person to display
-    let person: any MediaPersonProtocol
+    public let person: any MediaPersonProtocol
     /// Streaming service to load the person's image from
-    let streamingService: any MediaImageProviding
+    public let streamingService: any MediaImageProviding
 
     public var body: some View {
         if let blurHash = self.person.imageHashes?.primary {

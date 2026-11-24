@@ -273,6 +273,63 @@ fileprivate struct MediaGroupLoader: View {
     }
 }
 
+/// Display a library of a person's media
+public struct PersonLoader: View {
+    /// Person to load media for
+    public let person: any MediaPersonProtocol
+    /// Streaming service to load media from
+    public var streamingService: any LibraryProviding & MediaImageProviding
+    /// App navigation
+    @Binding public var navigation: NavigationPath
+
+    /// Derives the person's media from the service's current library status
+    private var foundMedia: LoadingStatus {
+        switch self.streamingService.libraryStatus {
+        case .available(let libraries), .complete(let libraries):
+            var foundMedia: [MediaStorage] = []
+            for library in libraries {
+                switch library.media {
+                case .available(let medias), .partial(let medias, _):
+                    foundMedia.append(contentsOf: medias.filter { media in
+                        media.mediaMetadata?.people.contains(where: { $0.id == self.person.id }) ?? false
+                    })
+                case .error, .waiting: break
+                }
+            }
+            return .found(foundMedia)
+        case .error(let error): return .error(error)
+        case .retrieving: return .searching
+        }
+    }
+
+    /// Tracks the search effort
+    private enum LoadingStatus {
+        /// Currently searching
+        case searching
+        /// Failed to find media
+        case error(any RError)
+        /// Found media
+        case found([MediaStorage])
+    }
+
+    public var body: some View {
+        switch self.foundMedia {
+        case .searching: ProgressView("Loading Media")
+        case .error(let error): ErrorView(error: error, summary: "Failed to Load Libraries")
+        case .found(let foundMedia):
+            ScrollView {
+                FilteredMediaGridView(
+                    availableGenres: Set(foundMedia.flatMap { $0.genres ?? [] }),
+                    availableMaturityRatings: Set(foundMedia.compactMap { $0.mediaMetadata?.maturity }),
+                    streamingService: self.streamingService,
+                    allMedia: foundMedia,
+                    navigation: $navigation
+                )
+            }
+        }
+    }
+}
+
 /// Placeholder row shown while a dashboard row is still fetching.
 fileprivate struct MediaNavigationLoadingPicker: View {
     /// Number of placeholder cards. Randomized so the skeleton doesn't imply a known result count
@@ -292,9 +349,8 @@ fileprivate struct MediaNavigationLoadingPicker: View {
 /// A single non-focusable placeholder card standing in for a media card that hasn't loaded.
 public struct MediaNavigationLoadingCard: View {
     public var body: some View {
-        Button {
-
-        } label: {
+        Button { }
+        label: {
             VStack {
                 ZStack {
                     Color.gray.opacity(0.2)

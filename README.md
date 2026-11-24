@@ -79,6 +79,7 @@ Configure Stingray to look and feel how you want it.
     - Disable resync button while syncing
     - Support displaying multiple errors
     - Introduce a pill-shaped error button
+    - Support clicking on a person to view all media with that person in it
 - Bug Fixes
   - Fix inconsistent padding around filter and sorting divider
   - Fix edge case where TV shows in a movie (or other type of) library don't load episodes

@@ -162,7 +162,11 @@ public struct TVShowDetailView: View {
                             .font(.title3.bold())
                             .foregroundStyle(self.theme.currentTheme.header1)
                             .padding(.top)
-                        PeopleBrowserView(people: self.media.people, streamingService: streamingService)
+                        PeopleBrowserView(
+                            people: self.media.people,
+                            streamingService: streamingService,
+                            navigation: $navigation
+                        )
                             .focused($focus, equals: .person)
                     }
                 }

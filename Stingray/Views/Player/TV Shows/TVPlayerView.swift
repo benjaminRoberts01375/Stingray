@@ -113,7 +113,11 @@ fileprivate struct AVPlayerViewControllerRepresentable: UIViewControllerRepresen
                 for episode in season.episodes {
                     if let mediaSource = episode.mediaSources.first, mediaSource.id == self.vm.mediaSource.id {
                         let peopleTab = UIHostingController(
-                            rootView: PlayerPeopleView(people: episode.people, streamingService: self.vm.streamingService)
+                            rootView: PlayerPeopleView(
+                                people: episode.people,
+                                streamingService: self.vm.streamingService,
+                                navigation: .constant(NavigationPath())
+                            )
                                 .environment(self.theme)
                         )
                         peopleTab.title = "People"

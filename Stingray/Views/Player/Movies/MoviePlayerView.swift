@@ -142,7 +142,11 @@ fileprivate struct PlayerViewControllerRepresentable: UIViewControllerRepresenta
 
         if !self.vm.media.people.isEmpty {
             let peopleTab = UIHostingController(
-                rootView: PlayerPeopleView(people: self.vm.media.people, streamingService: self.vm.streamingService)
+                rootView: PlayerPeopleView(
+                    people: self.vm.media.people,
+                    streamingService: self.vm.streamingService,
+                    navigation: .constant(NavigationPath())
+                )
                     .environment(self.theme)
             )
             peopleTab.title = "People"

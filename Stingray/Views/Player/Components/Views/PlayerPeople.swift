@@ -14,8 +14,10 @@ public struct PlayerPeopleView: View {
     /// Streaming service used to load each person's photo
     public let streamingService: MediaImageProviding
 
+    @Binding public var navigation: NavigationPath
+
     public var body: some View {
-        PeopleBrowserView(people: self.people, streamingService: self.streamingService)
+        PeopleBrowserView(people: self.people, streamingService: self.streamingService, navigation: $navigation)
             .padding()
             .padding(.horizontal, 24)
             .clipped()
