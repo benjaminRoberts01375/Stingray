@@ -243,6 +243,10 @@ public final class MediaPerson: MediaPersonProtocol, Identifiable, Decodable {
         }
         catch let error { throw JSONError.failedJSONDecode("MediaPerson", error) }
     }
+
+    // Hashable conformance
+    public func hash(into hasher: inout Hasher) { hasher.combine(id) }
+    public static func == (lhs: MediaPerson, rhs: MediaPerson) -> Bool { lhs.id == rhs.id }
 }
 
 /// Holds hashes used to generate preview images.

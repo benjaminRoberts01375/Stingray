@@ -44,7 +44,7 @@ public protocol SpecialFeaturesProtocol: AnyObject {
 }
 
 /// Describes how to hold data about a person for a piece of media
-public protocol MediaPersonProtocol {
+public protocol MediaPersonProtocol: Hashable {
     /// ID of the person
     var id: String { get }
     /// Person's full name
