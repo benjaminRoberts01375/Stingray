@@ -293,7 +293,9 @@ public final class JellyfinModel: SystemInfoProviding, LibraryProviding, PlayerP
 
         // Fully load visible libraries before starting on hidden ones so the UI loads faster
         let batchSize = 100
+        Log.debug("Fetching priority media...")
         await self.fetchMedia(for: libraries.filter { !hiddenLibraryIDs.contains($0.id) }, batchSize: batchSize, flatten: flatten)
+        Log.debug("Fetching secondary media if available...")
         await self.fetchMedia(for: libraries.filter { hiddenLibraryIDs.contains($0.id) }, batchSize: batchSize, flatten: flatten)
         self.libraryStatus = .complete(libraries)
     }
