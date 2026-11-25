@@ -82,6 +82,7 @@ Configure Stingray to look and feel how you want it.
     - Support clicking on a person to view all media with that person in it
     - Remove ultraThinMaterial from metadata and description backgrounds
     - Hide season picker when there's 0-1 seasons
+    - Use loaded image for background blur
 - Bug Fixes
   - Fix inconsistent padding around filter and sorting divider
   - Fix edge case where TV shows in a movie (or other type of) library don't load episodes
@@ -154,7 +155,6 @@ Configure Stingray to look and feel how you want it.
 
 ### Detail Media View
 
-- [ ] Episode thumbnails where the thumbnail cannot fill the container should use the loaded thumbnail to blur background, instead of the unreliable blur hash.
 - [ ] Optionally blur unwatched TV episode thumbnails.
 
 ### Libraries

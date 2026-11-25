@@ -53,9 +53,14 @@ public struct AsyncBlurImage: View {
                 AsyncImage(url: imageURL) { phase in
                     switch phase {
                     case .success(let image):
-                        image
-                            .resizable()
-                            .aspectRatio(contentMode: self.scaleType)
+                        ZStack {
+                            image
+                                .resizable()
+                                .blur(radius: 30)
+                            image
+                                .resizable()
+                                .aspectRatio(contentMode: self.scaleType)
+                        }
                             .opacity(self.fadeIn)
                             .animation(.smooth(duration: 0.5), value: self.fadeIn)
                             .onAppear { self.fadeIn = 1 }
