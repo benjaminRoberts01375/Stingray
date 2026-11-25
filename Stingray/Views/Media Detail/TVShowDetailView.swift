@@ -46,7 +46,7 @@ public struct TVShowDetailView: View {
                 // Logo and basic metadata
                 VStack(spacing: 0) {
                     Spacer(minLength: 0)
-                    MediaLogoView(media: media, streamingService: self.streamingService)
+                    MediaLogoView(media: self.media, streamingService: self.streamingService)
                         .background(alignment: .bottom) { // Subtle black shadow
                             if self.settings.loadMediaBackgroundArt {
                                 let titleShadowSize = 800.0
@@ -74,18 +74,20 @@ public struct TVShowDetailView: View {
                 // Play buttons
                 PlayNavigationView(
                     navigation: $navigation,
-                    media: media,
+                    media: self.media,
                     seasons: self.media.seasons,
-                    streamingService: streamingService
+                    streamingService: self.streamingService
                 )
                 .id("play-button-view")
                 .focused($focus, equals: .play)
                 .disabled({
                     switch self.focus {
-                    case .play, .overview, .season, .metadata, nil:
-                        return false
-                    default:
-                        return true
+                    case .play, .overview, .metadata, .season, .person, nil: return false
+                    case .media:
+                        switch self.media.seasons {
+                        case .failed, .loading, .unloaded: return false
+                        case .loaded(let seasons): return seasons.count > 1
+                        }
                     }
                 }())
                 .task {
@@ -101,26 +103,28 @@ public struct TVShowDetailView: View {
                 case .loaded(let seasons):
                     // Season selector
                     ScrollViewReader { svrProxy in
-                        ScrollView(.horizontal) {
-                            HStack {
-                                SeasonSelectorView(
-                                    seasons: seasons,
-                                    focus: $focus,
-                                    scrollProxy: svrProxy
-                                )
+                        if seasons.count > 1 { // Only show if there's multiple seasons
+                            ScrollView(.horizontal) {
+                                HStack {
+                                    SeasonSelectorView(
+                                        seasons: seasons,
+                                        focus: $focus,
+                                        scrollProxy: svrProxy
+                                    )
+                                }
                             }
+                            .scrollClipDisabled()
+                            .padding(32)
+                            .opacity(self.shouldRevealBottomShelf ? 1 : 0)
                         }
-                        .scrollClipDisabled()
-                        .padding(32)
-                        .opacity(shouldRevealBottomShelf ? 1 : 0)
 
                         // Episode selector
                         ScrollView(.horizontal) {
                             LazyHStack {
                                 EpisodeSelectorView(
-                                    media: media,
+                                    media: self.media,
                                     seasons: seasons,
-                                    streamingService: streamingService,
+                                    streamingService: self.streamingService,
                                     focus: $focus,
                                     navigation: $navigation
                                 )
@@ -134,7 +138,7 @@ public struct TVShowDetailView: View {
                         .scrollClipDisabled()
                         .padding(.horizontal)
                         .padding(.bottom)
-                        .offset(y: shouldRevealBottomShelf ? 0 : -100)
+                        .offset(y: self.shouldRevealBottomShelf ? 0 : -100)
                     }
                 case .unloaded, .loading: ProgressView("Loading Seasons...")
                 case .failed(let error): ErrorView(error: error, summary: "Failed to load seasons")
@@ -173,8 +177,8 @@ public struct TVShowDetailView: View {
             }
             .scrollClipDisabled()
             .padding(32)
-            .offset(y: shouldRevealBottomShelf ? 0 : 500)
-            .animation(.spring(.smooth), value: shouldRevealBottomShelf)
+            .offset(y: self.shouldRevealBottomShelf ? 0 : 500)
+            .animation(.spring(.smooth), value: self.shouldRevealBottomShelf)
         }
         .ignoresSafeArea()
         .task { // Yep. I hate it too. Apple TVs are having issues selecting the play button if it changes type.
@@ -270,7 +274,7 @@ fileprivate struct PlayNavigationView: View {
                 }
             default:
                 // Single source button and menu
-                if mediaSources.count == 1 {
+                if self.mediaSources.count == 1 {
                     let mediaSource = self.mediaSources[0]
                     // Single item that's unwatched - show button
                     if mediaSource.startPoint == 0 {
@@ -295,14 +299,14 @@ fileprivate struct PlayNavigationView: View {
                     }
                     // Single item that's partially watched - show streamlined menu
                     else {
-                        Menu("\(Image(systemName: "play")) \(title)") {
-                            Button { navigateToPlayer(for: mediaSource, startPoint: mediaSource.startPoint) }
+                        Menu("\(Image(systemName: "play")) \(self.title)") {
+                            Button { self.navigateToPlayer(for: mediaSource, startPoint: mediaSource.startPoint) }
                             label: {
-                                Label("Resume \(media.title)", systemImage: "play.fill")
+                                Label("Resume \(self.media.title)", systemImage: "play.fill")
                                 Text("Continue from \(String(from: mediaSource.startPoint))")
                             }
-                            Button { navigateToPlayer(for: mediaSource, startPoint: .zero) }
-                            label: { Label("Restart \(media.title)", systemImage: "memories") }
+                            Button { self.navigateToPlayer(for: mediaSource, startPoint: .zero) }
+                            label: { Label("Restart \(self.media.title)", systemImage: "memories") }
                         }
                         .accessibilityLabel("Play button menu")
                     }
@@ -310,10 +314,10 @@ fileprivate struct PlayNavigationView: View {
                 // Multiple media sources
                 else {
                     // If there are multiple sources but all unwatched, show only "play" options that start from beginning
-                    if (mediaSources.allSatisfy { $0.startPoint == 0 }) {
+                    if (self.mediaSources.allSatisfy { $0.startPoint == 0 }) {
                         Menu("\(Image(systemName: "play")) \(title)") {
-                            ForEach(mediaSources, id: \.id) { mediaSource in
-                                Button { navigateToPlayer(for: mediaSource, startPoint: mediaSource.startPoint) }
+                            ForEach(self.mediaSources, id: \.id) { mediaSource in
+                                Button { self.navigateToPlayer(for: mediaSource, startPoint: mediaSource.startPoint) }
                                 label: { Label(mediaSource.name, systemImage: "play.fill") }
                                     .id(mediaSource.id)
                             }
@@ -324,9 +328,9 @@ fileprivate struct PlayNavigationView: View {
                     else {
                         Menu("\(Image(systemName: "play")) \(title)") {
                             Section("Resume") {
-                                ForEach(mediaSources, id: \.id) { mediaSource in
+                                ForEach(self.mediaSources, id: \.id) { mediaSource in
                                     if mediaSource.startPoint != 0 {
-                                        Button { navigateToPlayer(for: mediaSource, startPoint: mediaSource.startPoint)
+                                        Button { self.navigateToPlayer(for: mediaSource, startPoint: mediaSource.startPoint)
                                         } label: {
                                             Label(mediaSource.name, systemImage: "play.fill")
                                             Text("Continue from \(String(from: mediaSource.startPoint))")
@@ -336,8 +340,8 @@ fileprivate struct PlayNavigationView: View {
                                 }
                             }
                             Section("Restart") {
-                                ForEach(mediaSources, id: \.id) { mediaSource in
-                                    Button { navigateToPlayer(for: mediaSource, startPoint: .zero) }
+                                ForEach(self.mediaSources, id: \.id) { mediaSource in
+                                    Button { self.navigateToPlayer(for: mediaSource, startPoint: .zero) }
                                     label: { Label(mediaSource.name, systemImage: "memories") }
                                         .id(mediaSource.id)
                                 }
@@ -392,7 +396,7 @@ fileprivate struct SeasonSelectorView: View {
                 if let firstEpisode = season.episodes.first {
                     // Scroll to the first episode of the season
                     withAnimation {
-                        scrollProxy.scrollTo(firstEpisode.id, anchor: .center)
+                        self.scrollProxy.scrollTo(firstEpisode.id, anchor: .center)
                     }
                     // Small delay to ensure the view is loaded before transferring focus
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
@@ -403,7 +407,7 @@ fileprivate struct SeasonSelectorView: View {
             label: { Text(season.title) }
                 .padding(16)
                 .background {
-                    if season.id == lastFocusedSeasonID {
+                    if season.id == self.lastFocusedSeasonID {
                         Capsule()
                             .opacity(0.25)
                     }
@@ -418,14 +422,10 @@ fileprivate struct SeasonSelectorView: View {
                 .focused($focus, equals: .season(season.id))
                 .disabled({
                     switch focus {
-                    case .play, .overview, .metadata:
-                        return true
-                    case .media(let mediaID):
-                        return !season.episodes.contains { $0.id == mediaID }
-                    case nil:
-                        return season.id != lastFocusedSeasonID
-                    case .season, .person:
-                        return false
+                    case .play, .overview, .metadata: return true
+                    case .media(let mediaID): return !season.episodes.contains { $0.id == mediaID }
+                    case nil: return season.id != self.lastFocusedSeasonID
+                    case .season, .person: return false
                     }
                 }())
         }
@@ -436,8 +436,7 @@ fileprivate struct SeasonSelectorView: View {
                 if let season = seasons.first(where: { $0.episodes.contains { $0.id == mediaID } }) {
                     lastFocusedSeasonID = season.id
                 }
-            default:
-                break
+            default: break
             }
         }
     }
@@ -459,14 +458,14 @@ fileprivate struct EpisodeSelectorView: View {
     @Binding var navigation: NavigationPath
 
     var body: some View {
-        ForEach(seasons, id: \.id) { season in
+        ForEach(self.seasons, id: \.id) { season in
             ForEach(season.episodes, id: \.id) { episode in
                 if let source = episode.mediaSources.first {
                     EpisodeView(
-                        media: media,
+                        media: self.media,
                         source: source,
-                        streamingService: streamingService,
-                        seasons: seasons,
+                        streamingService: self.streamingService,
+                        seasons: self.seasons,
                         episode: episode,
                         focus: $focus,
                         navigation: $navigation
@@ -505,19 +504,19 @@ fileprivate struct EpisodeView: View {
         VStack {
             // Episode thumbnail with navigation capabilities
             EpisodeNavigationView(
-                media: media,
-                mediaSource: source,
-                streamingService: streamingService,
-                seasons: seasons,
-                episode: episode,
+                media: self.media,
+                mediaSource: self.source,
+                streamingService: self.streamingService,
+                seasons: self.seasons,
+                episode: self.episode,
                 navigation: $navigation
             )
             .focused($focus, equals: .media(episode.id))
             .focused($isFocused, equals: true)
-            .offset(y: isFocused ? -16 : 0)
-            .animation(.easeOut(duration: 0.5), value: isFocused)
+            .offset(y: self.isFocused ? -16 : 0)
+            .animation(.easeOut(duration: 0.5), value: self.isFocused)
             .onMoveCommand { direction in
-                if direction == .up, let seasonID = (seasons.first { $0.episodes.contains { $0.id == episode.id } }?.id) {
+                if direction == .up, let seasonID = (self.seasons.first { $0.episodes.contains { $0.id == self.episode.id } }?.id) {
                     self.focus = .season(seasonID)
                 }
             }
@@ -527,17 +526,17 @@ fileprivate struct EpisodeView: View {
                 VStack(alignment: .leading) {
                     // Season and episode number
                     HStack(spacing: 0) {
-                        if let season = (seasons.first { $0.episodes.contains { $0.id == episode.id } }) {
-                            Text("\(season.title), Episode \(episode.episodeNumber)")
+                        if let season = (self.seasons.first { $0.episodes.contains { $0.id == self.episode.id } }) {
+                            Text("\(season.title), Episode \(self.episode.episodeNumber)")
                         }
-                        else { Text("Episode \(episode.episodeNumber)") }
+                        else { Text("Episode \(self.episode.episodeNumber)") }
                         Spacer()
                     }
                     .lineLimit(2)
                     .truncationMode(.middle)
-                    .opacity(episode.overview != nil ? 0.5 : 1)
+                    .opacity(self.episode.overview != nil ? 0.5 : 1)
 
-                    if let overview = episode.overview {
+                    if let overview = self.episode.overview {
                         VStack(alignment: .leading, spacing: 0) {
                             Text(overview)
                                 .lineLimit(5)
@@ -548,7 +547,7 @@ fileprivate struct EpisodeView: View {
                         .sheet(isPresented: $showDetails) {
                             VStack {
                                 Spacer()
-                                MediaLogoView(media: media, streamingService: self.streamingService)
+                                MediaLogoView(media: self.media, streamingService: self.streamingService)
                                     .padding()
                                 Spacer()
                                 Text(overview)
@@ -566,7 +565,7 @@ fileprivate struct EpisodeView: View {
                 .padding(16)
                 .background {
                     RoundedRectangle(cornerRadius: 20)
-                        .fill(Color.white.opacity(isFocused ? 0.1 : 0))
+                        .fill(Color.white.opacity(self.isFocused ? 0.1 : 0))
                 }
                 .padding(-16)
             }
@@ -601,11 +600,11 @@ fileprivate struct EpisodeNavigationView: View {
         Button {
             navigation.append(
                 TVPlayerViewModel(
-                    media: media,
-                    mediaSource: mediaSource,
-                    startTime: CMTimeMakeWithSeconds(mediaSource.startPoint, preferredTimescale: 1),
+                    media: self.media,
+                    mediaSource: self.mediaSource,
+                    startTime: CMTimeMakeWithSeconds(self.mediaSource.startPoint, preferredTimescale: 1),
                     streamingService: self.streamingService,
-                    seasons: seasons,
+                    seasons: self.seasons,
                     settingsModel: self.settings
                 )
             )

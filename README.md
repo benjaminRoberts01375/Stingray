@@ -81,6 +81,7 @@ Configure Stingray to look and feel how you want it.
     - Introduce a pill-shaped error button
     - Support clicking on a person to view all media with that person in it
     - Remove ultraThinMaterial from metadata and description backgrounds
+    - Hide season picker when there's 0-1 seasons
 - Bug Fixes
   - Fix inconsistent padding around filter and sorting divider
   - Fix edge case where TV shows in a movie (or other type of) library don't load episodes
