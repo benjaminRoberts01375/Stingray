@@ -16,16 +16,14 @@ public struct MediaOverview: View {
     public let media: any MediaMetadataProtocol
 
     public var body: some View {
-        Button {} label: {
+        Button { } label: {
             VStack(alignment: .leading) {
-                if !media.description.isEmpty {
+                if !self.media.description.isEmpty {
                     Text("Description")
                         .font(.headline.bold())
                         .lineLimit(2)
-                        .foregroundStyle(
-                            self.isFocused ? AnyShapeStyle(.black) : self.theme.currentTheme.header2
-                        )
-                    Text(media.description)
+                        .foregroundStyle(self.isFocused ? AnyShapeStyle(.black) : self.theme.currentTheme.header2)
+                    Text(self.media.description)
                         .multilineTextAlignment(.leading)
                 }
                 else {
@@ -35,8 +33,6 @@ public struct MediaOverview: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
-        .background(.ultraThinMaterial)
-        .clipShape(.buttonBorder)
         .focused($isFocused, equals: true)
     }
 }
@@ -50,40 +46,34 @@ public struct MediaMetadata: View {
     public let media: any MediaMetadataProtocol
 
     public var body: some View {
-        Button {} label: {
+        Button { } label: {
             VStack(alignment: .leading, spacing: 16) {
-                if !media.genres.isEmpty || media.releaseDate != nil || media.maturity != nil {
-                    if !media.genres.isEmpty {
+                if !self.media.genres.isEmpty || self.media.releaseDate != nil || self.media.maturity != nil {
+                    if !self.media.genres.isEmpty {
                         VStack(alignment: .leading) {
                             Text("Genres")
                                 .font(.headline.bold())
                                 .lineLimit(2)
-                                .foregroundStyle(
-                                    self.isFocused ? AnyShapeStyle(.black) : self.theme.currentTheme.header2
-                                )
-                            Text(media.genres.joined(separator: ", "))
+                                .foregroundStyle(self.isFocused ? AnyShapeStyle(.black) : self.theme.currentTheme.header2)
+                            Text(self.media.genres.joined(separator: ", "))
                                 .multilineTextAlignment(.leading)
                         }
                     }
-                    if let releaseDate = media.releaseDate {
+                    if let releaseDate = self.media.releaseDate {
                         VStack(alignment: .leading) {
                             Text("Released")
                                 .font(.headline.bold())
                                 .lineLimit(2)
-                                .foregroundStyle(
-                                    self.isFocused ? AnyShapeStyle(.black) : self.theme.currentTheme.header2
-                                )
+                                .foregroundStyle(self.isFocused ? AnyShapeStyle(.black) : self.theme.currentTheme.header2)
                             Text(String(Calendar.current.component(.year, from: releaseDate)))
                                 .lineLimit(1)
                         }
                     }
-                    if let maturity = media.maturity {
+                    if let maturity = self.media.maturity {
                         Text("Maturity")
                             .font(.headline.bold())
                             .lineLimit(1)
-                            .foregroundStyle(
-                                self.isFocused ? AnyShapeStyle(.black) : self.theme.currentTheme.header2
-                            )
+                            .foregroundStyle(self.isFocused ? AnyShapeStyle(.black) : self.theme.currentTheme.header2)
                         Text(maturity)
                             .lineLimit(1)
                     }
@@ -95,8 +85,6 @@ public struct MediaMetadata: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
-        .background(.ultraThinMaterial)
-        .clipShape(.buttonBorder)
         .focused($isFocused, equals: true)
     }
 }
