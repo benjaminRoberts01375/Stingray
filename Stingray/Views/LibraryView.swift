@@ -179,6 +179,7 @@ public struct FilteredMediaGridView<ButtonContent: View>: View {
                         streamingService: self.streamingService,
                         navigation: $navigation
                     )
+                    .focusSection()
                 }
                 else { // Shelves
                     MediaGridToggleView(
