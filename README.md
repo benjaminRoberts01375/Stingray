@@ -94,6 +94,7 @@ Configure Stingray to look and feel how you want it.
     - When the detail media view becomes loaded, and seasons previously failed to load, try again
   - Support dropping pages when requesting library media
   - Support retrying when a library fails to load content
+  - Improved bottom shelf sliding animation to fix overlapping issues
 - Performance
   - Reduced number of checks for library filters and maturity settings
   - Cache profile images

@@ -98,82 +98,91 @@ public struct TVShowDetailView: View {
                     }
                 }
 
-                // TV Episodes
-                switch self.media.seasons {
-                case .loaded(let seasons):
-                    // Season selector
-                    ScrollViewReader { svrProxy in
-                        if seasons.count > 1 { // Only show if there's multiple seasons
+                VStack {
+                    // TV Episodes
+                    switch self.media.seasons {
+                    case .loaded(let seasons):
+                        // Season selector
+                        ScrollViewReader { svrProxy in
+                            if seasons.count > 1 { // Only show if there's multiple seasons
+                                ScrollView(.horizontal) {
+                                    HStack {
+                                        SeasonSelectorView(
+                                            seasons: seasons,
+                                            focus: $focus,
+                                            scrollProxy: svrProxy
+                                        )
+                                    }
+                                }
+                                .scrollClipDisabled()
+                                .padding(32)
+                                .opacity(self.shouldRevealBottomShelf ? 1 : 0)
+                            }
+
+                            // Episode selector
                             ScrollView(.horizontal) {
-                                HStack {
-                                    SeasonSelectorView(
+                                LazyHStack {
+                                    EpisodeSelectorView(
+                                        media: self.media,
                                         seasons: seasons,
+                                        streamingService: self.streamingService,
                                         focus: $focus,
-                                        scrollProxy: svrProxy
+                                        navigation: $navigation
                                     )
                                 }
                             }
+                            .task {
+                                if let nextEpisodeID = seasons.nextUp()?.id {
+                                    svrProxy.scrollTo(nextEpisodeID, anchor: .center)
+                                }
+                            }
                             .scrollClipDisabled()
-                            .padding(32)
-                            .opacity(self.shouldRevealBottomShelf ? 1 : 0)
+                            .padding(.horizontal)
+                            .padding(.bottom)
                         }
-
-                        // Episode selector
-                        ScrollView(.horizontal) {
-                            LazyHStack {
-                                EpisodeSelectorView(
-                                    media: self.media,
-                                    seasons: seasons,
-                                    streamingService: self.streamingService,
-                                    focus: $focus,
-                                    navigation: $navigation
-                                )
-                            }
-                        }
-                        .task {
-                            if let nextEpisodeID = seasons.nextUp()?.id {
-                                svrProxy.scrollTo(nextEpisodeID, anchor: .center)
-                            }
-                        }
-                        .scrollClipDisabled()
-                        .padding(.horizontal)
-                        .padding(.bottom)
-                        .offset(y: self.shouldRevealBottomShelf ? 0 : -100)
+                    case .unloaded, .loading: ProgressView("Loading Seasons...")
+                    case .failed(let error): ErrorView(error: error, summary: "Failed to load seasons")
                     }
-                case .unloaded, .loading: ProgressView("Loading Seasons...")
-                case .failed(let error): ErrorView(error: error, summary: "Failed to load seasons")
-                }
 
-                // Metadata
-                HStack(alignment: .top) {
-                    MediaOverview(media: self.media)
-                        .focused($focus, equals: .overview)
-                    MediaMetadata(media: self.media)
-                        .focused($focus, equals: .metadata)
-                }
+                    // Metadata
+                    HStack(alignment: .top) {
+                        MediaOverview(media: self.media)
+                            .focused($focus, equals: .overview)
+                        MediaMetadata(media: self.media)
+                            .focused($focus, equals: .metadata)
+                    }
 
-                // Special features
-                SpecialFeaturesView(
-                    navigation: self.$navigation,
-                    streamingService: self.streamingService,
-                    media: self.media
-                )
+                    // Special features
+                    SpecialFeaturesView(
+                        navigation: self.$navigation,
+                        streamingService: self.streamingService,
+                        media: self.media
+                    )
 
-                // People
-                if !self.media.people.isEmpty {
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text("People")
-                            .font(.title3.bold())
-                            .foregroundStyle(self.theme.currentTheme.header1)
-                            .padding(.top)
-                        PeopleBrowserView(
-                            people: self.media.people,
-                            streamingService: streamingService,
-                            navigation: $navigation
-                        )
+                    // People
+                    if !self.media.people.isEmpty {
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text("People")
+                                .font(.title3.bold())
+                                .foregroundStyle(self.theme.currentTheme.header1)
+                                .padding(.top)
+                            PeopleBrowserView(
+                                people: self.media.people,
+                                streamingService: streamingService,
+                                navigation: $navigation
+                            )
                             .focused($focus, equals: .person)
+                        }
                     }
                 }
+                .offset(y: {
+                    switch self.media.seasons {
+                    case .unloaded, .loading, .failed: return self.shouldRevealBottomShelf ? 100 : 0
+                    case .loaded(let seasons):
+                        if seasons.count <= 1 { return 35 }
+                        return self.shouldRevealBottomShelf ? 0 : -100
+                    }
+                }())
             }
             .scrollClipDisabled()
             .padding(32)
@@ -187,7 +196,7 @@ public struct TVShowDetailView: View {
             }
         }
         .defaultFocus($focus, .play)
-        .onChange(of: focus) { _, newValue in
+        .onChange(of: self.focus) { _, newValue in
             switch newValue {
             case .media, .season, .overview, .metadata, .person:
                 self.shouldBackgroundBlur = true
@@ -283,7 +292,7 @@ fileprivate struct PlayNavigationView: View {
                             case .loaded(let seasons):
                                 self.navigation.append(
                                     TVPlayerViewModel(
-                                        media: media,
+                                        media: self.media,
                                         mediaSource: mediaSource,
                                         startTime: CMTimeMakeWithSeconds(mediaSource.startPoint, preferredTimescale: 1),
                                         streamingService: self.streamingService,
