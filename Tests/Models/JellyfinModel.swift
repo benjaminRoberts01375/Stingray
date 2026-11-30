@@ -38,6 +38,18 @@ private final class FakeNetwork: AdvancedNetworkProtocol {
     var playbackReports: [(sessionID: String, status: PlaybackStatus)] = []
     /// Access token most recently logged out
     var loggedOutToken: String?
+    /// People on the server. `nil` makes every request fail
+    var people: [MediaPerson]? = []
+    /// Start indices of people pages that always fail
+    var failingPeopleIndices: Set<Int> = []
+    /// Start indices of people pages that wait to respond until removed
+    var heldPeopleIndices: Set<Int> = []
+    /// Start index of every `getPeople` call made
+    var peopleRequestIndices: [Int] = []
+    /// Number of `getPeople` calls currently waiting on a response
+    private var peopleRequestsInFlight = 0
+    /// Most `getPeople` calls that were ever waiting on a response at once
+    var maxPeopleRequestsInFlight = 0
 
     public func getLibraries(accessToken: String, userID: String) async throws(LibraryErrors) -> [LibraryModel] {
         guard let libraries else { throw .unknown("No libraries") }
@@ -68,6 +80,20 @@ private final class FakeNetwork: AdvancedNetworkProtocol {
         }
         guard let items = media[parentID] else { throw .unknown("No media for \(parentID)") }
         return MediaPage(items: Array(items.dropFirst(index).prefix(count)), totalCount: items.count)
+    }
+
+    public func getPeople(accessToken: String, index: Int, count: Int) async throws(LibraryErrors) -> [MediaPerson] {
+        peopleRequestIndices.append(index)
+        // Give other requests a chance to start, like a real network would
+        peopleRequestsInFlight += 1
+        maxPeopleRequestsInFlight = max(maxPeopleRequestsInFlight, peopleRequestsInFlight)
+        await Task.yield()
+        while heldPeopleIndices.contains(index) { await Task.yield() }
+        peopleRequestsInFlight -= 1
+
+        // Wrapped the same way the real network does
+        guard let people, !failingPeopleIndices.contains(index) else { throw .gettingPeopleIndex(LibraryErrors.unknown("Dropped"), index) }
+        return Array(people.dropFirst(index).prefix(count))
     }
 
     public func getRecentlyAdded(
@@ -161,6 +187,21 @@ private func subFolder(_ id: String) throws -> MediaStorage {
 @MainActor // For decoding
 private func collection(_ id: String) throws -> MediaStorage {
     .collection(try decode(CollectionModel.self, from: #"{"Id": "\#(id)"}"#))
+}
+
+/// Build a person with the given ID
+@MainActor // For decoding
+private func person(_ id: String) throws -> MediaPerson {
+    try decode(MediaPerson.self, from: #"{"Id": "\#(id)", "Name": "\#(id)"}"#)
+}
+
+/// IDs of the people synced so far, along with any errors, or `nil` if nothing has synced yet
+@MainActor // For the hashable conformance
+private func peopleIDs(_ status: PeopleStatus) -> (ids: Set<String>, errors: [RError])? {
+    switch status {
+    case .retrieving: return nil
+    case .partial(let people, let errors), .complete(let people, let errors): return (Set(people.map(\.id)), errors)
+    }
 }
 
 /// IDs of the media in a group, or `nil` if its media isn't available
@@ -645,6 +686,204 @@ public struct JellyfinModelTests {
         guard case .temporarilyNotFound = model.lookup(mediaID: "m1", parentID: nil)
         else {
             Issue.record("Expected .temporarilyNotFound")
+            return
+        }
+    }
+
+    // MARK: People
+
+    /// Test that loading libraries also syncs the server's people
+    @Test
+    public func librarySyncAlsoSyncsPeople() async throws {
+        self.network.libraries = [try library("movies")]
+        self.network.media = ["movies": [try movie("m1")]]
+        self.network.people = [try person("p1"), try person("p2")]
+        let model = try await self.makeModel()
+
+        guard case .complete(let people, let errors) = model.peopleStatus
+        else {
+            Issue.record("Expected .complete, got \(model.peopleStatus)")
+            return
+        }
+        #expect(Set(people.map(\.id)) == ["p1", "p2"])
+        #expect(errors.isEmpty)
+    }
+
+    /// Test that a server without people finishes with none
+    @Test
+    public func noPeopleCompletesEmpty() async throws {
+        let model = try await self.makeModel()
+
+        await model.retrievePeople()
+        guard case .complete(let people, let errors) = model.peopleStatus
+        else {
+            Issue.record("Expected .complete, got \(model.peopleStatus)")
+            return
+        }
+        #expect(people.isEmpty)
+        #expect(errors.isEmpty)
+    }
+
+    /// Test that every page of people is loaded, including when the total is an exact multiple of the page size
+    @Test(arguments: [150, 400, 3_050])
+    public func pagesThroughAllPeople(count: Int) async throws {
+        let allPeople = try (1...count).map { try person("p\($0)") }
+        self.network.people = allPeople
+        let model = try await self.makeModel()
+
+        await model.retrievePeople()
+        guard case .complete(let people, let errors) = model.peopleStatus
+        else {
+            Issue.record("Expected .complete, got \(model.peopleStatus)")
+            return
+        }
+        #expect(Set(people.map(\.id)) == Set(allPeople.map(\.id)))
+        #expect(errors.isEmpty)
+        #expect(self.network.peopleRequestIndices.allSatisfy { $0.isMultiple(of: 200) })
+        #expect(Set(self.network.peopleRequestIndices).count == self.network.peopleRequestIndices.count) // No page fetched twice
+    }
+
+    /// Test that no more than 8 people requests are waiting on the server at once, while still making use of all 8
+    @Test
+    public func keepsEightPeopleRequestsInFlight() async throws {
+        self.network.people = try (1...3_000).map { try person("p\($0)") }
+        let model = try await self.makeModel()
+
+        await model.retrievePeople()
+        #expect(self.network.maxPeopleRequestsInFlight == 8)
+    }
+
+    /// Test that a failed page in the middle doesn't stop the rest from loading, and its error is kept
+    @Test
+    public func failedPeoplePageKeepsOthers() async throws {
+        self.network.people = try (1...500).map { try person("p\($0)") }
+        self.network.failingPeopleIndices = [200]
+        let model = try await self.makeModel()
+
+        await model.retrievePeople()
+        guard case .complete(let people, let errors) = model.peopleStatus
+        else {
+            Issue.record("Expected .complete, got \(model.peopleStatus)")
+            return
+        }
+        #expect(people.count == 300) // Pages 0 and 400
+        #expect(errors.count == 1)
+        guard case .gettingPeopleIndex(_, 200)? = errors.first as? LibraryErrors
+        else {
+            Issue.record("Expected the network's error for page 200 as-is, got \(errors)")
+            return
+        }
+    }
+
+    /// Test that a page failing after the last person arrived is still recorded, without losing anyone
+    @Test
+    public func failedPeoplePageAfterEndIsRecorded() async throws {
+        self.network.people = try (1...100).map { try person("p\($0)") }
+        self.network.failingPeopleIndices = [1_400] // The last of the first 8 requests
+        let model = try await self.makeModel()
+
+        await model.retrievePeople()
+        guard case .complete(let people, let errors) = model.peopleStatus
+        else {
+            Issue.record("Expected .complete, got \(model.peopleStatus)")
+            return
+        }
+        #expect(people.count == 100)
+        #expect(errors.count == 1)
+    }
+
+    /// Test that a server failing every people request trips the fail safe and completes, rather than requesting forever
+    @Test
+    public func failingPeopleRequestsStop() async throws {
+        self.network.people = nil
+        let model = try await self.makeModel()
+
+        await model.retrievePeople()
+        guard case .complete(let people, let errors) = model.peopleStatus
+        else {
+            Issue.record("Expected .complete after failing safe, got \(model.peopleStatus)")
+            return
+        }
+        #expect(people.isEmpty)
+        // The first 8, plus a replacement for each of the 4 errors before the fail safe trips on the 5th
+        #expect(self.network.peopleRequestIndices.count == 12)
+        #expect(errors.count == 12) // Requests still in flight when failing safe are recorded too
+        guard case .notFound = model.lookup(personID: "p1")
+        else {
+            Issue.record("Expected .notFound once syncing has failed safe")
+            return
+        }
+    }
+
+    /// Test that pages failing after some people have arrived still trip the fail safe and complete, keeping the people that arrived
+    @Test
+    public func failingLaterPeopleRequestsStop() async throws {
+        self.network.people = try (1...5_000).map { try person("p\($0)") }
+        self.network.failingPeopleIndices = Set(stride(from: 200, to: 5_000, by: 200)) // Everything after the first page
+        let model = try await self.makeModel()
+
+        await model.retrievePeople()
+        guard case .complete(let people, let errors) = model.peopleStatus
+        else {
+            Issue.record("Expected .complete after failing safe, got \(model.peopleStatus)")
+            return
+        }
+        #expect(people.count == 200)
+        #expect(!errors.isEmpty)
+        #expect(self.network.peopleRequestIndices.count < 25) // Far short of every page
+    }
+
+    /// Test that people looked up before syncing starts may be found later
+    @Test
+    public func personLookupBeforeSyncIsTemporarilyNotFound() async throws {
+        let model = try await self.makeModel() // No libraries, so people are never synced
+
+        guard case .temporarilyNotFound = model.lookup(personID: "p1")
+        else {
+            Issue.record("Expected .temporarilyNotFound")
+            return
+        }
+    }
+
+    /// Test that people can be looked up while syncing, and those not synced yet are found once they arrive
+    @Test
+    public func personLookupDuringAndAfterSync() async throws {
+        self.network.people = try (1...300).map { try person("p\($0)") }
+        self.network.heldPeopleIndices = Set(stride(from: 200, through: 1_400, by: 200)) // Only the first page responds
+        let model = try await self.makeModel()
+
+        let sync = Task { await model.retrievePeople() }
+        while peopleIDs(model.peopleStatus) == nil { await Task.yield() }
+
+        guard case .partial = model.peopleStatus
+        else {
+            Issue.record("Expected .partial while syncing, got \(model.peopleStatus)")
+            return
+        }
+        guard case .found(let synced) = model.lookup(personID: "p1")
+        else {
+            Issue.record("Expected to find p1 from the first page")
+            return
+        }
+        #expect(synced.id == "p1")
+        guard case .temporarilyNotFound = model.lookup(personID: "p250")
+        else {
+            Issue.record("Expected p250 to be .temporarilyNotFound while syncing")
+            return
+        }
+
+        self.network.heldPeopleIndices = []
+        await sync.value
+
+        guard case .found(let late) = model.lookup(personID: "p250")
+        else {
+            Issue.record("Expected to find p250 after syncing")
+            return
+        }
+        #expect(late.id == "p250")
+        guard case .notFound = model.lookup(personID: "missing")
+        else {
+            Issue.record("Expected .notFound after syncing")
             return
         }
     }

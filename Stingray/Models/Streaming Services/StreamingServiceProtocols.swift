@@ -55,6 +55,17 @@ public protocol LibraryProviding {
     ///   - flatten: Should media in sub-folders remain in sub-folders
     ///   - hiddenLibraryIDs: Libraries the user has hidden, which are loaded after the rest
     func retrieveLibraries(flatten: Bool, hiddenLibraryIDs: [String]) async
+    
+    /// Fetch all the people a server has references to
+    func retrievePeople() async
+    
+    /// Sync status that contains underlying values
+    var peopleStatus: PeopleStatus { get }
+    
+    /// Looks up a person for this server
+    /// - Parameter personID: ID of the person
+    /// - Returns: Found person if available
+    func lookup(personID: String) -> PersonLookupStatus
 }
 
 /// Holds info about media currently playing

@@ -53,13 +53,14 @@ public struct MediaPersonTests {
     @Test
     public func decodesAllFields() throws {
         let person = try decode(MediaPerson.self, from: """
-        {"Id": "person1", "Name": "Sacha", "Role": "Director", "ImageBlurHashes": {"Primary": {"p": "hashP"}}}
+        {"Id": "person1", "Name": "Sacha", "Role": "Director", "ImageBlurHashes": {"Primary": {"p": "hashP"}}, "Overview": "Bio"}
         """)
 
         #expect(person.id == "person1")
         #expect(person.name == "Sacha")
         #expect(person.role == "Director")
         #expect(person.imageHashes?.primary == "hashP")
+        #expect(person.description == "Bio")
     }
 
     /// Test that an empty object still decodes, using a placeholder for every field
@@ -71,6 +72,7 @@ public struct MediaPersonTests {
         #expect(person.name == "Anonymous")
         #expect(person.role == "Unknown Roll")
         #expect(person.imageHashes == nil)
+        #expect(person.description == nil)
     }
 }
 

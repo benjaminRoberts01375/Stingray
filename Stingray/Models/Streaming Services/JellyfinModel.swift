@@ -71,6 +71,8 @@ public final class JellyfinModel: SystemInfoProviding, LibraryProviding, PlayerP
     public var networkAPI: AdvancedNetworkProtocol
     /// Status for downloading the library.
     public var libraryStatus: LibraryStatus
+    /// Status for downloading people from the server
+    public var peopleStatus: PeopleStatus
 
     public var usersName: String
     public var userID: String
@@ -108,6 +110,7 @@ public final class JellyfinModel: SystemInfoProviding, LibraryProviding, PlayerP
 
         // Misc properties
         self.libraryStatus = .retrieving
+        self.peopleStatus = .retrieving
         self.usersName = userDisplayName
         self.userID = userID
         self.serverID = serviceID
@@ -160,6 +163,7 @@ public final class JellyfinModel: SystemInfoProviding, LibraryProviding, PlayerP
         self.accessToken = response.accessToken
         self.serverID = response.serverId
         self.libraryStatus = .retrieving
+        self.peopleStatus = .retrieving
         self.serviceURL = serviceURL
         self.serverVersion = response.serverVersion
 
@@ -295,6 +299,8 @@ public final class JellyfinModel: SystemInfoProviding, LibraryProviding, PlayerP
         let batchSize = 100
         Log.debug("Fetching priority media...")
         await self.fetchMedia(for: libraries.filter { !hiddenLibraryIDs.contains($0.id) }, batchSize: batchSize, flatten: flatten)
+        Log.debug("Fetching people...")
+        await self.retrievePeople()
         Log.debug("Fetching secondary media if available...")
         await self.fetchMedia(for: libraries.filter { hiddenLibraryIDs.contains($0.id) }, batchSize: batchSize, flatten: flatten)
         self.libraryStatus = .complete(libraries)
@@ -546,6 +552,93 @@ public final class JellyfinModel: SystemInfoProviding, LibraryProviding, PlayerP
             }
         }
         return nil
+    }
+
+    public func retrievePeople() async {
+        enum PageContent {
+            case success([MediaPerson])
+            case error(RError)
+        }
+
+        let groupSize = 200
+
+        await withTaskGroup(of: PageContent.self) { taskGroup in
+            var requestsInFlight = 0
+            var currentIndex = 0
+            var consecutiveFailures = 0
+
+            @MainActor func startRequests() {
+                while requestsInFlight < 8 {
+                    // Don't create new requests if we're already wrapping up
+                    // This is what ends the cycle of syncing
+                    if case .complete = peopleStatus { return }
+
+                    requestsInFlight += 1
+                    let index = currentIndex // Making sure we don't skip the first page
+                    currentIndex += groupSize
+                    taskGroup.addTask {
+                        do throws(LibraryErrors) {
+                            return .success(
+                                try await self.networkAPI.getPeople(accessToken: self.accessToken, index: index, count: groupSize)
+                            )
+                        }
+                        catch { return PageContent.error(error) } // Already describes the failed page
+                    }
+                }
+            }
+
+            startRequests() // Start your engines!
+            for await request in taskGroup { // Keep looping until we can't loop no more
+                requestsInFlight -= 1
+                switch request {
+                case .error(let error):
+                    Log.warning("Failed to get people: \(error.rDescription())")
+                    consecutiveFailures += 1
+                    let failSafe = consecutiveFailures > 4
+                    if failSafe { Log.error("Failing safe against runaway People requests") }
+                    switch peopleStatus {
+                    case .retrieving: self.peopleStatus = failSafe ? .complete([], [error]) : .partial([], [error])
+                    case .partial(let existingPeople, let errors):
+                        self.peopleStatus = failSafe ?
+                            .complete(existingPeople, errors + [error]) :
+                            .partial(existingPeople, errors + [error])
+                    case .complete(let existingPeople, let errors): self.peopleStatus = .complete(existingPeople, errors + [error])
+                    }
+                case .success(let people):
+                    consecutiveFailures = 0
+                    switch self.peopleStatus {
+                    case .retrieving:
+                        self.peopleStatus = people.count < groupSize ? .complete(Set(people), []) : .partial(Set(people), [])
+                    case .partial(let existingPeople, let errors):
+                        self.peopleStatus = people.count < groupSize ?
+                            .complete(existingPeople.union(people), errors) :
+                            .partial(existingPeople.union(people), errors)
+                    case .complete(let existingPeople, let errors): self.peopleStatus = .complete(existingPeople.union(people), errors)
+                    }
+                }
+                startRequests()
+            }
+        }
+    }
+
+    public func lookup(personID: String) -> PersonLookupStatus {
+        Log.info("Looking for person: \(personID)")
+        switch self.peopleStatus {
+        case .retrieving: return .temporarilyNotFound
+        case .partial(let people, _):
+            if let foundPerson = people.first(where: { $0.id == personID }) {
+                Log.info("Found person: \(personID) - \(foundPerson.name)")
+                return .found(foundPerson)
+            }
+            Log.info("Not yet found person: \(personID)")
+            return .temporarilyNotFound
+        case .complete(let people, _):
+            if let foundPerson = people.first(where: { $0.id == personID }) {
+                return .found(foundPerson)
+            }
+            Log.warning("Could not find person: \(personID)")
+            return .notFound
+        }
     }
 
     public func getImageURL(imageType: MediaImageType, mediaID: String, width: Int) -> URL? {

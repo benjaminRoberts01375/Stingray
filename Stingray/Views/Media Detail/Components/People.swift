@@ -39,6 +39,8 @@ public struct PeopleBrowserView: View {
                     label: {
                         VStack(spacing: 0) {
                             PersonImageView(person: person, streamingService: self.streamingService)
+                                .frame(width: 350, height: 600)
+                                .clipShape(RoundedRectangle(cornerRadius: 16))
                             MarqueeText(text: person.name, animate: self.focusedPerson == offset, font: .headline)
                                 .foregroundStyle(
                                     self.focusedPerson == offset ? AnyShapeStyle(.black) : self.theme.currentTheme.header2
@@ -64,30 +66,28 @@ public struct PersonImageView: View {
     public let streamingService: any MediaImageProviding
 
     public var body: some View {
-        if let blurHash = self.person.imageHashes?.primary {
-            AsyncBlurImage(
-                blurHash: blurHash,
-                blurSize: CGSize(width: 30, height: 45),
-                imageURL: self.streamingService.getImageURL(imageType: .primary, mediaID: self.person.id, width: 600)
-            )
-            .frame(width: 350, height: 600)
-            .clipShape(RoundedRectangle(cornerRadius: 16))
-        }
-        else {
-            ZStack {
-                Color.gray
-                VStack {
-                    Image(systemName: "person.slash.fill")
-                        .accessibilityLabel("Missing person icon")
-                        .accessibilityHidden(true)
-                        .font(.title)
-                    Text("No image available")
-                        .font(.headline)
-                        .multilineTextAlignment(.center)
+        GeometryReader { geo in
+            if let blurHash = self.person.imageHashes?.primary {
+                AsyncBlurImage(
+                    blurHash: blurHash,
+                    blurSize: geo.size / 10,
+                    imageURL: self.streamingService.getImageURL(imageType: .primary, mediaID: self.person.id, width: Int(geo.size.width))
+                )
+            }
+            else {
+                ZStack {
+                    Color.gray
+                    VStack {
+                        Image(systemName: "person.slash.fill")
+                            .accessibilityLabel("Missing person icon")
+                            .accessibilityHidden(true)
+                            .font(.title)
+                        Text("No image available")
+                            .font(.headline)
+                            .multilineTextAlignment(.center)
+                    }
                 }
             }
-            .frame(width: 350, height: 600)
-            .clipShape(RoundedRectangle(cornerRadius: 16))
         }
     }
 }

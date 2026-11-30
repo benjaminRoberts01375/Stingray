@@ -68,6 +68,9 @@ Configure Stingray to look and feel how you want it.
     - Optionally maintain media's sub-folder layout, or flatten sub-folders
     - Show and hide libraries from the UI
       - Content from these libraries may still be discoverable
+  - Library
+    - Support clicking on a person to view all media with that person in it
+      - All people are synced ahead of time
   - UI
     - Allow `MediaCard`s to resize based on the type of content
       - Home videos and sub-folders have a 4:3 layout instead of 2:3 (2x in width)
@@ -79,7 +82,6 @@ Configure Stingray to look and feel how you want it.
     - Disable resync button while syncing
     - Support displaying multiple errors
     - Introduce a pill-shaped error button
-    - Support clicking on a person to view all media with that person in it
     - Remove ultraThinMaterial from metadata and description backgrounds
     - Hide season picker when there's 0-1 seasons
     - Use loaded image for background blur
