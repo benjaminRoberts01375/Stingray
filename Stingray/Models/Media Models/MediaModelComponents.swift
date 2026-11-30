@@ -217,12 +217,14 @@ public final class MediaPerson: MediaPersonProtocol, Identifiable, Decodable {
     public var name: String
     public var role: String
     public var imageHashes: (any MediaImagesProtocol)?
+    public var description: String?
 
     public enum CodingKeys: String, CodingKey {
         case id = "Id"
         case name = "Name"
         case role = "Role"
         case imageHashes = "ImageBlurHashes"
+        case description = "Overview"
     }
 
     /// Create a `MediaPerson` from JSON. Every field falls back to a placeholder rather than failing the whole decode.
@@ -235,6 +237,7 @@ public final class MediaPerson: MediaPersonProtocol, Identifiable, Decodable {
             self.name = try container.decodeIfPresent(String.self, forKey: .name) ?? "Anonymous"
             self.role = try container.decodeIfPresent(String.self, forKey: .role) ?? "Unknown Roll"
             self.imageHashes = try container.decodeIfPresent(MediaImageBlurHashes.self, forKey: .imageHashes)
+            self.description = try container.decodeIfPresent(String.self, forKey: .description)
         }
         catch DecodingError.keyNotFound(let key, _) { throw JSONError.missingKey(key.stringValue, "MediaPerson") }
         catch DecodingError.valueNotFound(_, let context) {

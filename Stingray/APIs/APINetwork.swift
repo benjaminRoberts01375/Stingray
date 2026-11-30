@@ -136,6 +136,14 @@ public protocol AdvancedNetworkProtocol {
     ///   - priority: How prudent the syncing is
     /// - Returns: Formatted seasons
     func getSeasonMedia(accessToken: String, showID: String, priority: RequestPriority) async throws -> [TVSeason]
+    
+    /// Get a group of people from the Jellyfin server
+    /// - Parameters:
+    ///   - accessToken: Access token for the server
+    ///   - index: Where to start from
+    ///   - count: How many to get
+    /// - Returns: Found people
+    func getPeople(accessToken: String, index: Int, count: Int) async throws(LibraryErrors) -> [MediaPerson]
 }
 
 /// Direction the server should sort a library request in.
@@ -491,7 +499,35 @@ public final class JellyfinAdvancedNetwork: AdvancedNetworkProtocol {
             catch let error { throw LibraryErrors.gettingLibraries(error) }
         }
     }
-    
+
+    public func getPeople(accessToken: String, index: Int, count: Int) async throws(LibraryErrors) -> [MediaPerson] {
+        struct Root: Decodable {
+            let items: [MediaPerson]
+
+            enum CodingKeys: String, CodingKey {
+                case items = "Items"
+            }
+        }
+
+        let params: [URLQueryItem] = [
+            URLQueryItem(name: "startIndex", value: "\(index)"),
+            URLQueryItem(name: "limit", value: "\(count)"),
+            URLQueryItem(name: "enableUserData", value: "false"),
+            URLQueryItem(name: "enableImages", value: "true"),
+            URLQueryItem(name: "fields", value: "Overview")
+        ]
+        do {
+            let response: Root = try await network.request(
+                verb: .get,
+                path: "/Persons",
+                headers: ["X-MediaBrowser-Token":accessToken],
+                urlParams: params
+            )
+            return response.items
+        }
+        catch let error { throw LibraryErrors.gettingPeopleIndex(error, index) }
+    }
+
     public func getMedia(
         accessToken: String,
         parentID: String,

@@ -53,6 +53,8 @@ public protocol MediaPersonProtocol: Hashable {
     var role: String { get }
     /// Preview hashes
     var imageHashes: (any MediaImagesProtocol)? { get }
+    /// About the person
+    var description: String? { get }
 }
 
 /// Track image IDs for a piece of media
