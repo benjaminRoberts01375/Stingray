@@ -127,6 +127,9 @@ public struct DashboardView: View {
         .navigationDestination(for: MoviePlayerViewModel.self) { vm in
             MoviePlayerView(vm: vm, navigation: $navigationPath)
         }
+        .navigationDestination(for: TVPlayerViewModel.self) { vm in
+            TVPlayerView(vm: vm, navigation: $navigationPath)
+        }
         .navigationDestination(for: MediaPerson.self) { person in
             PersonLoader(person: person, streamingService: self.streamingService, navigation: $navigationPath)
         }

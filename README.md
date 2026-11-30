@@ -129,6 +129,7 @@ Configure Stingray to look and feel how you want it.
   - Reorganize streaming service file naming to more closely mirror the media models
   - Preserve the default init for `APILoginResponse`
   - Make all `JellyfinModel` inits public
+  - Move the navigation destination to the TV Show player into the `DashboardView`
 - Testing
   - It begins
   - SwiftLint support with a couple fewer rules
@@ -145,6 +146,7 @@ Configure Stingray to look and feel how you want it.
   - `LibraryModel` init with good and bad JSON
   - Add unique testing for each of the media model types, including grouped media
   - Broad testing of the `JellyfinModel`
+  - Testing for People syncing
 - Tooling
   - It begins
   - Record/replay API tool to capture requests and responses, useful for offline development

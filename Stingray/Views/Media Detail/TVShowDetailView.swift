@@ -207,9 +207,6 @@ public struct TVShowDetailView: View {
             case nil: break
             }
         }
-        .navigationDestination(for: TVPlayerViewModel.self) { vm in
-            TVPlayerView(vm: vm, navigation: $navigation)
-        }
         .colorScheme(self.settings.loadMediaBackgroundArt ? .dark : self.theme.currentTheme.colorScheme)
     }
 }

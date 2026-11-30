@@ -275,31 +275,72 @@ fileprivate struct MediaGroupLoader: View {
 
 /// Display a library of a person's media
 public struct PersonLoader: View {
-    /// Person to load media for
-    public let person: any MediaPersonProtocol
+    @Environment(ThemeModel.self) private var theme
+
+    /// Fallback person
+    public let personProxy: any MediaPersonProtocol
+
+    /// Fully-filled in person, cached once found so it isn't searched for again
+    @State private var foundPerson: (any MediaPersonProtocol)?
+
+    /// Fully-filled in person if found, otherwise the fallback
+    private var person: any MediaPersonProtocol { self.foundPerson ?? self.personProxy }
+
+    /// Number of people synced so far, used to retry the lookup as more people arrive
+    private var syncedPeopleCount: Int {
+        switch self.streamingService.peopleStatus {
+        case .retrieving: return 0
+        case .partial(let people, _), .complete(let people, _): return people.count
+        }
+    }
+
     /// Streaming service to load media from
     public var streamingService: any LibraryProviding & MediaImageProviding
     /// App navigation
     @Binding public var navigation: NavigationPath
+    /// Which role is displayed
+    @State private var displayedRole: String = ""
 
-    /// Derives the person's media from the service's current library status
+    /// Finds all the media and roles a person played in
     private var foundMedia: LoadingStatus {
         switch self.streamingService.libraryStatus {
         case .available(let libraries), .complete(let libraries):
             var foundMedia: [MediaStorage] = []
+            var roles: Set<String> = []
             for library in libraries {
                 switch library.media {
                 case .available(let medias), .partial(let medias, _):
-                    foundMedia.append(contentsOf: medias.filter { media in
-                        media.mediaMetadata?.people.contains(where: { $0.id == self.person.id }) ?? false
-                    })
+                    for media in medias {
+                        let appearances = media.mediaMetadata?.people.filter { $0.id == self.person.id } ?? []
+                        if appearances.isEmpty { continue }
+                        foundMedia.append(media)
+                        // Drop blank roles and the decoder's placeholder for a missing role
+                        let validRoles = appearances.map(\.role).filter { !["", "Unknown Roll"].contains($0) }
+                        roles.formUnion(validRoles.map { String(localized: "\($0) in \(media.title)") })
+                    }
                 case .error, .waiting: break
                 }
             }
-            return .found(foundMedia)
+            // Sorted so the array stays stable, which keeps the role cycling task from restarting
+            return .found(foundMedia, roles: roles.sorted())
         case .error(let error): return .error(error)
         case .retrieving: return .searching
         }
+    }
+    
+    /// Create a person screen
+    /// - Parameters:
+    ///   - personProxy: Initial person to show before the actual person can be found
+    ///   - streamingService: Streaming service server to pull from
+    ///   - navigation: App navigation
+    public init(
+        person personProxy: any MediaPersonProtocol,
+        streamingService: any LibraryProviding & MediaImageProviding,
+        navigation: Binding<NavigationPath>,
+    ) {
+        self.personProxy = personProxy
+        self.streamingService = streamingService
+        self._navigation = navigation
     }
 
     /// Tracks the search effort
@@ -308,16 +349,69 @@ public struct PersonLoader: View {
         case searching
         /// Failed to find media
         case error(any RError)
-        /// Found media
-        case found([MediaStorage])
+        /// Found media, and the unique roles the person had across it
+        case found([MediaStorage], roles: [String])
+    }
+
+    /// Displays a random role every few seconds until cancelled.
+    /// - Parameter roles: Roles to pick from
+    private func cycleRoles(_ roles: [String]) async {
+        // Keep the current role if it's still valid so new libraries loading in don't cause a jump
+        if !roles.contains(self.displayedRole) { self.displayedRole = roles.randomElement() ?? "" }
+        if roles.count <= 1 { return } // No need to cycle through
+        while true {
+            do { try await Task.sleep(for: .seconds(8)) }
+            catch { return } // Cancelled
+            let nextRole = roles.filter { $0 != self.displayedRole }.randomElement() ?? self.displayedRole
+            withAnimation { self.displayedRole = nextRole }
+        }
     }
 
     public var body: some View {
         switch self.foundMedia {
         case .searching: ProgressView("Loading Media")
         case .error(let error): ErrorView(error: error, summary: "Failed to Load Libraries")
-        case .found(let foundMedia):
+        case .found(let foundMedia, let roles):
             ScrollView {
+                HStack {
+                    PersonImageView(person: self.person, streamingService: self.streamingService)
+                        .frame(width: 350, height: 600)
+                        .clipShape(RoundedRectangle(cornerRadius: 16))
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(self.person.name)
+                            .lineLimit(1)
+                            .font(.title.bold())
+                            .foregroundStyle(self.theme.currentTheme.header1)
+                        Menu {
+                            ForEach(roles, id: \.self) { role in
+                                Button { self.displayedRole = role }
+                                label: {
+                                    if self.displayedRole == role { Label(role, systemImage: "checkmark") }
+                                    else { Text(role) }
+                                }
+                            }
+                        }
+                        label: {
+                            Text(self.displayedRole)
+                                .font(.title3.bold())
+                                .lineLimit(1)
+                                .contentTransition(.opacity)
+                        }
+                        .menuStyle(.button)
+                        .buttonStyle(RoleButtonStyle(shapeStyle: self.theme.currentTheme.header2))
+                        if let description = self.person.description {
+                            ScrollableText(text: description)
+                                .offset(x: -15)
+                        }
+                        else { Color.clear }
+                        Spacer(minLength: 0)
+                    }
+                    .frame(width: 1000, height: 600)
+                    .task(id: roles) { await self.cycleRoles(roles) }
+                }
+                .focusSection()
+                .onChange(of: self.syncedPeopleCount, initial: true) { self.findPerson() }
+
                 FilteredMediaGridView(
                     availableGenres: Set(foundMedia.flatMap { $0.genres ?? [] }),
                     availableMaturityRatings: Set(foundMedia.compactMap { $0.mediaMetadata?.maturity }),
@@ -326,6 +420,15 @@ public struct PersonLoader: View {
                     navigation: $navigation
                 )
             }
+        }
+    }
+
+    /// Look up the detailed person, skipping the search if they've already been found
+    private func findPerson() {
+        if self.foundPerson != nil { return }
+        switch self.streamingService.lookup(personID: self.personProxy.id) {
+        case .found(let person): self.foundPerson = person
+        case .notFound, .temporarilyNotFound: return
         }
     }
 }
