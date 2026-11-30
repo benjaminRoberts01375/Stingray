@@ -14,6 +14,7 @@ import Testing
 
 /// An in-memory stand-in for a Jellyfin server
 private final class FakeNetwork: AdvancedNetworkProtocol {
+    let maxNetworkConnections: Int = 8
     /// Libraries on the server. `nil` makes the request fail
     var libraries: [LibraryModel]? = []
     /// Media held by each library or sub-folder, keyed by parent ID. Parents that aren't listed fail to load
@@ -361,9 +362,9 @@ public struct JellyfinModelTests {
         #expect(self.network.mediaRequestCounts == ["movies": 3, "empty": 1, "small": 1, "large": 2])
     }
 
-    /// Test that no more than 8 requests are waiting on the server at once, while still making use of all 8
+    /// Test that no more than the max requests are waiting on the server at once, while still making use of all of them
     @Test
-    public func keepsEightRequestsInFlight() async throws {
+    public func keepsMaxRequestsInFlight() async throws {
         let movies = try library("movies")
         let folderIDs = (1...20).map { "folder\($0)" }
         self.network.libraries = [movies]
@@ -371,7 +372,7 @@ public struct JellyfinModelTests {
         for folderID in folderIDs { self.network.media[folderID] = [try movie("\(folderID)-movie")] }
         _ = try await self.makeModel()
 
-        #expect(self.network.maxMediaRequestsInFlight == 8)
+        #expect(self.network.maxMediaRequestsInFlight == self.network.maxNetworkConnections)
     }
 
     // MARK: Failed pages
@@ -743,14 +744,14 @@ public struct JellyfinModelTests {
         #expect(Set(self.network.peopleRequestIndices).count == self.network.peopleRequestIndices.count) // No page fetched twice
     }
 
-    /// Test that no more than 8 people requests are waiting on the server at once, while still making use of all 8
+    /// Test that no more than the max people requests are waiting on the server at once, while still making use of all of them
     @Test
-    public func keepsEightPeopleRequestsInFlight() async throws {
+    public func keepsMaxPeopleRequestsInFlight() async throws {
         self.network.people = try (1...3_000).map { try person("p\($0)") }
         let model = try await self.makeModel()
 
         await model.retrievePeople()
-        #expect(self.network.maxPeopleRequestsInFlight == 8)
+        #expect(self.network.maxPeopleRequestsInFlight == self.network.maxNetworkConnections)
     }
 
     /// Test that a failed page in the middle doesn't stop the rest from loading, and its error is kept
@@ -779,7 +780,8 @@ public struct JellyfinModelTests {
     @Test
     public func failedPeoplePageAfterEndIsRecorded() async throws {
         self.network.people = try (1...100).map { try person("p\($0)") }
-        self.network.failingPeopleIndices = [1_400] // The last of the first 8 requests
+        // The last of the first batch of requests
+        self.network.failingPeopleIndices = [(self.network.maxNetworkConnections - 1) * 200]
         let model = try await self.makeModel()
 
         await model.retrievePeople()
@@ -805,9 +807,10 @@ public struct JellyfinModelTests {
             return
         }
         #expect(people.isEmpty)
-        // The first 8, plus a replacement for each of the 4 errors before the fail safe trips on the 5th
-        #expect(self.network.peopleRequestIndices.count == 12)
-        #expect(errors.count == 12) // Requests still in flight when failing safe are recorded too
+        // The first batch, plus a replacement for each of the 4 errors before the fail safe trips on the 5th
+        let maxInFlight = self.network.maxNetworkConnections
+        #expect(self.network.peopleRequestIndices.count == maxInFlight + 4)
+        #expect(errors.count == maxInFlight + 4) // Requests still in flight when failing safe are recorded too
         guard case .notFound = model.lookup(personID: "p1")
         else {
             Issue.record("Expected .notFound once syncing has failed safe")
@@ -849,7 +852,8 @@ public struct JellyfinModelTests {
     @Test
     public func personLookupDuringAndAfterSync() async throws {
         self.network.people = try (1...300).map { try person("p\($0)") }
-        self.network.heldPeopleIndices = Set(stride(from: 200, through: 1_400, by: 200)) // Only the first page responds
+        let lastFirstBatchIndex = (self.network.maxNetworkConnections - 1) * 200
+        self.network.heldPeopleIndices = Set(stride(from: 200, through: lastFirstBatchIndex, by: 200)) // Only the first page responds
         let model = try await self.makeModel()
 
         let sync = Task { await model.retrievePeople() }

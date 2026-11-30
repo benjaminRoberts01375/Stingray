@@ -335,10 +335,10 @@ public final class JellyfinModel: SystemInfoProviding, LibraryProviding, PlayerP
         await withTaskGroup(of: (PageRequest, PageContent).self) { taskGroup in
             var requestsInFlight = 0
 
-            // Start queued requests until 8 are in flight (as tvOS recommends), skipping pages for groups that have already failed
+            // Start queued requests until all are in flight, skipping pages for groups that have already failed
             @MainActor func startRequests() {
                 let mediaTypes: [MediaStorage.MediaType] = [.movie, .tvShow, .homeVideo, .collection] + (flatten ? [] : [.subFolder])
-                while requestsInFlight < 8, let request = requests.next() {
+                while requestsInFlight < self.networkAPI.maxNetworkConnections, let request = requests.next() {
                     if case .error = request.group.media { continue }
                     let parentID = request.group.id
                     requestsInFlight += 1
@@ -411,7 +411,7 @@ public final class JellyfinModel: SystemInfoProviding, LibraryProviding, PlayerP
                         }
                     }
                 }
-                startRequests() // Queue may have grown, so top back up to 8
+                startRequests() // Queue may have grown, so top back up
             }
         }
     }
@@ -568,7 +568,7 @@ public final class JellyfinModel: SystemInfoProviding, LibraryProviding, PlayerP
             var consecutiveFailures = 0
 
             @MainActor func startRequests() {
-                while requestsInFlight < 8 {
+                while requestsInFlight < self.networkAPI.maxNetworkConnections {
                     // Don't create new requests if we're already wrapping up
                     // This is what ends the cycle of syncing
                     if case .complete = peopleStatus { return }

@@ -10,6 +10,9 @@ import SwiftUI
 
 /// Defines a network that is reliant on primitives already created by `BasicNetworkProtocol`
 public protocol AdvancedNetworkProtocol {
+    /// How many network connections can be in-flight at any given time
+    var maxNetworkConnections: Int { get }
+
     /// Log-in a user via a username and password
     /// - Parameters:
     ///   - username: User's username
@@ -280,6 +283,8 @@ public extension APILoginResponse {
 /// Composes every endpoint out of `BasicNetworkProtocol` primitives, declaring its response shapes as local structs so the JSON contract
 /// lives next to the request that depends on it.
 public final class JellyfinAdvancedNetwork: AdvancedNetworkProtocol {
+    public var maxNetworkConnections: Int { self.network.maxNetworkConnections + 2 }
+
     /// Transport used for every request
     public var network: BasicNetworkProtocol
     

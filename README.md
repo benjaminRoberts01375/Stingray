@@ -130,6 +130,7 @@ Configure Stingray to look and feel how you want it.
   - Preserve the default init for `APILoginResponse`
   - Make all `JellyfinModel` inits public
   - Move the navigation destination to the TV Show player into the `DashboardView`
+  - Centralize maximum number of requests in-flight
 - Testing
   - It begins
   - SwiftLint support with a couple fewer rules

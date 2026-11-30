@@ -9,6 +9,9 @@ import UIKit
 
 /// A very basic network protocol for sending/receving requests, as well as formatting options
 public protocol BasicNetworkProtocol {
+    /// Maximum number of in-flight requests
+    var maxNetworkConnections: Int { get }
+
     /// Makes a web REST request
     /// - Parameters:
     ///   - verb: Type of REST request
@@ -86,6 +89,12 @@ public final class JellyfinBasicNetwork: BasicNetworkProtocol {
         configuration.httpMaximumConnectionsPerHost = 6
         return URLSession(configuration: configuration)
     }()
+    
+    /// Maximum number of requests that can be in-flight at any time
+    public var maxNetworkConnections: Int {
+        // Derrived from the session
+        Self.standardSession.configuration.httpMaximumConnectionsPerHost
+    }
 
     /// Address of the Jellyfin server
     public var address: URL
