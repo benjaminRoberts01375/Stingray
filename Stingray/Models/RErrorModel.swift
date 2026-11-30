@@ -161,6 +161,8 @@ public enum LibraryErrors: RError {
     case gettingLibraries(RError)
     /// Failed to get library media. The `String` value is the name/id of the library
     case gettingLibraryMedia(RError, String)
+    /// Failed to get people at some page
+    case gettingPeopleIndex(RError, Int)
     /// Failed to get a single season. The `String` value is the ID of the season
     case gettingSeason(RError, String)
     /// Failed to get any of the seasons. The string is the media ID
@@ -174,7 +176,8 @@ public enum LibraryErrors: RError {
 
     public var next: (RError)? {
         switch self {
-        case .gettingLibraries(let next), .gettingLibraryMedia(let next, _), .gettingSeason(let next, _): return next
+        case .gettingLibraries(let next), .gettingLibraryMedia(let next, _), .gettingSeason(let next, _),
+                .gettingPeopleIndex(let next, _): return next
         case .specialFeaturesFailed(let next, _), .gettingSeasons(let next, _): return next
         case .unknown, .seasonTaskGroup: return nil
         }
@@ -189,6 +192,7 @@ public enum LibraryErrors: RError {
         case .seasonTaskGroup: return "A group of seasons failed to load"
         case .specialFeaturesFailed(_, let name): return "Failed to load the special features for \(name)"
         case .unknown(let name): return "The library \(name) has failed to setup."
+        case .gettingPeopleIndex(_, let index): return "Failed to get index \(index) of people"
         }
     }
 }

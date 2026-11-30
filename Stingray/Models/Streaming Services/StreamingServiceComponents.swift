@@ -46,3 +46,23 @@ public enum RecentlyAddedMediaType {
     /// Get a list of all recently added content
     case all
 }
+
+/// Syncing status for syncing people
+public enum PeopleStatus {
+    /// No data has been synced yet
+    case retrieving
+    /// Some data has been synced, more to come
+    case partial(Set<MediaPerson>, [RError])
+    /// Data has finished syncing
+    case complete(Set<MediaPerson>, [RError])
+}
+
+/// Denotes the availablity of a person
+public enum PersonLookupStatus {
+    /// The requested person was found
+    case found(MediaPerson)
+    /// The requested person was not found, but may be available once people finish syncing
+    case temporarilyNotFound
+    /// The requested person was not found despite all people being synced
+    case notFound
+}
