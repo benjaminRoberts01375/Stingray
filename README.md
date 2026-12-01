@@ -98,6 +98,7 @@ Configure Stingray to look and feel how you want it.
   - Support dropping pages when requesting library media
   - Support retrying when a library fails to load content
   - Improved bottom shelf sliding animation to fix overlapping issues
+  - Fix movies not restarting when early or late into the playtime
 - Performance
   - Reduced number of checks for library filters and maturity settings
   - Cache profile images

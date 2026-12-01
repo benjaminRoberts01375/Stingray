@@ -138,10 +138,17 @@ public final class MoviePlayerViewModel: AVPlayerViewModelProtocol, Hashable {
     }
 
     /// Pauses playback and tells the server this session is over, and drops `playerProgress`
+    ///
+    /// Also clears `startPoint` back to `0` when playback stopped before 10% or past 90% of the runtime, so a finished movie shows a plain
+    /// play button instead of offering to resume in the credits.
     public func stopPlayer() {
         player.pause()
         self.playerProgress = nil
-        streamingService.playbackEnd()
+        streamingService.playbackEnd() // Writes the stop position into `mediaSource.startPoint`
+        if self.mediaSource.startPoint >= self.mediaSource.duration * 0.9 ||
+            self.mediaSource.startPoint < self.mediaSource.duration * 0.1 {
+            self.mediaSource.startPoint = 0
+        }
     }
 
     public func changeSpeed(_ speed: PlaybackSpeed) {
