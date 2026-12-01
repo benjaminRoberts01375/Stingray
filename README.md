@@ -101,6 +101,7 @@ Configure Stingray to look and feel how you want it.
   - Fix movies not restarting when early or late into the playtime
   - Improve episode focusing by specifying the thumbnail, not the description
   - Display TV episodes with no media sources and display them as unavailable
+  - Skip TV episodes that have no media sources for next up
 - Performance
   - Reduced number of checks for library filters and maturity settings
   - Cache profile images
@@ -151,6 +152,7 @@ Configure Stingray to look and feel how you want it.
   - Add unique testing for each of the media model types, including grouped media
   - Broad testing of the `JellyfinModel`
   - Testing for People syncing
+  - Testing for up next
 - Tooling
   - It begins
   - Record/replay API tool to capture requests and responses, useful for offline development

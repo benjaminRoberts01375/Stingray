@@ -9,10 +9,10 @@ import Foundation
 
 /// Extend the array of `any TVSeasonProtocol` to include a next up function
 extension Array where Element == any TVSeasonProtocol {
-    /// Quickly get the next episode to watch.
-    /// - Returns: The next episode to watch, nil if the array is empty.
+    /// Quickly get the next episode to watch. Episodes without media sources (missing or unaired) are skipped since they can't be played.
+    /// - Returns: The next episode to watch, nil if there are no playable episodes.
     public func nextUp() -> (any TVEpisodeProtocol)? {
-        let allEpisodes = self.flatMap(\.episodes)
+        let allEpisodes = self.flatMap(\.episodes).filter { !$0.mediaSources.isEmpty }
         // If the first episode hasn't been played suggest it
         if let firstEpisode = allEpisodes.first, firstEpisode.lastPlayed == nil {
             return firstEpisode

@@ -306,3 +306,163 @@ public struct TVSeasonTests {
         #expect(object == "TVSeason.decodeSeasons")
     }
 }
+
+/// Tests for `[any TVSeasonProtocol].nextUp()` (main actor isolated for decoding)
+@Suite("Next Up Episode")
+@MainActor
+public struct NextUpTests {
+    /// A string time stamp for really long ago
+    private let longAgo = "2001-01-01T00:00:00.0000000Z"
+    /// A string time stamp for less long ago
+    private let recently = "2026-01-01T00:00:00.0000000Z"
+
+    /// Build the JSON for an episode
+    /// - Parameters:
+    ///   - id: Episode ID
+    ///   - season: ID of the season the episode belongs to
+    ///   - playable: Whether the episode has a media source. `false` models a missing or unaired episode
+    ///   - lastPlayed: When the episode was last played. `nil` if never
+    ///   - position: Seconds into the episode playback stopped at. `nil` if there's no saved position
+    ///   - duration: Length of the episode's media source in seconds
+    /// - Returns: JSON for a single episode
+    private func episode(
+        _ id: String,
+        season: String = "s1",
+        playable: Bool = true,
+        lastPlayed: String? = nil,
+        position: Int? = nil,
+        duration: Int = 1000
+    ) -> String {
+        let sources = playable ? #"[{"Id": "source\#(id)", "Name": "1080p", "RunTimeTicks": \#(duration * 10_000_000)}]"# : "[]"
+        var userData: [String] = []
+        if let lastPlayed { userData.append(#""LastPlayedDate": "\#(lastPlayed)""#) }
+        if let position { userData.append(#""PlaybackPositionTicks": \#(position * 10_000_000)"#) }
+        return #"""
+        {"Id": "\#(id)", "Name": "Episode \#(id)", "SeasonName": "Season \#(season)", "SeasonId": "\#(season)", \#
+        "MediaSources": \#(sources), "UserData": {\#(userData.joined(separator: ", "))}}
+        """#
+    }
+
+    /// Decode seasons from a list of episodes, then ask which episode is next up
+    /// - Parameter episodes: JSON for each episode, in order
+    /// - Returns: ID of the next up episode, nil if there isn't one
+    private func nextUpID(_ episodes: String...) throws -> String? {
+        let seasons: [any TVSeasonProtocol] = try TVSeason.decodeSeasons(
+            from: decoder(#"{"Items": [\#(episodes.joined(separator: ", "))]}"#)
+        )
+        return seasons.nextUp()?.id
+    }
+
+    /// Test that there's nothing to suggest without any episodes
+    @Test
+    public func noSeasons() {
+        let seasons: [any TVSeasonProtocol] = []
+        #expect(seasons.nextUp() == nil)
+    }
+
+    /// Test that there's nothing to suggest when no episode can be played
+    @Test
+    public func onlySourcelessEpisodes() throws {
+        let next = try nextUpID(self.episode("1", playable: false), self.episode("2", playable: false))
+        #expect(next == nil)
+    }
+
+    /// Test that an untouched show starts at the first episode
+    @Test
+    public func firstEpisodeWhenNothingPlayed() throws {
+        let next = try nextUpID(self.episode("1"), self.episode("2"))
+        #expect(next == "1")
+    }
+
+    /// Test that an unplayable first episode is skipped when suggesting where to start
+    @Test
+    public func skipsSourcelessFirstEpisode() throws {
+        let next = try nextUpID(self.episode("1", playable: false), self.episode("2"), self.episode("3"))
+        #expect(next == "2")
+    }
+
+    /// Test that finishing an episode suggests the next one
+    @Test
+    public func advancesAfterFinishedEpisode() throws {
+        let next = try nextUpID(
+            self.episode("1", lastPlayed: longAgo, position: 0),
+            self.episode("2"),
+            self.episode("3")
+        )
+        #expect(next == "2")
+    }
+
+    /// Test that the episode after a finished one is skipped if it has no media source
+    @Test
+    public func advancePassesSourcelessEpisode() throws {
+        let next = try nextUpID(
+            self.episode("1", lastPlayed: longAgo, position: 0),
+            self.episode("2", playable: false),
+            self.episode("3")
+        )
+        #expect(next == "3")
+    }
+
+    /// Test that an episode left partway through is suggested again
+    @Test
+    public func resumesUnfinishedEpisode() throws {
+        let next = try nextUpID(
+            self.episode("1", lastPlayed: longAgo, position: 0),
+            self.episode("2", lastPlayed: recently, position: 100),
+            self.episode("3")
+        )
+        #expect(next == "2")
+    }
+
+    /// Test that an episode watched nearly to the end counts as finished
+    @Test
+    public func advancesAfterNearlyFinishedEpisode() throws {
+        let next = try nextUpID(
+            self.episode("1", lastPlayed: recently, position: 950),
+            self.episode("2")
+        )
+        #expect(next == "2")
+    }
+
+    /// Test that the most recently played episode decides what's next, not the furthest one in the show
+    @Test
+    public func usesMostRecentlyPlayed() throws {
+        let next = try nextUpID(
+            self.episode("1", lastPlayed: recently, position: 0),
+            self.episode("2", lastPlayed: longAgo, position: 0),
+            self.episode("3")
+        )
+        #expect(next == "2")
+    }
+
+    /// Test that finishing the last episode starts the show over
+    @Test
+    public func wrapsToFirstAfterLastEpisode() throws {
+        let next = try nextUpID(
+            self.episode("1", lastPlayed: longAgo, position: 0),
+            self.episode("2", lastPlayed: recently, position: 0)
+        )
+        #expect(next == "1")
+    }
+
+    /// Test that an episode with no media source never counts as the most recently played
+    @Test
+    public func ignoresSourcelessEpisodeHistory() throws {
+        let next = try nextUpID(
+            self.episode("1", lastPlayed: longAgo, position: 0),
+            self.episode("2", playable: false, lastPlayed: recently, position: 0),
+            self.episode("3")
+        )
+        #expect(next == "3")
+    }
+
+    /// Test that episodes are considered across season boundaries
+    @Test
+    public func advancesIntoNextSeason() throws {
+        let next = try nextUpID(
+            self.episode("1", season: "s1", lastPlayed: longAgo, position: 0),
+            self.episode("2", season: "s2")
+        )
+        #expect(next == "2")
+    }
+}
