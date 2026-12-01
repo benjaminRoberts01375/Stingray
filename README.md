@@ -100,6 +100,7 @@ Configure Stingray to look and feel how you want it.
   - Improved bottom shelf sliding animation to fix overlapping issues
   - Fix movies not restarting when early or late into the playtime
   - Improve episode focusing by specifying the thumbnail, not the description
+  - Display TV episodes with no media sources and display them as unavailable
 - Performance
   - Reduced number of checks for library filters and maturity settings
   - Cache profile images

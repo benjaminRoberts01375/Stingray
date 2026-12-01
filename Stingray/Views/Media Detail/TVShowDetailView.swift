@@ -466,17 +466,15 @@ fileprivate struct EpisodeSelectorView: View {
     var body: some View {
         ForEach(self.seasons, id: \.id) { season in
             ForEach(season.episodes, id: \.id) { episode in
-                if let source = episode.mediaSources.first {
-                    EpisodeView(
-                        media: self.media,
-                        source: source,
-                        streamingService: self.streamingService,
-                        seasons: self.seasons,
-                        episode: episode,
-                        focus: $focus,
-                        navigation: $navigation
-                    )
-                }
+                EpisodeView(
+                    media: self.media,
+                    source: episode.mediaSources.first,
+                    streamingService: self.streamingService,
+                    seasons: self.seasons,
+                    episode: episode,
+                    focus: $focus,
+                    navigation: $navigation
+                )
             }
         }
     }
@@ -487,8 +485,8 @@ fileprivate struct EpisodeSelectorView: View {
 fileprivate struct EpisodeView: View {
     /// Show the episode belongs to
     let media: any MediaMetadataProtocol
-    /// Source to play when the thumbnail is selected
-    let source: any MediaSourceProtocol
+    /// Source to play when the thumbnail is selected. `nil` for episodes that can't be played (missing or unaired)
+    let source: (any MediaSourceProtocol)?
     /// Streaming service used for artwork and playback
     let streamingService: PlayerProviding & MediaImageProviding
     /// Every season, used to label this episode with its season name
@@ -586,12 +584,13 @@ fileprivate struct EpisodeView: View {
 }
 
 // MARK: Episode thumbnail navigator
-/// An episode's thumbnail as a card button that starts playback from its saved resume point.
+/// An episode's thumbnail as a card button that starts playback from its saved resume point. Episodes without a source do nothing, but
+/// remain focusable so any auto-selections still work, and displayed as unavailable
 fileprivate struct EpisodeNavigationView: View {
     /// Show the episode belongs to
     let media: any MediaMetadataProtocol
-    /// Source to play
-    let mediaSource: any MediaSourceProtocol
+    /// Source to play. `nil` for episodes that can't be played (missing or unaired)
+    let mediaSource: (any MediaSourceProtocol)?
     /// Streaming service used for artwork and playback
     let streamingService: PlayerProviding & MediaImageProviding
     /// Every season, handed to the player for autoplay and the episode picker
@@ -602,16 +601,16 @@ fileprivate struct EpisodeNavigationView: View {
     /// App navigation, used to push the player
     @Binding var navigation: NavigationPath
 
-    @Environment(ThemeModel.self) var theme
     @Environment(SettingsModel.self) var settings: SettingsModel
 
     var body: some View {
         Button {
-            navigation.append(
+            guard let mediaSource = self.mediaSource else { return }
+            self.navigation.append(
                 TVPlayerViewModel(
                     media: self.media,
-                    mediaSource: self.mediaSource,
-                    startTime: CMTimeMakeWithSeconds(self.mediaSource.startPoint, preferredTimescale: 1),
+                    mediaSource: mediaSource,
+                    startTime: CMTimeMakeWithSeconds(mediaSource.startPoint, preferredTimescale: 1),
                     streamingService: self.streamingService,
                     seasons: self.seasons,
                     settingsModel: self.settings
@@ -621,6 +620,18 @@ fileprivate struct EpisodeNavigationView: View {
             VStack(spacing: 0) {
                 MediaArtView(media: self.episode, streamingService: self.streamingService, title: self.episode.title)
                     .clipped()
+                    .opacity(self.mediaSource == nil ? 0.4 : 1)
+                    .overlay {
+                        if self.mediaSource == nil {
+                            VStack {
+                                Image(systemName: "play.slash")
+                                    .font(.largeTitle)
+                                    .accessibilityLabel("\(self.episode.title) has no media sources")
+                                Text("No Media Sources")
+                                    .padding(.top)
+                            }
+                        }
+                    }
                 if self.settings.loadThumbnailArt {
                     Text(self.episode.title)
                         .multilineTextAlignment(.center)
