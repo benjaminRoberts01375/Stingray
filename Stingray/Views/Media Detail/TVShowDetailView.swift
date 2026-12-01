@@ -83,7 +83,7 @@ public struct TVShowDetailView: View {
                 .disabled({
                     switch self.focus {
                     case .play, .overview, .metadata, .season, .person, nil: return false
-                    case .media:
+                    case .media, .episodeDetails:
                         switch self.media.seasons {
                         case .failed, .loading, .unloaded: return false
                         case .loaded(let seasons): return seasons.count > 1
@@ -198,7 +198,7 @@ public struct TVShowDetailView: View {
         .defaultFocus($focus, .play)
         .onChange(of: self.focus) { _, newValue in
             switch newValue {
-            case .media, .season, .overview, .metadata, .person:
+            case .media, .episodeDetails, .season, .overview, .metadata, .person:
                 self.shouldBackgroundBlur = true
                 self.shouldRevealBottomShelf = true
             case .play:
@@ -429,7 +429,7 @@ fileprivate struct SeasonSelectorView: View {
                 .disabled({
                     switch focus {
                     case .play, .overview, .metadata: return true
-                    case .media(let mediaID): return !season.episodes.contains { $0.id == mediaID }
+                    case .media(let mediaID), .episodeDetails(let mediaID): return !season.episodes.contains { $0.id == mediaID }
                     case nil: return season.id != self.lastFocusedSeasonID
                     case .season, .person: return false
                     }
@@ -438,7 +438,7 @@ fileprivate struct SeasonSelectorView: View {
         .onChange(of: focus) { _, newValue in
             // Track which season is active when focus changes
             switch newValue {
-            case .media(let mediaID):
+            case .media(let mediaID), .episodeDetails(let mediaID):
                 if let season = seasons.first(where: { $0.episodes.contains { $0.id == mediaID } }) {
                     lastFocusedSeasonID = season.id
                 }
@@ -501,8 +501,13 @@ fileprivate struct EpisodeView: View {
     /// App navigation, used to push the player
     @Binding var navigation: NavigationPath
 
-    /// Whether this specific card has focus, which lifts it and tints its summary
-    @FocusState private var isFocused: Bool
+    /// Whether this specific card (thumbnail or summary) has focus, which lifts it and tints its summary
+    private var isFocused: Bool {
+        switch self.focus {
+        case .media(let id), .episodeDetails(let id): return id == self.episode.id
+        default: return false
+        }
+    }
     /// Controls the full description sheet. Only opens when the episode has an overview
     @State var showDetails = false
 
@@ -517,8 +522,7 @@ fileprivate struct EpisodeView: View {
                 episode: self.episode,
                 navigation: $navigation
             )
-            .focused($focus, equals: .media(episode.id))
-            .focused($isFocused, equals: true)
+            .focused($focus, equals: .media(self.episode.id))
             .offset(y: self.isFocused ? -16 : 0)
             .animation(.easeOut(duration: 0.5), value: self.isFocused)
             .onMoveCommand { direction in
@@ -527,7 +531,7 @@ fileprivate struct EpisodeView: View {
                 }
             }
 
-            Button { self.showDetails = episode.overview != nil }
+            Button { self.showDetails = self.episode.overview != nil }
             label: {
                 VStack(alignment: .leading) {
                     // Season and episode number
@@ -576,8 +580,7 @@ fileprivate struct EpisodeView: View {
                 .padding(-16)
             }
             .buttonStyle(.plain)
-            .focused($isFocused, equals: true)
-            .focused($focus, equals: .media(episode.id))
+            .focused($focus, equals: .episodeDetails(self.episode.id))
         }
     }
 }
@@ -642,8 +645,10 @@ fileprivate enum ButtonType: Hashable {
     case play
     /// A season tab, identified by season ID
     case season(String)
-    /// An episode card, identified by episode ID
+    /// An episode card's thumbnail, identified by episode ID
     case media(String)
+    /// An episode card's summary button, identified by episode ID
+    case episodeDetails(String)
     /// The description panel
     case overview
     /// The genres, release, and maturity panel

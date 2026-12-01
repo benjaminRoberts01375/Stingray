@@ -99,6 +99,7 @@ Configure Stingray to look and feel how you want it.
   - Support retrying when a library fails to load content
   - Improved bottom shelf sliding animation to fix overlapping issues
   - Fix movies not restarting when early or late into the playtime
+  - Improve episode focusing by specifying the thumbnail, not the description
 - Performance
   - Reduced number of checks for library filters and maturity settings
   - Cache profile images
