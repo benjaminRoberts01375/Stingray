@@ -80,3 +80,39 @@ public struct MediaLogoHeader: View {
         else { EmptyView() }
     }
 }
+
+// MARK: Previews
+// AI Generated
+#if DEBUG
+#Preview("Logo") {
+    MediaLogoView(media: fullMetadataMedia(), streamingService: PreviewStreamingService())
+        .previewEnvironment()
+}
+
+#Preview("Text Fallback") {
+    MediaLogoView(media: fullMetadataMedia(), streamingService: PreviewStreamingService(hasLogo: false))
+        .previewEnvironment()
+}
+
+#Preview("Logos Replaced With Text") {
+    MediaLogoView(media: fullMetadataMedia(), streamingService: PreviewStreamingService())
+        .previewEnvironment(replaceLogosWithText: true)
+}
+
+#Preview("No Metadata") {
+    MediaLogoView(
+        media: PreviewMedia(genres: [], maturity: nil, releaseDate: nil, duration: nil, tagline: nil),
+        streamingService: PreviewStreamingService(hasLogo: false)
+    )
+    .previewEnvironment()
+}
+
+/// A movie with more genres than the header shows, and a tagline long enough to wrap
+fileprivate func fullMetadataMedia() -> PreviewMedia {
+    PreviewMedia(
+        genres: ["Action", "Adventure", "Fantasy", "Drama"],
+        tagline: "A short tagline that is not so short and keeps running on longer than it was originally welcome but doesn't wait for " +
+        "anyone to approve its crazy long nature and run-on-sentenceness"
+    )
+}
+#endif

@@ -51,3 +51,19 @@ public struct MediaArtView: View {
         }
     }
 }
+
+// MARK: Previews
+// AI Generated
+#if DEBUG
+#Preview("Media Art") {
+    MediaArtView(media: PreviewMedia(), streamingService: PreviewStreamingService(), title: "Episode 1")
+        .frame(width: 400, height: 250)
+        .previewEnvironment()
+}
+
+#Preview("Title Only") {
+    MediaArtView(media: PreviewMedia(), streamingService: PreviewStreamingService(), title: "Episode 1")
+        .frame(width: 400, height: 250)
+        .previewEnvironment(loadThumbnailArt: false)
+}
+#endif

@@ -118,3 +118,77 @@ fileprivate struct SpecialFeaturesRow: View {
         }
     }
 }
+
+// MARK: Previews
+// AI Generated
+#if DEBUG
+#Preview("Loaded") {
+    @Previewable @State var navigation = NavigationPath()
+    SpecialFeaturesView(
+        navigation: $navigation,
+        streamingService: PreviewStreamingService(),
+        media: PreviewMedia(specialFeatures: .complete(previewFeatureRows()))
+    )
+    .previewEnvironment()
+}
+
+#Preview("Title Only") {
+    @Previewable @State var navigation = NavigationPath()
+    SpecialFeaturesView(
+        navigation: $navigation,
+        streamingService: PreviewStreamingService(),
+        media: PreviewMedia(specialFeatures: .complete(previewFeatureRows()))
+    )
+    .previewEnvironment(loadThumbnailArt: false)
+}
+
+#Preview("Loading & Error") {
+    @Previewable @State var navigation = NavigationPath()
+    VStack(spacing: 40) {
+        SpecialFeaturesView(
+            navigation: $navigation,
+            streamingService: PreviewStreamingService(),
+            media: PreviewMedia(specialFeatures: .loading)
+        )
+        SpecialFeaturesView(
+            navigation: $navigation,
+            streamingService: PreviewStreamingService(),
+            media: PreviewMedia(specialFeatures: .error(MediaError.unknownMediaType("Preview")))
+        )
+    }
+    .previewEnvironment()
+}
+
+/// Two rows of features, covering a long name and a feature with no media source
+fileprivate func previewFeatureRows() -> [[any SpecialFeatureProtocol]] {
+    [
+        [
+            PreviewSpecialFeature(featureType: "Trailers", name: "Official Trailer"),
+            PreviewSpecialFeature(featureType: "Trailers", name: "Teaser Trailer With A Particularly Long Name For Wrapping"),
+            PreviewSpecialFeature(featureType: "Trailers", name: "Unplayable Trailer", hasMediaSource: false)
+        ],
+        [
+            PreviewSpecialFeature(featureType: "Behind the Scenes", name: "Making Of"),
+            PreviewSpecialFeature(featureType: "Behind the Scenes", name: "Visual Effects")
+        ]
+    ]
+}
+
+/// A placeholder special feature
+fileprivate final class PreviewSpecialFeature: SpecialFeatureProtocol {
+    let id = UUID().uuidString
+    let featureType: String
+    let mediaSources: [any MediaSourceProtocol]
+    let imageBlurHashes: (any MediaImagesProtocol)? = MediaImages(thumbnail: nil, logo: nil, primary: previewBlurHash)
+    let imageTags: (any MediaImagesProtocol)? = MediaImages(thumbnail: nil, logo: nil, primary: "Example")
+
+    /// - Parameters:
+    ///   - featureType: Row the feature is grouped into
+    ///   - name: Name of the feature's media source
+    ///   - hasMediaSource: Features without a media source are hidden
+    init(featureType: String, name: String, hasMediaSource: Bool = true) {
+        self.featureType = featureType
+        self.mediaSources = hasMediaSource ? [PreviewMediaSource(name: name, duration: 3 * 60)] : []
+    }
+}
+#endif

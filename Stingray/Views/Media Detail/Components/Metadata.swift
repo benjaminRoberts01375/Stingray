@@ -88,3 +88,39 @@ public struct MediaMetadata: View {
         .focused($isFocused, equals: true)
     }
 }
+
+// MARK: Previews
+// AI Generated
+#if DEBUG
+#Preview("Overview") {
+    HStack(alignment: .top, spacing: 40) {
+        VStack {
+            Text("Available Description")
+            MediaOverview(media: PreviewMedia())
+        }
+        VStack {
+            Text("No Description")
+            MediaOverview(media: PreviewMedia(description: ""))
+        }
+    }
+    .frame(height: 400)
+    .padding()
+    .previewEnvironment()
+}
+
+#Preview("Metadata") {
+    HStack(alignment: .top, spacing: 40) {
+        VStack {
+            Text("Available Metadata")
+            MediaMetadata(media: PreviewMedia())
+        }
+        VStack {
+            Text("No Metadata")
+            MediaMetadata(media: PreviewMedia(genres: [], maturity: nil, releaseDate: nil))
+        }
+    }
+    .frame(height: 400)
+    .padding()
+    .previewEnvironment()
+}
+#endif

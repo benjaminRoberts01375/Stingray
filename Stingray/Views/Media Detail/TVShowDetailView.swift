@@ -396,6 +396,8 @@ fileprivate struct SeasonSelectorView: View {
     @State private var lastFocusedSeasonID: String?
     /// Proxy for the episode strip, used to scroll to a season's first episode
     let scrollProxy: ScrollViewProxy
+    /// Keeps every tab enabled regardless of focus. Lets previews show the enabled tabs, since focus can't be driven there
+    var enablesAllSeasons = false
 
     var body: some View {
         ForEach(seasons, id: \.id) { season in
@@ -428,6 +430,7 @@ fileprivate struct SeasonSelectorView: View {
                 }
                 .focused($focus, equals: .season(season.id))
                 .disabled({
+                    if self.enablesAllSeasons { return false }
                     switch focus {
                     case .play, .overview, .metadata: return true
                     case .media(let mediaID), .episodeDetails(let mediaID): return !season.episodes.contains { $0.id == mediaID }
@@ -448,6 +451,32 @@ fileprivate struct SeasonSelectorView: View {
         }
     }
 }
+
+#if DEBUG
+/// Preview-only setup for states that otherwise need focus to reach
+extension SeasonSelectorView {
+    /// Creates the season tabs in a state that otherwise needs focus to reach, for previews
+    /// - Parameters:
+    ///   - seasons: Seasons to offer, in display order
+    ///   - focus: Shared focus state, used to move focus into the episode strip
+    ///   - scrollProxy: Proxy for the episode strip, used to scroll to a season's first episode
+    ///   - highlightedSeasonID: Season to highlight before any episode has been focused
+    ///   - enablesAllSeasons: Keeps every tab enabled regardless of focus
+    fileprivate init(
+        seasons: [any TVSeasonProtocol],
+        focus: FocusState<ButtonType?>.Binding,
+        scrollProxy: ScrollViewProxy,
+        highlightedSeasonID: String? = nil,
+        enablesAllSeasons: Bool = false
+    ) {
+        self.seasons = seasons
+        self._focus = focus
+        self.scrollProxy = scrollProxy
+        self._lastFocusedSeasonID = State(initialValue: highlightedSeasonID)
+        self.enablesAllSeasons = enablesAllSeasons
+    }
+}
+#endif
 
 // MARK: Episode selector
 /// Every episode of every season, flattened into one continuous strip.
@@ -669,3 +698,157 @@ fileprivate enum ButtonType: Hashable {
     /// The cast and crew row
     case person
 }
+
+// MARK: Previews
+// AI Generated
+#if DEBUG
+#Preview("Play Buttons") {
+    @Previewable @State var navigation = NavigationPath()
+    // Loading, error, no playable episodes, unwatched, resume, multiple unwatched sources, and multiple partially watched sources
+    let statuses: [TVSeasonsStatus] = [
+        .loading,
+        .error(NetworkError.decodeJSONFailed(nil, url: nil)),
+        .complete([]),
+        .complete(previewSeasons()),
+        .complete(previewSeasons(startPoint: 754)),
+        .complete(previewSeasons(sourcesPerEpisode: 2)),
+        .complete(previewSeasons(startPoint: 754, sourcesPerEpisode: 2))
+    ]
+    VStack(spacing: 20) {
+        ForEach(statuses.indices, id: \.self) { index in
+            PlayNavigationView(
+                navigation: $navigation,
+                media: previewShow(),
+                seasons: statuses[index],
+                streamingService: PreviewStreamingService()
+            )
+        }
+    }
+    .previewEnvironment()
+}
+
+#Preview("Season Selectors") {
+    VStack {
+        let seasons = previewSeasons()
+        HStack(spacing: 5) {
+            Text("Season Picker Idle")
+                .frame(width: 275)
+            PreviewFocusHost { focus, _ in
+                ScrollViewReader { proxy in
+                    ScrollView(.horizontal) {
+                        HStack {
+                            SeasonSelectorView(seasons: seasons, focus: focus, scrollProxy: proxy, highlightedSeasonID: seasons[1].id)
+                        }
+                    }
+                    .scrollClipDisabled()
+                    .padding(32)
+                }
+            }
+        }
+        HStack(spacing: 5) {
+            Text("Season Picker Active")
+                .frame(width: 275)
+            PreviewFocusHost { focus, _ in
+                ScrollViewReader { proxy in
+                    ScrollView(.horizontal) {
+                        HStack {
+                            SeasonSelectorView(
+                                seasons: seasons,
+                                focus: focus,
+                                scrollProxy: proxy,
+                                highlightedSeasonID: seasons[1].id,
+                                enablesAllSeasons: true
+                            )
+                        }
+                    }
+                    .scrollClipDisabled()
+                    .padding(32)
+                }
+            }
+        }
+    }
+    .previewEnvironment()
+}
+
+#Preview("Episode Selector") {
+    // Drop the last episode to make room for a title-only one
+    let seasons = previewSeasons()
+    let artSeasons: [any TVSeasonProtocol] = [seasons[0], TVSeason(title: seasons[1].title, episodes: [seasons[1].episodes[0]])]
+    let titleOnlySeasons: [any TVSeasonProtocol] = [
+        TVSeason(title: seasons[1].title, episodes: [
+            TVEpisode(
+                id: "S2E2",
+                title: "Title Only Episode",
+                episodeNumber: 2,
+                mediaSources: [PreviewMediaSource(name: "Version 1", duration: 45 * 60)],
+                overview: nil,
+                people: []
+            )
+        ])
+    ]
+    PreviewFocusHost { focus, navigation in
+        ScrollView(.horizontal) {
+            LazyHStack {
+                EpisodeSelectorView(
+                    media: previewShow(),
+                    seasons: artSeasons,
+                    streamingService: PreviewStreamingService(),
+                    focus: focus,
+                    navigation: navigation
+                )
+                EpisodeSelectorView(
+                    media: previewShow(),
+                    seasons: titleOnlySeasons,
+                    streamingService: PreviewStreamingService(),
+                    focus: focus,
+                    navigation: navigation
+                )
+                .previewEnvironment(loadThumbnailArt: false)
+            }
+        }
+        .scrollClipDisabled()
+        .padding()
+    }
+    .previewEnvironment()
+}
+
+/// Owns the focus and navigation state that sub-views bind to. `@Previewable @FocusState` can't be used here since `ButtonType`'s
+/// `Hashable` conformance is main actor-isolated
+fileprivate struct PreviewFocusHost<Content: View>: View {
+    @FocusState private var focus: ButtonType?
+    @State private var navigation = NavigationPath()
+    /// Builds the previewed view from the focus and navigation bindings
+    let content: (FocusState<ButtonType?>.Binding, Binding<NavigationPath>) -> Content
+
+    var body: some View { self.content($focus, $navigation) }
+}
+
+/// Two seasons of two episodes covering each combination of media sources and overview. Season 1's episodes are playable, season 2's
+/// aren't. Each season's first episode has an overview, its second doesn't.
+/// - Parameters:
+///   - startPoint: Resume point of every source, in seconds
+///   - sourcesPerEpisode: Number of media sources on each playable episode
+fileprivate func previewSeasons(startPoint: TimeInterval = 0, sourcesPerEpisode: Int = 1) -> [any TVSeasonProtocol] {
+    (1...2).map { season in
+        TVSeason(title: "Season \(season)", episodes: (1...2).map { number in
+            let isPlayable = season == 1
+            let hasOverview = number == 1
+            return TVEpisode(
+                id: "S\(season)E\(number)",
+                title: isPlayable ? "Episode \(number)" : "Unaired Episode \(number)",
+                episodeNumber: number,
+                mediaSources: isPlayable ? (1...sourcesPerEpisode).map {
+                    PreviewMediaSource(name: "Version \($0)", startPoint: startPoint, duration: 45 * 60)
+                } : [],
+                overview: hasOverview ? "Our heroes face a new challenge that tests their friendship and resolve." : nil,
+                people: []
+            )
+        })
+    }
+}
+
+/// A placeholder show
+fileprivate func previewShow() -> PreviewMedia {
+    PreviewMedia(title: "Preview Show", genres: ["Comedy", "Drama"], maturity: "TV-14", duration: .seconds(45 * 60))
+}
+#endif

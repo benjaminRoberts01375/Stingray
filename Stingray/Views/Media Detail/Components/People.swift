@@ -91,3 +91,50 @@ public struct PersonImageView: View {
         }
     }
 }
+
+// MARK: Previews
+// AI Generated
+#if DEBUG
+#Preview("People Browser") {
+    @Previewable @State var navigation = NavigationPath()
+    PeopleBrowserView(people: previewPeople, streamingService: PreviewStreamingService(), navigation: $navigation)
+        .previewEnvironment()
+}
+
+#Preview("Person Image") {
+    HStack(spacing: 40) {
+        ForEach(Array(previewPeople.prefix(2).enumerated()), id: \.offset) { _, person in
+            PersonImageView(person: person, streamingService: PreviewStreamingService())
+                .frame(width: 350, height: 600)
+                .clipShape(RoundedRectangle(cornerRadius: 16))
+        }
+    }
+}
+
+/// Cast and crew covering a long, marquee-worthy name and a missing photo
+fileprivate let previewPeople: [any MediaPersonProtocol] = [
+    PreviewPerson(name: "Jane Doe", role: "Captain", hasImage: true),
+    PreviewPerson(name: "John Smith", role: "First Mate", hasImage: false),
+    PreviewPerson(name: "Maximilian Bartholomew Montgomery-Fitzgerald III", role: "Ship's Navigator and Cartographer", hasImage: true),
+    PreviewPerson(name: "Alex Rivera", role: "Director", hasImage: true)
+]
+
+/// A placeholder cast or crew member
+fileprivate final class PreviewPerson: MediaPersonProtocol {
+    let id = UUID().uuidString
+    let name: String
+    let role: String
+    let imageHashes: (any MediaImagesProtocol)?
+    let description: String? = nil
+
+    init(name: String, role: String, hasImage: Bool) {
+        self.name = name
+        self.role = role
+        self.imageHashes = hasImage ? MediaImages(thumbnail: nil, logo: nil, primary: previewBlurHash) : nil
+    }
+
+    // Hashable conformance
+    func hash(into hasher: inout Hasher) { hasher.combine(id) }
+    static func == (lhs: PreviewPerson, rhs: PreviewPerson) -> Bool { lhs.id == rhs.id }
+}
+#endif

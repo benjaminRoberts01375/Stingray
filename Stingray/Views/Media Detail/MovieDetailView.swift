@@ -269,3 +269,29 @@ fileprivate enum ButtonType: Hashable {
     /// One of the special features rows
     case specialFeatures
 }
+
+// MARK: Previews
+// AI Generated
+#if DEBUG
+#Preview("Play Buttons") {
+    @Previewable @State var navigation = NavigationPath()
+    // Unwatched, resume, multiple unwatched sources, and multiple sources with one partially watched
+    let sourceSets: [[any MediaSourceProtocol]] = [
+        [PreviewMediaSource(name: "Version 1", startPoint: 0)],
+        [PreviewMediaSource(name: "Version 1", startPoint: 754)],
+        [PreviewMediaSource(name: "Version 1", startPoint: 0), PreviewMediaSource(name: "Version 2", startPoint: 0)],
+        [PreviewMediaSource(name: "Version 1", startPoint: 754), PreviewMediaSource(name: "Version 2", startPoint: 0)]
+    ]
+    VStack(spacing: 20) {
+        ForEach(sourceSets.indices, id: \.self) { index in
+            PlayNavigationView(
+                navigation: $navigation,
+                media: PreviewMedia(),
+                mediaSources: sourceSets[index],
+                streamingService: PreviewStreamingService()
+            )
+        }
+    }
+    .previewEnvironment()
+}
+#endif
