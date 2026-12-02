@@ -619,6 +619,7 @@ fileprivate struct EpisodeNavigationView: View {
             )
         } label: {
             VStack(spacing: 0) {
+                if !self.settings.loadThumbnailArt { Spacer(minLength: 0) }
                 MediaArtView(media: self.episode, streamingService: self.streamingService, title: self.episode.title)
                     .clipped()
                     .opacity(self.mediaSource == nil ? 0.4 : 1)

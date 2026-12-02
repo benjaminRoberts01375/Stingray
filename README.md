@@ -105,6 +105,7 @@ Configure Stingray to look and feel how you want it.
   - Improve episode focusing by specifying the thumbnail, not the description
   - Display TV episodes with no media sources and display them as unavailable
   - Skip TV episodes that have no media sources for next up
+  - Fix episode titles not centering in no-thumbnail mode
 - Performance
   - Reduced number of checks for library filters and maturity settings
   - Cache profile images
