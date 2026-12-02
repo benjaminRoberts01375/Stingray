@@ -306,7 +306,7 @@ fileprivate struct PlayNavigationView: View {
                     }
                     // Single item that's partially watched - show streamlined menu
                     else {
-                        Menu("\(Image(systemName: "play")) \(self.title)") {
+                        Menu("\(Image(systemName: "backward.frame.fill")) \(self.title)") {
                             Button { self.navigateToPlayer(for: mediaSource, startPoint: mediaSource.startPoint) }
                             label: {
                                 Label("Resume \(self.media.title)", systemImage: "play.fill")
@@ -333,7 +333,7 @@ fileprivate struct PlayNavigationView: View {
                     }
                     // If there's any that are somewhat played, present options to restart
                     else {
-                        Menu("\(Image(systemName: "play")) \(title)") {
+                        Menu("\(Image("backward.frame.square.stack.fill")) \(title)") {
                             Section("Resume") {
                                 ForEach(self.mediaSources, id: \.id) { mediaSource in
                                     if mediaSource.startPoint != 0 {
