@@ -12,7 +12,7 @@ import Testing
 /// Test-only helpers for creating a `LibraryModel`
 private extension LibraryModel {
     /// Build a library by decoding JSON, since `LibraryModel` only has a decoding initializer.
-    /// Images are left absent, and media starts as `.waiting`.
+    /// Images are left absent, and media starts as `.unloaded`.
     convenience init(
         title: String = "",
         sortTitle: String = "",
@@ -55,9 +55,9 @@ public struct LibraryModelTests {
         #expect(library.imageBlurHashes?.primary == "hashP")
         #expect(library.imageBlurHashes?.logo == "hashL")
         #expect(library.imageBlurHashes?.thumbnail == "hashB")
-        guard case .waiting = library.media
+        guard case .unloaded = library.media
         else {
-            Issue.record("Expected media to start as .waiting, got \(library.media)")
+            Issue.record("Expected media to start as .unloaded, got \(library.media)")
             return
         }
     }

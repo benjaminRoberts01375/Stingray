@@ -83,25 +83,21 @@ public struct TVShowDetailView: View {
                 .disabled({
                     switch self.focus {
                     case .play, .overview, .metadata, .season, .person, nil: return false
-                    case .media, .episodeDetails:
-                        switch self.media.seasons {
-                        case .failed, .loading, .unloaded: return false
-                        case .loaded(let seasons): return seasons.count > 1
-                        }
+                    case .media, .episodeDetails: return self.media.seasons.contentAvailable
                     }
                 }())
                 .task {
                     // Seasons usually load with the library, but if that (or an earlier attempt) failed, try again once per visit
                     switch self.media.seasons {
-                    case .unloaded, .failed: self.streamingService.getExtraMediaData(for: self.media, priority: .high)
-                    case .loading, .loaded: break
+                    case .unloaded, .loading, .error: self.streamingService.getExtraMediaData(for: self.media, priority: .high)
+                    case .complete: break
                     }
                 }
 
                 VStack {
                     // TV Episodes
                     switch self.media.seasons {
-                    case .loaded(let seasons):
+                    case .complete(let seasons):
                         // Season selector
                         ScrollViewReader { svrProxy in
                             if seasons.count > 1 { // Only show if there's multiple seasons
@@ -141,7 +137,7 @@ public struct TVShowDetailView: View {
                             .padding(.bottom)
                         }
                     case .unloaded, .loading: ProgressView("Loading Seasons...")
-                    case .failed(let error): ErrorView(error: error, summary: "Failed to load seasons")
+                    case .error(let error): ErrorView(error: error, summary: "Failed to load seasons")
                     }
 
                     // Metadata
@@ -177,8 +173,8 @@ public struct TVShowDetailView: View {
                 }
                 .offset(y: {
                     switch self.media.seasons {
-                    case .unloaded, .loading, .failed: return self.shouldRevealBottomShelf ? 100 : 0
-                    case .loaded(let seasons):
+                    case .unloaded, .loading, .error: return self.shouldRevealBottomShelf ? 100 : 0
+                    case .complete(let seasons):
                         if seasons.count <= 1 { return 35 }
                         return self.shouldRevealBottomShelf ? 0 : -100
                     }
@@ -251,13 +247,13 @@ fileprivate struct PlayNavigationView: View {
         case .unloaded, .loading:
             self.mediaSources = []
             self.title = String(localized: "Loading...")
-        case .failed:
+        case .error:
             self.title = String(localized: "Failed to Load")
             self.mediaSources = []
-        case .loaded(let seasons):
+        case .complete(let seasons):
             guard let nextEpisode = seasons.nextUp()
             else {
-                self.title = String(localized: "Loading...")
+                self.title = String(localized: "No Playable Episodes")
                 self.mediaSources = []
                 break
             }
@@ -268,8 +264,7 @@ fileprivate struct PlayNavigationView: View {
 
     var body: some View {
         Group {
-            switch self.seasons {
-            case .unloaded, .loading:
+            if !self.seasons.contentAvailable {
                 Button { }
                 label: {
                     HStack(spacing: 10) {
@@ -278,7 +273,13 @@ fileprivate struct PlayNavigationView: View {
                             .foregroundStyle(.secondary)
                     }
                 }
-            default:
+            }
+            else if self.mediaSources.isEmpty {
+                Button { }
+                label: { Label(self.title, systemImage: "play.slash") }
+                    .accessibilityLabel(self.title)
+            }
+            else {
                 // Single source button and menu
                 if self.mediaSources.count == 1 {
                     let mediaSource = self.mediaSources[0]
@@ -286,7 +287,7 @@ fileprivate struct PlayNavigationView: View {
                     if mediaSource.startPoint == 0 {
                         Button {
                             switch self.seasons {
-                            case .loaded(let seasons):
+                            case .complete(let seasons):
                                 self.navigation.append(
                                     TVPlayerViewModel(
                                         media: self.media,
@@ -366,8 +367,8 @@ fileprivate struct PlayNavigationView: View {
     ///   - startPoint: Where to begin, in seconds. Pass `.zero` to restart
     func navigateToPlayer(for mediaSource: any MediaSourceProtocol, startPoint: TimeInterval) {
         switch self.seasons {
-        case .unloaded, .loading, .failed: break
-        case .loaded(let seasons):
+        case .unloaded, .loading, .error: break
+        case .complete(let seasons):
             self.navigation.append(
                 TVPlayerViewModel(
                     media: media,

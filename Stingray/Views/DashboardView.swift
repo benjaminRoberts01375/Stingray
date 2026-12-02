@@ -33,8 +33,9 @@ public struct DashboardView: View {
     public var body: some View {
         VStack {
             switch self.streamingService.libraryStatus {
-            case .retrieving: ProgressView()
-            case .error(let err):
+            case .unloaded, .loading: ProgressView()
+            case .complete(_, let errors) where self.streamingService.libraryStatus.failed:
+                let err = errors[0]
                 VStack {
                     Text("Failed to Load Libraries")
                         .font(.title)
@@ -71,7 +72,7 @@ public struct DashboardView: View {
                     Spacer()
                     SystemInfoView(streamingService: self.streamingService)
                 }
-            case .available(let libraries), .complete(let libraries):
+            case .partial(let libraries, _), .complete(let libraries, _):
                 TabView(selection: $selectedTab) {
                     Tab(value: "users") {
                         SettingsView(

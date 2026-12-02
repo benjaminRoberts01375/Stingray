@@ -109,8 +109,8 @@ public final class JellyfinModel: SystemInfoProviding, LibraryProviding, PlayerP
         self.networkAPI = network
 
         // Misc properties
-        self.libraryStatus = .retrieving
-        self.peopleStatus = .retrieving
+        self.libraryStatus = .loading
+        self.peopleStatus = .loading
         self.usersName = userDisplayName
         self.userID = userID
         self.serverID = serviceID
@@ -127,12 +127,12 @@ public final class JellyfinModel: SystemInfoProviding, LibraryProviding, PlayerP
                 self.serverVersion = nil
                 self.serverName = nil
                 Log.error("Failed to get server version: \(error.localizedDescription)")
-                self.libraryStatus = .error(StreamingServiceErrors.serverVersionFailed(error))
+                self.libraryStatus = .complete([], [StreamingServiceErrors.serverVersionFailed(error)])
                 return
             }
             catch let error {
                 Log.error("Failed to get server version: \(error.localizedDescription)")
-                self.libraryStatus = .error(StreamingServiceErrors.serverVersionFailed(nil))
+                self.libraryStatus = .complete([], [StreamingServiceErrors.serverVersionFailed(nil)])
                 return
             }
             await self.retrieveLibraries(flatten: flattenFolders, hiddenLibraryIDs: hiddenLibraryIDs)
@@ -162,8 +162,8 @@ public final class JellyfinModel: SystemInfoProviding, LibraryProviding, PlayerP
         self.sessionID = response.sessionId
         self.accessToken = response.accessToken
         self.serverID = response.serverId
-        self.libraryStatus = .retrieving
-        self.peopleStatus = .retrieving
+        self.libraryStatus = .loading
+        self.peopleStatus = .loading
         self.serviceURL = serviceURL
         self.serverVersion = response.serverVersion
 
@@ -283,17 +283,17 @@ public final class JellyfinModel: SystemInfoProviding, LibraryProviding, PlayerP
         }
         catch let error as RError {
             let wrappedError = StreamingServiceErrors.librarySetupFailed(error)
-            self.libraryStatus = .error(wrappedError)
+            self.libraryStatus = .complete([], [wrappedError])
             Log.warning("Failed to get libraries: \(wrappedError.rDescription())")
             return
         }
 
         if libraries.isEmpty {
-            self.libraryStatus = .complete([])
+            self.libraryStatus = .complete([], [])
             return
         }
 
-        self.libraryStatus = .available(libraries)
+        self.libraryStatus = .partial(libraries, [])
 
         // Fully load visible libraries before starting on hidden ones so the UI loads faster
         let batchSize = 100
@@ -303,7 +303,7 @@ public final class JellyfinModel: SystemInfoProviding, LibraryProviding, PlayerP
         await self.retrievePeople()
         Log.debug("Fetching secondary media if available...")
         await self.fetchMedia(for: libraries.filter { hiddenLibraryIDs.contains($0.id) }, batchSize: batchSize, flatten: flatten)
-        self.libraryStatus = .complete(libraries)
+        self.libraryStatus = .complete(libraries, [])
     }
 
     /// Page in media for a set of groups, along with any sub-folders and collections found inside them.
@@ -313,6 +313,7 @@ public final class JellyfinModel: SystemInfoProviding, LibraryProviding, PlayerP
     ///   - batchSize: Number of items to request per page.
     ///   - flatten: Should media in sub-folders remain in sub-folders
     private func fetchMedia(for groups: [any GroupMetadataProtocol], batchSize: Int, flatten: Bool) async {
+        var groups = groups
         // A single page to request for a group
         struct PageRequest {
             // Group the page belongs to
@@ -335,11 +336,10 @@ public final class JellyfinModel: SystemInfoProviding, LibraryProviding, PlayerP
         await withTaskGroup(of: (PageRequest, PageContent).self) { taskGroup in
             var requestsInFlight = 0
 
-            // Start queued requests until all are in flight, skipping pages for groups that have already failed
+            // Start queued requests until all are in flight
             @MainActor func startRequests() {
                 let mediaTypes: [MediaStorage.MediaType] = [.movie, .tvShow, .homeVideo, .collection] + (flatten ? [] : [.subFolder])
                 while requestsInFlight < self.networkAPI.maxNetworkConnections, let request = requests.next() {
-                    if case .error = request.group.media { continue }
                     let parentID = request.group.id
                     requestsInFlight += 1
                     taskGroup.addTask {
@@ -386,33 +386,38 @@ public final class JellyfinModel: SystemInfoProviding, LibraryProviding, PlayerP
                     Log.warning("Failed to get page \(request.page) of group \(group.id): \(error.rDescription())")
                     // Keep whatever media already arrived, and note what's missing
                     switch group.media {
-                    case .waiting: group.media = .error(error)
-                    case .available(let items): group.media = .partial(items, [error])
+                    case .unloaded, .loading: group.media = .complete([], [error]) // Only used on page 1 where we figure out the lib size
                     case .partial(let items, let errors): group.media = .partial(items, errors + [error])
-                    case .error: break
+                    case .complete(let items, let errors): group.media = .complete(items, errors + [error])
                     }
                 case .success(let page):
-                    if case .error = group.media { break } // Another page already failed this group, so its media is no longer wanted
                     self.append(page.items, to: group)
                     if request.page == 0 {
-                        // `append` skips blank pages, so an empty group has to be marked as done here
-                        if page.items.isEmpty { group.media = .available([]) }
+                        // `append` skips blank pages, so an empty group has to be marked as having loaded here
+                        if page.items.isEmpty { group.media = .partial([], []) }
                         let pageCount = (page.totalCount + batchSize - 1) / batchSize
                         for remainingPage in stride(from: 1, to: pageCount, by: 1) {
                             requests.append(PageRequest(group: group, page: remainingPage))
                         }
                     }
-                    // Sub-folders and collections hold media of their own
+                    // Sub-folders and collections hold media of their own. Track them so they're also completed once everything's in
                     for media in page.items {
                         switch media {
-                        case .subFolder(let subfolder): requests.append(PageRequest(group: subfolder, page: 0))
-                        case .collection(let collection): requests.append(PageRequest(group: collection, page: 0))
+                        case .subFolder(let subGroup as any GroupMetadataProtocol), .collection(let subGroup as any GroupMetadataProtocol):
+                            groups.append(subGroup)
+                            requests.append(PageRequest(group: subGroup, page: 0))
                         case .error, .example, .homeVideo, .movie, .tvShow: break
                         }
                     }
                 }
                 startRequests() // Queue may have grown, so top back up
             }
+        }
+
+        // Every page has been requested, so whatever each group holds is all it's going to get
+        for group in groups {
+            // Groups that failed their first page are already complete
+            if case .partial(let items, let errors) = group.media { group.media = .complete(items, errors) }
         }
     }
 
@@ -423,16 +428,15 @@ public final class JellyfinModel: SystemInfoProviding, LibraryProviding, PlayerP
     private func append(_ newMedia: [MediaStorage], to group: any GroupMetadataProtocol) {
         if newMedia.isEmpty { return } // Don't update the UI with blank media
         switch group.media {
-        case .error: return // We already errored this group, no need to log it again
-        case .waiting: group.media = .available(newMedia)
-        case .available(var existingItems):
-            group.media = .waiting // Micro optimizing >:D
-            existingItems.append(contentsOf: newMedia)
-            group.media = .available(existingItems)
-        case .partial(var existingItems, let errors): // Other pages failed, but this one is still worth showing
-            group.media = .waiting
+        case .unloaded, .loading: group.media = .partial(newMedia, [])
+        case .partial(var existingItems, let errors): // Keeps any errors from other pages that failed
+            group.media = .loading // Micro optimizing >:D
             existingItems.append(contentsOf: newMedia)
             group.media = .partial(existingItems, errors)
+        case .complete(var existingItems, let errors): // Keeps any errors from other pages that failed
+            group.media = .loading // Micro optimizing >:D
+            existingItems.append(contentsOf: newMedia)
+            group.media = .complete(existingItems, errors)
         }
         group.genres.formUnion(newMedia.flatMap { $0.genres ?? [] })
         group.maturity.formUnion(newMedia.flatMap { media -> Set<String> in
@@ -469,15 +473,15 @@ public final class JellyfinModel: SystemInfoProviding, LibraryProviding, PlayerP
 
     public func resync(library: any LibraryProtocol, flatten: Bool) async {
         // Overlapping syncs would append into the same library twice
-        guard case .complete(let libraries) = self.libraryStatus
+        guard case .complete(let libraries, let errors) = self.libraryStatus, errors.isEmpty
         else {
             Log.warning("Skipping reload of \"\(library.title)\" since libraries are still syncing")
             return
         }
         Log.info("Reloading the library \"\(library.title)\"...")
-        self.libraryStatus = .available(libraries)
+        self.libraryStatus = .partial(libraries, [])
         // Dump all the existing media
-        library.media = .waiting
+        library.media = .loading
         library.genres = Set()
         library.maturity = Set()
 
@@ -485,15 +489,15 @@ public final class JellyfinModel: SystemInfoProviding, LibraryProviding, PlayerP
         await self.fetchMedia(for: [library], batchSize: 200, flatten: flatten)
 
         // Only finish if nothing else (ex. a full retrieveLibraries) replaced the libraries in the meantime
-        if case .available(let current) = self.libraryStatus, current.elementsEqual(libraries, by: ===) {
-            self.libraryStatus = .complete(libraries)
+        if case .partial(let current, _) = self.libraryStatus, current.elementsEqual(libraries, by: ===) {
+            self.libraryStatus = .complete(libraries, [])
         }
     }
 
     public func lookup(mediaID: String, parentID: String?) -> MediaLookupStatus {
         let libraries: [LibraryModel]
         switch self.libraryStatus {
-        case .available(let libs), .complete(let libs): libraries = libs
+        case .partial(let libs, _), .complete(let libs, _): libraries = libs
         default: return .temporarilyNotFound
         }
 
@@ -502,7 +506,7 @@ public final class JellyfinModel: SystemInfoProviding, LibraryProviding, PlayerP
            let parentLibrary = libraries.first(where: { $0.id == parentID }) {
             let allMedia: [MediaStorage]?
             switch parentLibrary.media {
-            case .available(let media), .partial(let media, _): allMedia = media
+            case .partial(let media, _), .complete(let media, _): allMedia = media
             default: allMedia = nil
             }
 
@@ -516,7 +520,7 @@ public final class JellyfinModel: SystemInfoProviding, LibraryProviding, PlayerP
         for library in libraries where library.id != parentID {
             let allMedia: [MediaStorage]?
             switch library.media {
-            case .available(let media), .partial(let media, _): allMedia = media
+            case .partial(let media, _), .complete(let media, _): allMedia = media
             default: allMedia = nil
             }
 
@@ -546,9 +550,9 @@ public final class JellyfinModel: SystemInfoProviding, LibraryProviding, PlayerP
             case .error, .example, .homeVideo, .movie, .tvShow: continue
             }
             switch groupMedia {
-            case .available(let contents), .partial(let contents, _):
+            case .partial(let contents, _), .complete(let contents, _):
                 if let found = find(mediaID: mediaID, in: contents) { return found }
-            case .waiting, .error: break
+            case .unloaded, .loading: break
             }
         }
         return nil
@@ -597,7 +601,7 @@ public final class JellyfinModel: SystemInfoProviding, LibraryProviding, PlayerP
                     let failSafe = consecutiveFailures > 4
                     if failSafe { Log.error("Failing safe against runaway People requests") }
                     switch peopleStatus {
-                    case .retrieving: self.peopleStatus = failSafe ? .complete([], [error]) : .partial([], [error])
+                    case .unloaded, .loading: self.peopleStatus = failSafe ? .complete([], [error]) : .partial([], [error])
                     case .partial(let existingPeople, let errors):
                         self.peopleStatus = failSafe ?
                             .complete(existingPeople, errors + [error]) :
@@ -607,13 +611,14 @@ public final class JellyfinModel: SystemInfoProviding, LibraryProviding, PlayerP
                 case .success(let people):
                     consecutiveFailures = 0
                     switch self.peopleStatus {
-                    case .retrieving:
-                        self.peopleStatus = people.count < groupSize ? .complete(Set(people), []) : .partial(Set(people), [])
+                    case .unloaded, .loading:
+                        self.peopleStatus = people.count < groupSize ? .complete(Array(Set(people)), []) : .partial(Array(Set(people)), [])
                     case .partial(let existingPeople, let errors):
-                        self.peopleStatus = people.count < groupSize ?
-                            .complete(existingPeople.union(people), errors) :
-                            .partial(existingPeople.union(people), errors)
-                    case .complete(let existingPeople, let errors): self.peopleStatus = .complete(existingPeople.union(people), errors)
+                        // Pages can overlap, so merge through a set to keep each person once
+                        let merged = Array(Set(existingPeople).union(people))
+                        self.peopleStatus = people.count < groupSize ? .complete(merged, errors) : .partial(merged, errors)
+                    case .complete(let existingPeople, let errors):
+                        self.peopleStatus = .complete(Array(Set(existingPeople).union(people)), errors)
                     }
                 }
                 startRequests()
@@ -624,7 +629,7 @@ public final class JellyfinModel: SystemInfoProviding, LibraryProviding, PlayerP
     public func lookup(personID: String) -> PersonLookupStatus {
         Log.info("Looking for person: \(personID)")
         switch self.peopleStatus {
-        case .retrieving: return .temporarilyNotFound
+        case .unloaded, .loading: return .temporarilyNotFound
         case .partial(let people, _):
             if let foundPerson = people.first(where: { $0.id == personID }) {
                 Log.info("Found person: \(personID) - \(foundPerson.name)")
@@ -648,12 +653,12 @@ public final class JellyfinModel: SystemInfoProviding, LibraryProviding, PlayerP
     public func getExtraMediaData(for media: any SpecialFeaturesProtocol & MediaMetadataProtocol, priority: RequestPriority) {
         if let show = media as? any TVShowProtocol { // Episodes
             switch show.seasons {
-            case .unloaded, .failed: // A failed load is worth retrying, ex. when the show is opened again
+            case .unloaded, .error: // A failed load is worth retrying, ex. when the show is opened again
                 show.loadSeasons(.loading)
                 Task(priority: priority == .high ? .high : nil) {
                     do {
                         show.loadSeasons(
-                            .loaded(try await self.networkAPI.getSeasonMedia(
+                            .complete(try await self.networkAPI.getSeasonMedia(
                                 accessToken: self.accessToken,
                                 showID: media.id,
                                 priority: .high
@@ -662,7 +667,7 @@ public final class JellyfinModel: SystemInfoProviding, LibraryProviding, PlayerP
                     }
                     catch let error as RError {
                         Log.warning("Failed to load seasons: \(LibraryErrors.gettingSeasons(error, media.id).rDescription())")
-                        show.loadSeasons(.failed(error))
+                        show.loadSeasons(.error(error))
                         return
                     }
                     catch {
@@ -670,11 +675,11 @@ public final class JellyfinModel: SystemInfoProviding, LibraryProviding, PlayerP
                             "Failed to generate correct error for failed seasons load: " +
                             LibraryErrors.gettingSeasons(nil, media.id).rDescription()
                         )
-                        show.loadSeasons(.failed(MediaError.unknownSeasonError(error)))
+                        show.loadSeasons(.error(MediaError.unknownSeasonError(error)))
                         return
                     }
                 }
-            case .loading, .loaded: break
+            case .loading, .complete: break
             }
         }
         Task(priority: priority == .high ? .high : nil) { // Special features
@@ -682,7 +687,7 @@ public final class JellyfinModel: SystemInfoProviding, LibraryProviding, PlayerP
             case .unloaded:
                 media.specialFeatures = .loading
                 do {
-                    media.specialFeatures = .loaded(SpecialFeature.formatAndGroup(
+                    media.specialFeatures = .complete(SpecialFeature.formatAndGroup(
                         try await self.networkAPI.loadSpecialFeatures(
                             mediaID: media.id,
                             accessToken: self.accessToken,
@@ -691,6 +696,7 @@ public final class JellyfinModel: SystemInfoProviding, LibraryProviding, PlayerP
                     ))
                 }
                 catch let error as RError {
+                    media.specialFeatures = .error(error)
                     Log.warning(
                             "Failed to load special features: \(LibraryErrors.specialFeaturesFailed(error, media.title).rDescription())"
                         )
@@ -701,7 +707,7 @@ public final class JellyfinModel: SystemInfoProviding, LibraryProviding, PlayerP
                         LibraryErrors.specialFeaturesFailed(nil, media.title).rDescription()
                     )
                 }
-            case .loading, .loaded: break
+            case .loading, .complete, .error: break
             }
         }
     }

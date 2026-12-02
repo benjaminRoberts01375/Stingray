@@ -32,16 +32,7 @@ public protocol GroupMetadataProtocol: AnyObject, Identifiable, MetadataProtocol
 }
 
 /// Denotes the current status of loading media in a library
-public enum MediaStatus {
-    /// Waiting for the server to respond
-    case waiting
-    /// Some library content is available, and some may still be downloading
-    case available([MediaStorage])
-    /// Some library content is available, but at least one page of it failed to load, so it's incomplete
-    case partial([MediaStorage], [RError])
-    /// Loading library content failed with an error
-    case error(RError)
-}
+public typealias MediaStatus = LoadingPagesStatus<MediaStorage>
 
 /// Holds a single library's metadata and its downloaded media.
 @Observable
@@ -77,7 +68,7 @@ public final class LibraryModel: LibraryProtocol, Decodable {
             self.sortTitle = try container.decode(String.self, forKey: .sortTitle)
             self.id = try container.decode(String.self, forKey: .id)
             self.parentID = try container.decode(String.self, forKey: .parentID)
-            self.media = .waiting
+            self.media = .unloaded
             self.genres = []
             self.maturity = []
             self.imageTags = (try? container.decodeIfPresent(MediaImages.self, forKey: .imageTags)) ??

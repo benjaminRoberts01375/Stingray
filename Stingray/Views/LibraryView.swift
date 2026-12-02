@@ -30,9 +30,8 @@ public struct LibraryView: View {
     public var body: some View {
         ScrollView {
             switch self.library.media {
-            case .waiting: ProgressView()
-            case .error(let err): ErrorView(error: err, summary: String(localized: "Failed to load this library"))
-            case .available(let allMedia), .partial(let allMedia, _):
+            case .unloaded, .loading: ProgressView()
+            case .complete(let allMedia, let errors), .partial(let allMedia, let errors):
                 if !allMedia.isEmpty {
                     FilteredMediaGridView(
                         availableGenres: self.library.genres,
@@ -46,7 +45,7 @@ public struct LibraryView: View {
                         }
                         label: { Text(String(localized: "Refresh")) }
                         .disabled(self.isSyncing)
-                        if case .partial(_, let errors) = self.library.media {
+                        if !errors.isEmpty {
                             ErrorButtonView(errors: errors, summary: String(localized: "Failed to load some media"))
                         }
                     }
@@ -539,7 +538,7 @@ public struct LibraryInfoView: View {
     public var body: some View {
         HStack(spacing: 0) {
             switch self.library.media {
-            case .available(let media), .partial(let media, _):
+            case .complete(let media, _), .partial(let media, _):
                 if media.count == 1 { Text("\(media.count.formatted()) Item") }
                 else { Text("\(media.count.formatted()) Items") }
             default: Text("0 Items")

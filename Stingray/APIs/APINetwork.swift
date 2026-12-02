@@ -651,7 +651,7 @@ public final class JellyfinAdvancedNetwork: AdvancedNetworkProtocol {
                     while let media = mediaIterator.next() {
                         switch media.seasons {
                         case .unloaded: return media
-                        case .loading, .loaded, .failed: continue
+                        case .loading, .complete, .error: continue
                         }
                     }
                     return nil
@@ -670,7 +670,7 @@ public final class JellyfinAdvancedNetwork: AdvancedNetworkProtocol {
                     switch response.1 {
                     case .error(let error): // Seasons stay unloaded so they can be retried when the show is opened
                         Log.warning("Failed to get content for show \(response.0): \(error.rDescription())")
-                    case .success(let newSeasons): media.loadSeasons(.loaded(newSeasons))
+                    case .success(let newSeasons): media.loadSeasons(.complete(newSeasons))
                     }
                     getSeasonMedia(accessToken: accessToken, showID: activeMedia?.id)
                     activeMedia = getNextShow()

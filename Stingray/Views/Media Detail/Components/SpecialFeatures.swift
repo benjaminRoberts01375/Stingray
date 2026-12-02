@@ -25,7 +25,8 @@ public struct SpecialFeaturesView: View {
                 Color.clear
                     .onAppear { self.streamingService.getExtraMediaData(for: self.media, priority: .high) }
             case .loading: ProgressView("Loading special features...")
-            case .loaded(let rows):
+            case .error: Label("Failed to Load Special Features", systemImage: "tv.slash")
+            case .complete(let rows):
                 ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
                     SpecialFeaturesRow(streamingService: self.streamingService, rowData: row, media: self.media, navigation: $navigation)
                         .focusSection()

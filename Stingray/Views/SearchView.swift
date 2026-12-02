@@ -36,7 +36,7 @@ public struct SearchView: View {
         self.searchText = ""
 
         switch self.streamingService.libraryStatus {
-        case .available(let libraries), .complete(let libraries):
+        case .partial(let libraries, _), .complete(let libraries, _):
             var genres: Set<String> = []
             var maturityReating: Set<String> = []
             for library in libraries {
@@ -97,13 +97,13 @@ public struct SearchView: View {
         var scoredMedia: [MediaScore] = []
 
         switch self.streamingService.libraryStatus {
-        case .error: return .notFound
-        case .retrieving: return .temporarilyNotFound
-        case .available(let libraries), .complete(let libraries):
+        case .unloaded, .loading: return .temporarilyNotFound
+        case .complete where self.streamingService.libraryStatus.failed: return .notFound // Short circuit
+        case .partial(let libraries, _), .complete(let libraries, _):
             let libraries = libraries.compactMap(\.media)
             for library in libraries {
                 switch library {
-                case .available(let medias), .partial(let medias, _):
+                case .complete(let medias, _), .partial(let medias, _):
                     scoredMedia += medias
                         .compactMap { media -> MediaScore? in
                             var sortTitle = media.title
@@ -115,7 +115,7 @@ public struct SearchView: View {
                             // If it's not already a perfect match, search the episodes if there are any
                             if score != 0 && self.settings.searchEpisodeTitles,
                                case .tvShow(let tvShow) = media,
-                               case .loaded(let seasons) = tvShow.seasons {
+                               case .complete(let seasons) = tvShow.seasons {
                                 for season in seasons {
                                     for episode in season.episodes {
                                         let episodeScore = episode.title.slidingLevenshteinDistance(to: self.searchText)

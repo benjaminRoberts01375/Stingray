@@ -279,10 +279,10 @@ public struct TVSeasonTests {
             #""People": [{"Name": "Franck", "Role": "Sheep"}], "UserData": {}}"#
         )
 
-        show.loadSeasons(.loaded(seasons))
+        show.loadSeasons(.complete(seasons))
 
-        guard case .loaded(let loaded) = show.seasons else {
-            Issue.record("Expected seasons to be .loaded")
+        guard case .complete(let loaded) = show.seasons else {
+            Issue.record("Expected seasons to be .complete")
             return
         }
         #expect(loaded.count == 1)

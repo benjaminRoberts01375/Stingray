@@ -242,7 +242,7 @@ public struct SettingsView: View {
 
             // MARK: Show and Hide Libraries
             switch self.streamingService.libraryStatus {
-            case .available(let libraries), .complete(let libraries):
+            case .partial(let libraries, _), .complete(let libraries, _):
                 Section(
                     header: Text(String(localized: "Library Visibility")).bold(),
                     footer: Text(String(localized: "Content from hidden libraries still appear on the home tab and search results."))
@@ -276,7 +276,7 @@ public struct SettingsView: View {
                     .focusSection()
                 }
                 .listRowBackground(Color.clear)
-            case .retrieving, .error: EmptyView()
+            case .unloaded, .loading: EmptyView()
             }
 
             // MARK: Themes

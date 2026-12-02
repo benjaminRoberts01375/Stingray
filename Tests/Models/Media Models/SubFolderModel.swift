@@ -39,9 +39,9 @@ public struct SubFolderModelTests {
         #expect(folder.people.map(\.name) == ["Dad"])
         #expect(folder.imageTags?.primary == "p")
         #expect(folder.imageBlurHashes?.primary == "hashP")
-        guard case .waiting = folder.media
+        guard case .unloaded = folder.media
         else {
-            Issue.record("Expected media to start as .waiting, got \(folder.media)")
+            Issue.record("Expected media to start as .unloaded, got \(folder.media)")
             return
         }
     }

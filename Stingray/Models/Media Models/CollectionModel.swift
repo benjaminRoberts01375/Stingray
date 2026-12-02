@@ -65,7 +65,7 @@ public final class CollectionModel: CollectionProtocol, Decodable {
         self.people = (try? container.decodeIfPresent([MediaPerson].self, forKey: .people)) ?? []
 
         // Setup later
-        self.media = .waiting
+        self.media = .unloaded
 
         // Doesn't matter
         self.duration = nil

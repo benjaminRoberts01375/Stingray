@@ -6,16 +6,7 @@
 //
 
 /// Describes the current setup status for a downloaded library
-public enum LibraryStatus {
-    /// The library object has been created and is fetching
-    case retrieving
-    /// Some of the library's content is available, but we're still fetching
-    case available([LibraryModel])
-    /// All of this library's content has been downloaded
-    case complete([LibraryModel])
-    /// The library has errored out
-    case error(RError)
-}
+public typealias LibraryStatus = LoadingPagesStatus<LibraryModel>
 
 /// Denotes the availablity of a piece of media
 public enum MediaLookupStatus {
@@ -48,14 +39,7 @@ public enum RecentlyAddedMediaType {
 }
 
 /// Syncing status for syncing people
-public enum PeopleStatus {
-    /// No data has been synced yet
-    case retrieving
-    /// Some data has been synced, more to come
-    case partial(Set<MediaPerson>, [RError])
-    /// Data has finished syncing
-    case complete(Set<MediaPerson>, [RError])
-}
+public typealias PeopleStatus = LoadingPagesStatus<MediaPerson>
 
 /// Denotes the availablity of a person
 public enum PersonLookupStatus {

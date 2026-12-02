@@ -523,11 +523,4 @@ public final class MediaStream: Decodable, Equatable, MediaStreamProtocol {
 }
 
 /// Denotes the current status for downloading special features
-public enum SpecialFeaturesStatus {
-    /// Special features have not been fetched
-    case unloaded
-    /// Special features have been requested but have not yet returned
-    case loading
-    /// Special feature have been fully loaded
-    case loaded([[any SpecialFeatureProtocol]])
-}
+public typealias SpecialFeaturesStatus = LoadingStatus<[[any SpecialFeatureProtocol]]>

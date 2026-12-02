@@ -135,6 +135,7 @@ Configure Stingray to look and feel how you want it.
   - Make all `JellyfinModel` inits public
   - Move the navigation destination to the TV Show player into the `DashboardView`
   - Centralize maximum number of requests in-flight
+  - Unify the status types to all use a single type with `typealias`es
 - Testing
   - It begins
   - SwiftLint support with a couple fewer rules

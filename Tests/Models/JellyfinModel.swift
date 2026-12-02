@@ -200,14 +200,14 @@ private func person(_ id: String) throws -> MediaPerson {
 @MainActor // For the hashable conformance
 private func peopleIDs(_ status: PeopleStatus) -> (ids: Set<String>, errors: [RError])? {
     switch status {
-    case .retrieving: return nil
+    case .unloaded, .loading: return nil
     case .partial(let people, let errors), .complete(let people, let errors): return (Set(people.map(\.id)), errors)
     }
 }
 
 /// IDs of the media in a group, or `nil` if its media isn't available
 private func mediaIDs(_ status: MediaStatus) -> [String?]? {
-    guard case .available(let media) = status else { return nil }
+    guard case .complete(let media, _) = status else { return nil }
     return media.map(\.id)
 }
 
@@ -235,8 +235,8 @@ public struct JellyfinModelTests {
         let model = JellyfinModel(response: self.login, serviceURL: url, flattenFolders: flatten, hiddenLibraryIDs: [], network: network)
         while true {
             switch model.libraryStatus {
-            case .retrieving, .available: await Task.yield()
-            case .complete, .error: return model
+            case .unloaded, .loading, .partial: await Task.yield()
+            case .complete: return model
             }
         }
     }
@@ -264,12 +264,13 @@ public struct JellyfinModelTests {
     public func noLibrariesCompletesEmpty() async throws {
         let model = try await self.makeModel()
 
-        guard case .complete(let libraries) = model.libraryStatus
+        guard case .complete(let libraries, let errors) = model.libraryStatus
         else {
             Issue.record("Expected .complete, got \(model.libraryStatus)")
             return
         }
         #expect(libraries.isEmpty)
+        #expect(errors.isEmpty)
     }
 
     /// Test that failing to get libraries puts the model in an error state
@@ -278,9 +279,9 @@ public struct JellyfinModelTests {
         self.network.libraries = nil
         let model = try await self.makeModel()
 
-        guard case .error = model.libraryStatus
+        guard model.libraryStatus.failed
         else {
-            Issue.record("Expected .error, got \(model.libraryStatus)")
+            Issue.record("Expected .complete with no libraries and an error, got \(model.libraryStatus)")
             return
         }
     }
@@ -318,7 +319,7 @@ public struct JellyfinModelTests {
         self.network.media = ["movies": [try movie("m1")]]
         let model = try await self.makeModel()
 
-        guard case .error = broken.media
+        guard broken.media.failed
         else {
             Issue.record("Expected the broken library to error, got \(broken.media)")
             return
@@ -399,9 +400,9 @@ public struct JellyfinModelTests {
         self.network.pageFailures = ["movies@100": 4, "movies@200": 4] // The first attempt plus all 3 retries
         _ = try await self.makeModel()
 
-        guard case .partial(let items, let errors) = movies.media
+        guard case .complete(let items, let errors) = movies.media
         else {
-            Issue.record("Expected .partial, got \(movies.media)")
+            Issue.record("Expected .complete, got \(movies.media)")
             return
         }
         #expect(items.count == 150) // Pages 0 and 3
@@ -417,9 +418,9 @@ public struct JellyfinModelTests {
         self.network.pageFailures = ["movies@0": 4]
         _ = try await self.makeModel()
 
-        guard case .error = movies.media
+        guard movies.media.failed
         else {
-            Issue.record("Expected .error, got \(movies.media)")
+            Issue.record("Expected .complete with only errors, got \(movies.media)")
             return
         }
         #expect(self.network.mediaRequestCounts["movies"] == 4) // The first attempt plus 3 retries, and no more
@@ -469,7 +470,7 @@ public struct JellyfinModelTests {
         self.network.media = ["movies": [try subFolder("folder1")], "folder1": [try movie("m1")]]
         _ = try await self.makeModel(flatten: false)
 
-        guard case .available(let media) = movies.media, case .subFolder(let folder)? = media.first
+        guard case .complete(let media, _) = movies.media, case .subFolder(let folder)? = media.first
         else {
             Issue.record("Expected the library to hold a sub-folder, got \(movies.media)")
             return
@@ -486,7 +487,7 @@ public struct JellyfinModelTests {
         self.network.media = ["movies": [try subFolder("folder1"), try collection("collection1")], "folder1": [], "collection1": []]
         _ = try await self.makeModel(flatten: flatten)
 
-        guard case .available(let media) = movies.media
+        guard case .complete(let media, _) = movies.media
         else {
             Issue.record("Expected the library to be available, got \(movies.media)")
             return
@@ -511,7 +512,7 @@ public struct JellyfinModelTests {
         _ = try await self.makeModel()
 
         for library in [movies, shows] {
-            guard case .available(let media) = library.media, case .collection(let boxSet)? = media.first
+            guard case .complete(let media, _) = library.media, case .collection(let boxSet)? = media.first
             else {
                 Issue.record("Expected \(library.id) to hold the collection, got \(library.media)")
                 continue
@@ -532,7 +533,7 @@ public struct JellyfinModelTests {
         self.network.media = ["movies": [try subFolder("folder1")], "folder1": []]
         await model.resync(library: movies, flatten: false)
 
-        guard case .available(let media) = movies.media, case .subFolder(let folder)? = media.first
+        guard case .complete(let media, _) = movies.media, case .subFolder(let folder)? = media.first
         else {
             Issue.record("Expected the library to hold a sub-folder, got \(movies.media)")
             return
@@ -563,9 +564,9 @@ public struct JellyfinModelTests {
 
         let resync = Task { await model.resync(library: movies, flatten: false) }
         while self.network.mediaRequestCounts["movies"] != 2 { await Task.yield() } // Wait for the resync's request to start
-        guard case .available = model.libraryStatus
+        guard case .partial = model.libraryStatus
         else {
-            Issue.record("Expected .available while resyncing, got \(model.libraryStatus)")
+            Issue.record("Expected .partial while resyncing, got \(model.libraryStatus)")
             return
         }
 
@@ -587,8 +588,8 @@ public struct JellyfinModelTests {
         let model = JellyfinModel(response: self.login, serviceURL: url, flattenFolders: false, hiddenLibraryIDs: [], network: network)
 
         await model.resync(library: movies, flatten: false)
-        while case .retrieving = model.libraryStatus { await Task.yield() }
-        while case .available = model.libraryStatus { await Task.yield() }
+        while case .loading = model.libraryStatus { await Task.yield() }
+        while case .partial = model.libraryStatus { await Task.yield() }
 
         #expect(self.network.mediaRequestCounts["movies"] == 1)
         #expect(mediaIDs(movies.media) == ["m1"])
@@ -933,18 +934,18 @@ public struct JellyfinModelTests {
         self.network.seasons = nil
         model.getExtraMediaData(for: show, priority: .high)
         await waitForSeasons()
-        guard case .failed = show.seasons
+        guard case .error = show.seasons
         else {
-            Issue.record("Expected .failed after a failed load, got \(show.seasons)")
+            Issue.record("Expected .error after a failed load, got \(show.seasons)")
             return
         }
 
         self.network.seasons = []
         model.getExtraMediaData(for: show, priority: .high)
         await waitForSeasons()
-        guard case .loaded = show.seasons
+        guard case .complete = show.seasons
         else {
-            Issue.record("Expected .loaded after retrying, got \(show.seasons)")
+            Issue.record("Expected .complete after retrying, got \(show.seasons)")
             return
         }
         #expect(self.network.seasonRequestCount == 2)

@@ -44,16 +44,7 @@ public protocol TVEpisodeProtocol: Displayable {
 }
 
 /// Track the loading status of TV Seasons
-public enum TVSeasonsStatus {
-    /// Season downloads have yet to start
-    case unloaded
-    /// Seasons downloads have started for this media
-    case loading
-    /// Season downloading is complete
-    case loaded([any TVSeasonProtocol])
-    /// Seasons failed to load with an error
-    case failed(RError)
-}
+public typealias TVSeasonsStatus = LoadingStatus<[any TVSeasonProtocol]>
 
 @Observable
 public final class TVShowModel: TVShowProtocol, Decodable {
@@ -148,8 +139,8 @@ public final class TVShowModel: TVShowProtocol, Decodable {
         self.seasons = newState
 
         switch newState {
-        case .unloaded, .loading, .failed: return
-        case .loaded(let newSeasons):
+        case .unloaded, .loading, .error: return
+        case .complete(let newSeasons):
             // Save all the people
             var people: [any MediaPersonProtocol] = self.people
             // We don't use IDs here because people across a series can have different IDs. This prevents duplicates

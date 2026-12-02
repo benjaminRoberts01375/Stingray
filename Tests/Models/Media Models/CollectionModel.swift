@@ -39,9 +39,9 @@ public struct CollectionModelTests {
         #expect(collection.people.map(\.name) == ["Ton"])
         #expect(collection.imageTags?.primary == "p")
         #expect(collection.imageBlurHashes?.primary == "hashP")
-        guard case .waiting = collection.media
+        guard case .unloaded = collection.media
         else {
-            Issue.record("Expected media to start as .waiting, got \(collection.media)")
+            Issue.record("Expected media to start as .unloaded, got \(collection.media)")
             return
         }
     }

@@ -253,9 +253,10 @@ fileprivate struct MediaGroupLoader: View {
 
     var body: some View {
         switch self.subfolder.media {
-        case .waiting: ProgressView()
-        case .error(let error): ErrorView(error: error, summary: String(localized: "Failed to load folder"))
-        case .available(let loadedMedia), .partial(let loadedMedia, _):
+        case .unloaded, .loading: ProgressView()
+        case .complete(_, let errors) where self.subfolder.media.failed:
+            ErrorView(error: errors[0], summary: String(localized: "Failed to load folder"))
+        case .partial(let loadedMedia, let errors), .complete(let loadedMedia, let errors):
             ScrollView {
                 FilteredMediaGridView(
                     availableGenres: self.subfolder.genres,
@@ -264,7 +265,7 @@ fileprivate struct MediaGroupLoader: View {
                     allMedia: loadedMedia,
                     navigation: $navigation
                 ) {
-                    if case .partial(_, let errors) = self.subfolder.media {
+                    if !errors.isEmpty {
                         ErrorButtonView(errors: errors, summary: String(localized: "Failed to load some media"))
                     }
                 }
@@ -289,7 +290,7 @@ public struct PersonLoader: View {
     /// Number of people synced so far, used to retry the lookup as more people arrive
     private var syncedPeopleCount: Int {
         switch self.streamingService.peopleStatus {
-        case .retrieving: return 0
+        case .unloaded, .loading: return 0
         case .partial(let people, _), .complete(let people, _): return people.count
         }
     }
@@ -302,14 +303,15 @@ public struct PersonLoader: View {
     @State private var displayedRole: String = ""
 
     /// Finds all the media and roles a person played in
-    private var foundMedia: LoadingStatus {
+    private var foundMedia: LoadingStatus<(media: [MediaStorage], roles: [String])> {
         switch self.streamingService.libraryStatus {
-        case .available(let libraries), .complete(let libraries):
+        case .complete(_, let errors) where self.streamingService.libraryStatus.failed: return .error(errors[0])
+        case .partial(let libraries, _), .complete(let libraries, _):
             var foundMedia: [MediaStorage] = []
             var roles: Set<String> = []
             for library in libraries {
                 switch library.media {
-                case .available(let medias), .partial(let medias, _):
+                case .partial(let medias, _), .complete(let medias, _):
                     for media in medias {
                         let appearances = media.mediaMetadata?.people.filter { $0.id == self.person.id } ?? []
                         if appearances.isEmpty { continue }
@@ -318,16 +320,15 @@ public struct PersonLoader: View {
                         let validRoles = appearances.map(\.role).filter { !["", "Unknown Roll"].contains($0) }
                         roles.formUnion(validRoles.map { String(localized: "\($0) in \(media.title)") })
                     }
-                case .error, .waiting: break
+                case .unloaded, .loading: break
                 }
             }
             // Sorted so the array stays stable, which keeps the role cycling task from restarting
-            return .found(foundMedia, roles: roles.sorted())
-        case .error(let error): return .error(error)
-        case .retrieving: return .searching
+            return .complete((media: foundMedia, roles: roles.sorted()))
+        case .unloaded, .loading: return .loading
         }
     }
-    
+
     /// Create a person screen
     /// - Parameters:
     ///   - personProxy: Initial person to show before the actual person can be found
@@ -341,16 +342,6 @@ public struct PersonLoader: View {
         self.personProxy = personProxy
         self.streamingService = streamingService
         self._navigation = navigation
-    }
-
-    /// Tracks the search effort
-    private enum LoadingStatus {
-        /// Currently searching
-        case searching
-        /// Failed to find media
-        case error(any RError)
-        /// Found media, and the unique roles the person had across it
-        case found([MediaStorage], roles: [String])
     }
 
     /// Displays a random role every few seconds until cancelled.
@@ -369,9 +360,9 @@ public struct PersonLoader: View {
 
     public var body: some View {
         switch self.foundMedia {
-        case .searching: ProgressView("Loading Media")
+        case .unloaded, .loading: ProgressView("Loading Media")
         case .error(let error): ErrorView(error: error, summary: "Failed to Load Libraries")
-        case .found(let foundMedia, let roles):
+        case .complete(let (foundMedia, roles)):
             ScrollView {
                 HStack {
                     PersonImageView(person: self.person, streamingService: self.streamingService)
@@ -508,8 +499,10 @@ public struct LibrariesInfoView: View {
 
     public var body: some View {
         switch self.streamingService.libraryStatus {
-        case .retrieving: Text(String(localized: "Getting libraries..."))
-        case .available(let libraries), .complete(let libraries):
+        case .unloaded, .loading: Text(String(localized: "Getting libraries..."))
+        case .complete(_, let errors) where self.streamingService.libraryStatus.failed:
+            ErrorView(error: errors[0], summary: "Failed to load libraries")
+        case .partial(let libraries, _), .complete(let libraries, _):
             let mediaCounts = countMedia(libraries: libraries)
             HStack(spacing: 0) {
                 if case .complete = self.streamingService.libraryStatus {
@@ -526,7 +519,6 @@ public struct LibrariesInfoView: View {
                 }
             }
             .frame(height: 30)
-        case .error(let rError): ErrorView(error: rError, summary: "Failed to load libraries")
         }
     }
 
@@ -537,13 +529,13 @@ public struct LibrariesInfoView: View {
         var counters: [String : Int] = [:]
         for library in libraries {
             switch library.media {
-            case .waiting, .error: continue
-            case .available(let medias), .partial(let medias, _): self.count(media: medias, into: &counters)
+            case .unloaded, .loading: continue
+            case .partial(let medias, _), .complete(let medias, _): self.count(media: medias, into: &counters)
             }
         }
         return counters
     }
-    
+
     /// Counts all the media provided in an array
     /// - Parameter medias: Media to count
     /// - Parameter counters: Counter dictionary to track entries with
@@ -558,8 +550,8 @@ public struct LibrariesInfoView: View {
             case .collection: counters[String(localized: "Collections"), default: 0] += 1
             case .subFolder(let subfolder):
                 switch subfolder.media {
-                case .waiting, .error: break
-                case .available(let media), .partial(let media, _): self.count(media: media, into: &counters)
+                case .unloaded, .loading: break
+                case .partial(let media, _), .complete(let media, _): self.count(media: media, into: &counters)
                 }
             case .error: continue
             }

@@ -87,7 +87,7 @@ fileprivate final class ExampleMedia: MovieProtocol {
         self.imageBlurHashes = nil
         self.imageTags = MediaImages(thumbnail: "Example", logo: "Example", primary: "Example")
         self.mediaSources = []
-        self.specialFeatures = .loaded([])
+        self.specialFeatures = .complete([])
     }
 }
 
