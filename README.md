@@ -85,6 +85,7 @@ Configure Stingray to look and feel how you want it.
     - Remove ultraThinMaterial from metadata and description backgrounds
     - Hide season picker when there's 0-1 seasons
     - Use loaded image for background blur
+    - Show "play.square.stack" when there are multiple media sources in a detail view
 - Bug Fixes
   - Fix inconsistent padding around filter and sorting divider
   - Fix edge case where TV shows in a movie (or other type of) library don't load episodes

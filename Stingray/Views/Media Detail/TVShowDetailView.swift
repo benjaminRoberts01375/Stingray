@@ -322,7 +322,7 @@ fileprivate struct PlayNavigationView: View {
                 else {
                     // If there are multiple sources but all unwatched, show only "play" options that start from beginning
                     if (self.mediaSources.allSatisfy { $0.startPoint == 0 }) {
-                        Menu("\(Image(systemName: "play")) \(title)") {
+                        Menu("\(Image(systemName: "play.square.stack")) \(title)") {
                             ForEach(self.mediaSources, id: \.id) { mediaSource in
                                 Button { self.navigateToPlayer(for: mediaSource, startPoint: mediaSource.startPoint) }
                                 label: { Label(mediaSource.name, systemImage: "play.fill") }
