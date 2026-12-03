@@ -85,11 +85,9 @@ Configure Stingray to look and feel how you want it.
     - Remove ultraThinMaterial from metadata and description backgrounds
     - Hide season picker when there's 0-1 seasons
     - Use loaded image for background blur
-    - Show "play.square.stack" when there are multiple media sources in a detail view
-    - Move from an empty play button to play button stack icon for picking a media source
-    - Move from an empty play button to custom back arrow stack icon for restarting a media source
     - All spinners now have their text to the right of the spinner
     - Play buttons use improved icons and provide more information when errors arise
+    - Display TV episodes with no media sources and display them as unavailable
 - Bug Fixes
   - Fix inconsistent padding around filter and sorting divider
   - Fix edge case where TV shows in a movie (or other type of) library don't load episodes
@@ -105,10 +103,9 @@ Configure Stingray to look and feel how you want it.
   - Improved bottom shelf sliding animation to fix overlapping issues
   - Fix movies not restarting when early or late into the playtime
   - Improve episode focusing by specifying the thumbnail, not the description
-  - Display TV episodes with no media sources and display them as unavailable
   - Skip TV episodes that have no media sources for next up
   - Fix episode titles not centering in no-thumbnail mode
-  - Added several missing localizations by requiring RError summaries to be `LocalizedStringKey`
+  - Added several missing localizations by requiring `RError` summaries to be `LocalizedStringKey`
 - Performance
   - Reduced number of checks for library filters and maturity settings
   - Cache profile images
