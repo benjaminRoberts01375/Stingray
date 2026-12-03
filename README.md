@@ -58,8 +58,7 @@ Extensive content metadata.
 ![Settings](https://github.com/user-attachments/assets/90a8dfb7-35ea-4bd3-bb44-acf37d9c754c)
 
 Configure Stingray to look and feel how you want it.
-
-## TO-Done
+## TO-DOne
 
 - Features
   - Playback
@@ -170,13 +169,14 @@ Configure Stingray to look and feel how you want it.
 
 - [ ] Unwatched media gets a marker.
 
-### Detail Media View
+### Detail Media Views
 
+- [x] Episode thumbnails where the thumbnail cannot fill the container should use the loaded thumbnail to blur background, instead of the unreliable blur hash.
 - [ ] Optionally blur unwatched TV episode thumbnails.
 
 ### Libraries
 
-- [ ] Rework library structure to support more library types, like collections and group by actor.
+- [x] Rework library structure to support more library types, like collections and group by actor.
 - [ ] Playlists.
 
 ### Playback
