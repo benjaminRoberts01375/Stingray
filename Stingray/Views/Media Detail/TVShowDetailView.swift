@@ -73,10 +73,9 @@ public struct TVShowDetailView: View {
 
                 // Play buttons
                 PlayNavigationView(
-                    navigation: $navigation,
                     media: self.media,
-                    seasons: self.media.seasons,
-                    streamingService: self.streamingService
+                    streamingService: self.streamingService,
+                    navigation: $navigation
                 )
                 .id("play-button-view")
                 .focused($focus, equals: .play)
@@ -136,8 +135,8 @@ public struct TVShowDetailView: View {
                             .padding(.horizontal)
                             .padding(.bottom)
                         }
-                    case .unloaded, .loading: ProgressView("Loading Seasons...")
-                    case .error(let error): ErrorView(error: error, summary: "Failed to load seasons")
+                    case .unloaded, .loading: LoadingView("Loading Seasons...")
+                    case .error(let error): ErrorView(error: error, summary: "Failed to Load Seasons")
                     }
 
                     // Metadata
@@ -212,173 +211,101 @@ public struct TVShowDetailView: View {
 /// isn't known before then. Resolves "next up" once at init.
 fileprivate struct PlayNavigationView: View {
     /// Show being played
-    private let media: any MediaMetadataProtocol
+    public let media: any TVShowProtocol
     /// Streaming service used to start playback
-    private let streamingService: PlayerProviding & MediaImageProviding
-    /// Button label, taken from the next episode's title
-    private var title: String
-    /// Sources for the next episode. Empty until seasons load
-    private let mediaSources: [any MediaSourceProtocol]
-    /// Season download progress
-    private let seasons: TVSeasonsStatus
+    public let streamingService: PlayerProviding & MediaImageProviding
 
     /// App navigation, used to push the player
     @Binding var navigation: NavigationPath
 
     @Environment(SettingsModel.self) var settings: SettingsModel
 
-    /// Creates the play control for a show, resolving the next episode to watch.
-    /// - Parameters:
-    ///   - navigation: App navigation, used to push the player
-    ///   - media: Show to play
-    ///   - seasonsAvailable: Season download progress. Anything but `.loaded` renders a spinner
-    ///   - streamingService: Streaming service used to start playback
-    init(
-        navigation: Binding<NavigationPath>,
-        media: any MediaMetadataProtocol,
-        seasons seasonsAvailable: TVSeasonsStatus,
-        streamingService: PlayerProviding & MediaImageProviding
-    ) {
-        self._navigation = navigation
-        self.media = media
-        self.streamingService = streamingService
-        self.seasons = seasonsAvailable
-        switch seasonsAvailable {
-        case .unloaded, .loading:
-            self.mediaSources = []
-            self.title = String(localized: "Loading...")
-        case .error:
-            self.title = String(localized: "Failed to Load")
-            self.mediaSources = []
-        case .complete(let seasons):
-            guard let nextEpisode = seasons.nextUp()
-            else {
-                self.title = String(localized: "No Playable Episodes")
-                self.mediaSources = []
-                break
-            }
-            self.title = nextEpisode.title
-            self.mediaSources = nextEpisode.mediaSources
-        }
+    private func navigate(mediaSource: any MediaSourceProtocol, seasons: [any TVSeasonProtocol], restart: Bool) {
+        self.navigation.append(
+            TVPlayerViewModel(
+                media: self.media,
+                mediaSource: mediaSource,
+                startTime: restart ? .zero : CMTimeMakeWithSeconds(mediaSource.startPoint, preferredTimescale: 1),
+                streamingService: self.streamingService,
+                seasons: seasons,
+                settingsModel: self.settings
+            )
+        )
     }
 
     var body: some View {
-        Group {
-            if !self.seasons.contentAvailable {
+        switch self.media.seasons {
+        case .unloaded, .loading:
+            Button { }
+            label: { LoadingView("Loading...") }
+        case .error(let error): ErrorView(error: error, summary: "Failed to Load Seasons")
+        case .complete(let seasons):
+            if seasons.isEmpty { // No seasons
                 Button { }
-                label: {
-                    HStack(spacing: 10) {
-                        ProgressView()
-                        Text("Loading...")
-                            .foregroundStyle(.secondary)
-                    }
-                }
+                label: { Label("No Seasons Available", systemImage: "rectangle.stack.slash.fill") }
             }
-            else if self.mediaSources.isEmpty {
-                Button { }
-                label: { Label(self.title, systemImage: "play.slash") }
-                    .accessibilityLabel(self.title)
-            }
-            else {
-                // Single source button and menu
-                if self.mediaSources.count == 1 {
-                    let mediaSource = self.mediaSources[0]
-                    // Single item that's unwatched - show button
-                    if mediaSource.startPoint == 0 {
-                        Button {
-                            switch self.seasons {
-                            case .complete(let seasons):
-                                self.navigation.append(
-                                    TVPlayerViewModel(
-                                        media: self.media,
-                                        mediaSource: mediaSource,
-                                        startTime: CMTimeMakeWithSeconds(mediaSource.startPoint, preferredTimescale: 1),
-                                        streamingService: self.streamingService,
-                                        seasons: seasons,
-                                        settingsModel: self.settings,
-                                    )
-                                )
-                            default: break
+            else { // Seasons available
+                if let nextUp = seasons.nextUp() { // Episode available
+                    if nextUp.mediaSources.isEmpty { // No media sources
+                        Button { }
+                        label: { Label("No Media Sources Available", systemImage: "photo.slash.fill") }
+                    }
+                    else if nextUp.mediaSources.count == 1, let mediaSource = nextUp.mediaSources.first { // One source for this episode
+                        if mediaSource.startPoint == .zero { // Start one media source from the beginning
+                            Button { self.navigate(mediaSource: mediaSource, seasons: seasons, restart: true) }
+                            label: { Label(nextUp.title, systemImage: "play.fill") }
+
+                        }
+                        else { // One media source already started
+                            Menu(nextUp.title, systemImage: "backward.frame.fill") {
+                                Button { self.navigate(mediaSource: mediaSource, seasons: seasons, restart: false) }
+                                label: {
+                                    Label("Resume \(self.media.title)", systemImage: "play.fill")
+                                    Text("Continue from \(String(from: mediaSource.startPoint))")
+                                }
+                                Button { self.navigate(mediaSource: mediaSource, seasons: seasons, restart: true) }
+                                label: { Label("Restart \(self.media.title)", systemImage: "memories") }
                             }
                         }
-                        label: { Label(self.title, systemImage: "play.fill") }
-                            .accessibilityLabel("Play button")
                     }
-                    // Single item that's partially watched - show streamlined menu
-                    else {
-                        Menu("\(Image(systemName: "backward.frame.fill")) \(self.title)") {
-                            Button { self.navigateToPlayer(for: mediaSource, startPoint: mediaSource.startPoint) }
-                            label: {
-                                Label("Resume \(self.media.title)", systemImage: "play.fill")
-                                Text("Continue from \(String(from: mediaSource.startPoint))")
-                            }
-                            Button { self.navigateToPlayer(for: mediaSource, startPoint: .zero) }
-                            label: { Label("Restart \(self.media.title)", systemImage: "memories") }
-                        }
-                        .accessibilityLabel("Play button menu")
-                    }
-                }
-                // Multiple media sources
-                else {
-                    // If there are multiple sources but all unwatched, show only "play" options that start from beginning
-                    if (self.mediaSources.allSatisfy { $0.startPoint == 0 }) {
-                        Menu("\(Image(systemName: "play.square.stack")) \(title)") {
-                            ForEach(self.mediaSources, id: \.id) { mediaSource in
-                                Button { self.navigateToPlayer(for: mediaSource, startPoint: mediaSource.startPoint) }
-                                label: { Label(mediaSource.name, systemImage: "play.fill") }
-                                    .id(mediaSource.id)
+                    else { // Multiple media sources
+                        let (unwatched, partiallyWatched) = nextUp.mediaSources.splitFilter({ $0.startPoint == .zero })
+                        if partiallyWatched.isEmpty { // No version of this episode has been watched
+                            Menu(nextUp.title, systemImage: "play.square.stack") {
+                                ForEach(unwatched, id: \.id) { mediaSource in
+                                    Button { self.navigate(mediaSource: mediaSource, seasons: seasons, restart: true) }
+                                    label: { Label(mediaSource.name, systemImage: "play.fill") }
+                                }
                             }
                         }
-                        .accessibilityLabel("Play button menu")
-                    }
-                    // If there's any that are somewhat played, present options to restart
-                    else {
-                        Menu("\(Image("backward.frame.square.stack.fill")) \(title)") {
-                            Section("Resume") {
-                                ForEach(self.mediaSources, id: \.id) { mediaSource in
-                                    if mediaSource.startPoint != 0 {
-                                        Button { self.navigateToPlayer(for: mediaSource, startPoint: mediaSource.startPoint)
-                                        } label: {
+                        else { // Some version of this episode has already been watched
+                            Menu(nextUp.title, image: .backwardFrameSquareStackFill) {
+                                Section("Resume") {
+                                    ForEach(partiallyWatched, id: \.id) { mediaSource in
+                                        Button { self.navigate(mediaSource: mediaSource, seasons: seasons, restart: false) }
+                                        label: {
                                             Label(mediaSource.name, systemImage: "play.fill")
                                             Text("Continue from \(String(from: mediaSource.startPoint))")
                                         }
                                         .id(mediaSource.id)
                                     }
                                 }
-                            }
-                            Section("Restart") {
-                                ForEach(self.mediaSources, id: \.id) { mediaSource in
-                                    Button { self.navigateToPlayer(for: mediaSource, startPoint: .zero) }
-                                    label: { Label(mediaSource.name, systemImage: "memories") }
-                                        .id(mediaSource.id)
+                                Section("Restart") {
+                                    ForEach(nextUp.mediaSources, id: \.id) { mediaSource in
+                                        Button { self.navigate(mediaSource: mediaSource, seasons: seasons, restart: true) }
+                                        label: { Label(mediaSource.name, systemImage: "backward.frame.fill") }
+                                            .id(mediaSource.id)
+                                    }
                                 }
                             }
                         }
-                        .accessibilityLabel("Play button menu")
                     }
                 }
+                else { // No episode available
+                    Button { }
+                    label: { Label("No Episodes Available", systemImage: "square.3.layers.3d.down.right.slash") }
+                }
             }
-        }
-    }
-
-    /// Pushes the TV player for one episode source at a given position. No-op until seasons have loaded.
-    /// - Parameters:
-    ///   - mediaSource: Episode source to play
-    ///   - startPoint: Where to begin, in seconds. Pass `.zero` to restart
-    func navigateToPlayer(for mediaSource: any MediaSourceProtocol, startPoint: TimeInterval) {
-        switch self.seasons {
-        case .unloaded, .loading, .error: break
-        case .complete(let seasons):
-            self.navigation.append(
-                TVPlayerViewModel(
-                    media: media,
-                    mediaSource: mediaSource,
-                    startTime: CMTimeMakeWithSeconds(startPoint, preferredTimescale: 1),
-                    streamingService: self.streamingService,
-                    seasons: seasons,
-                    settingsModel: self.settings
-                )
-            )
         }
     }
 }
@@ -717,10 +644,9 @@ fileprivate enum ButtonType: Hashable {
     VStack(spacing: 20) {
         ForEach(statuses.indices, id: \.self) { index in
             PlayNavigationView(
-                navigation: $navigation,
-                media: previewShow(),
-                seasons: statuses[index],
-                streamingService: PreviewStreamingService()
+                media: PreviewTVShow(seasons: statuses[index]),
+                streamingService: PreviewStreamingService(),
+                navigation: $navigation
             )
         }
     }
@@ -850,5 +776,38 @@ fileprivate func previewSeasons(startPoint: TimeInterval = 0, sourcesPerEpisode:
 /// A placeholder show
 fileprivate func previewShow() -> PreviewMedia {
     PreviewMedia(title: "Preview Show", genres: ["Comedy", "Drama"], maturity: "TV-14", duration: .seconds(45 * 60))
+}
+
+/// A placeholder show with seasons, forwarding its metadata to `previewShow()`
+fileprivate final class PreviewTVShow: TVShowProtocol {
+    private let base = previewShow()
+    var seasons: TVSeasonsStatus
+
+    var id: String { self.base.id }
+    var parentID: String { self.base.parentID }
+    var title: String { self.base.title }
+    var sortTitle: String { self.base.sortTitle }
+    var genres: Set<String> {
+        get { self.base.genres }
+        set { self.base.genres = newValue }
+    }
+    var maturity: String? { self.base.maturity }
+    var releaseDate: Date? { self.base.releaseDate }
+    var duration: Duration? { self.base.duration }
+    var description: String { self.base.description }
+    var people: [any MediaPersonProtocol] { self.base.people }
+    var tagline: String? { self.base.tagline }
+    var imageBlurHashes: (any MediaImagesProtocol)? { self.base.imageBlurHashes }
+    var imageTags: (any MediaImagesProtocol)? { self.base.imageTags }
+    var specialFeatures: SpecialFeaturesStatus {
+        get { self.base.specialFeatures }
+        set { self.base.specialFeatures = newValue }
+    }
+
+    /// Creates a placeholder show
+    /// - Parameter seasons: Season loading status
+    init(seasons: TVSeasonsStatus) { self.seasons = seasons }
+
+    func loadSeasons(_ newState: TVSeasonsStatus) { self.seasons = newState }
 }
 #endif

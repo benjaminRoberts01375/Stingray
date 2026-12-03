@@ -72,14 +72,9 @@ public struct MovieDetailView: View {
                 .frame(height: 350)
 
                 // Play buttons
-                PlayNavigationView(
-                    navigation: $navigation,
-                    media: media,
-                    mediaSources: self.media.mediaSources,
-                    streamingService: self.streamingService
-                )
-                .id("Play-button-view")
-                .focused($focus, equals: .play)
+                PlayNavigationView(media: self.media, streamingService: self.streamingService, navigation: $navigation)
+                    .id("Play-button-view")
+                    .focused($focus, equals: .play)
 
                 // Metadata
                 HStack(alignment: .top) {
@@ -132,110 +127,81 @@ public struct MovieDetailView: View {
 /// Restart sections once any version has progress.
 fileprivate struct PlayNavigationView: View {
     /// Movie being played
-    private let media: any MediaMetadataProtocol
+    public let media: any MovieProtocol
     /// Streaming service used to start playback
-    private let streamingService: PlayerProviding & MediaImageProviding
-    /// Button label, taken from the movie's title
-    private var title: String
-    /// Every version of this movie
-    private let mediaSources: [any MediaSourceProtocol]
+    public let streamingService: PlayerProviding & MediaImageProviding
 
     /// App navigation, used to push the player
     @Binding var navigation: NavigationPath
 
     @Environment(SettingsModel.self) var settings: SettingsModel
 
-    /// Creates the play control for a movie.
-    /// - Parameters:
-    ///   - navigation: App navigation, used to push the player
-    ///   - media: Movie to play
-    ///   - mediaSources: Every version of the movie
-    ///   - streamingService: Streaming service used to start playback
-    init(
-        navigation: Binding<NavigationPath>,
-        media: any MediaMetadataProtocol,
-        mediaSources: [any MediaSourceProtocol],
-        streamingService: PlayerProviding & MediaImageProviding
-    ) {
-        self._navigation = navigation
-        self.media = media
-        self.streamingService = streamingService
-        self.title = media.title
-        self.mediaSources = mediaSources
+    private func navigate(mediaSource: any MediaSourceProtocol, restart: Bool) {
+        self.navigation.append(
+            MoviePlayerViewModel(
+                settingsModel: self.settings,
+                streamingService: self.streamingService,
+                media: self.media,
+                mediaSource: mediaSource,
+                startTime: restart ? .zero : CMTimeMakeWithSeconds(mediaSource.startPoint, preferredTimescale: 1)
+            )
+        )
     }
 
     var body: some View {
-        // Single source button and menu
-        if mediaSources.count == 1 {
-            let mediaSource = self.mediaSources[0]
-            // Single item that's unwatched - show button
-            if mediaSource.startPoint == 0 {
-                Button {
-                    self.navigation.append(
-                        MoviePlayerViewModel(
-                            settingsModel: self.settings,
-                            streamingService: self.streamingService,
-                            media: self.media,
-                            mediaSource: mediaSource,
-                            startTime: CMTimeMakeWithSeconds(mediaSource.startPoint, preferredTimescale: 1)
-                        )
-                    )
-                }
-                label: { Label(self.title, systemImage: "play.fill") }
-                    .accessibilityLabel("Play button")
+        if self.media.mediaSources.isEmpty { // No media sources
+            Button { }
+            label: { Label("No Media Sources Available", systemImage: "photo.slash.fill") }
+        }
+        else if self.media.mediaSources.count == 1, let mediaSource = self.media.mediaSources.first { // 1 media source
+            if mediaSource.startPoint == .zero { // Single media is unwatched
+                Button { self.navigate(mediaSource: mediaSource, restart: true) }
+                label: { Label(self.media.title, systemImage: "play.fill") }
             }
-            // Single item that's partially watched - show streamlined menu
-            else {
-                Menu("\(Image(systemName: "backward.frame.fill")) \(title)") {
-                    Button { navigateToPlayer(for: mediaSource, startPoint: mediaSource.startPoint) }
+            else { // Single media has been partially watched
+                Menu(self.media.title, systemImage: "backward.frame.fill") {
+                    Button { self.navigate(mediaSource: mediaSource, restart: false) }
                     label: {
-                        Label("Resume \(media.title)", systemImage: "play.fill")
+                        Label("Resume \(self.media.title)", systemImage: "play.fill")
                         Text("Continue from \(String(from: mediaSource.startPoint))")
                     }
-                    Button { navigateToPlayer(for: mediaSource, startPoint: .zero) }
-                    label: { Label("Restart \(media.title)", systemImage: "memories") }
+                    Button { self.navigate(mediaSource: mediaSource, restart: true) }
+                    label: { Label("Restart \(self.media.title)", systemImage: "memories") }
                 }
-                .accessibilityLabel("Play button menu")
             }
         }
-        // Multiple media sources
-        else {
-            // If there are multiple sources but all unwatched, show only "play" options that start from beginning
-            if (mediaSources.allSatisfy { $0.startPoint == 0 }) {
-                Menu("\(Image(systemName: "play.square.stack")) \(title)") {
-                    ForEach(mediaSources, id: \.id) { mediaSource in
-                        Button { navigateToPlayer(for: mediaSource, startPoint: mediaSource.startPoint) }
+        else { // Multiple media sources
+            let (unwatched, partiallyWatched) = self.media.mediaSources.splitFilter({ $0.startPoint == .zero })
+            if partiallyWatched.isEmpty { // No version of this episode has been watched
+                Menu(self.media.title, systemImage: "play.square.stack") {
+                    ForEach(unwatched, id: \.id) { mediaSource in
+                        Button { self.navigate(mediaSource: mediaSource, restart: true) }
                         label: { Label(mediaSource.name, systemImage: "play.fill") }
-                            .id(mediaSource.id)
                     }
                 }
-                .accessibilityLabel("Play button menu")
             }
-            // If there's any that are somewhat played, present options to restart
-            else {
-                Menu("\(Image("backward.frame.square.stack.fill")) \(title)") {
+            else { // Some version of this episode has already been watched
+                Menu(self.media.title, image: .backwardFrameSquareStackFill) {
                     Section("Resume") {
-                        ForEach(mediaSources, id: \.id) { mediaSource in
-                            if mediaSource.startPoint != 0 {
-                                Button { navigateToPlayer(for: mediaSource, startPoint: mediaSource.startPoint)
-                                } label: {
-                                    Label(mediaSource.name, systemImage: "play.fill")
-                                    Text("Continue from \(String(from: mediaSource.startPoint))")
-                                }
-                                .id(mediaSource.id)
+                        ForEach(partiallyWatched, id: \.id) { mediaSource in
+                            Button { self.navigate(mediaSource: mediaSource, restart: false) }
+                            label: {
+                                Label(mediaSource.name, systemImage: "play.fill")
+                                Text("Continue from \(String(from: mediaSource.startPoint))")
                             }
+                            .id(mediaSource.id)
                         }
                     }
                     Section("Restart") {
-                        ForEach(mediaSources, id: \.id) { mediaSource in
-                            Button { navigateToPlayer(for: mediaSource, startPoint: .zero) }
-                            label: { Label(mediaSource.name, systemImage: "memories") }
+                        ForEach(self.media.mediaSources, id: \.id) { mediaSource in
+                            Button { self.navigate(mediaSource: mediaSource, restart: true) }
+                            label: { Label(mediaSource.name, systemImage: "backward.frame.fill") }
                                 .id(mediaSource.id)
                         }
                     }
                 }
-                .accessibilityLabel("Play button menu")
             }
+
         }
     }
 
@@ -275,8 +241,9 @@ fileprivate enum ButtonType: Hashable {
 #if DEBUG
 #Preview("Play Buttons") {
     @Previewable @State var navigation = NavigationPath()
-    // Unwatched, resume, multiple unwatched sources, and multiple sources with one partially watched
+    // No sources, unwatched, resume, multiple unwatched sources, and multiple sources with one partially watched
     let sourceSets: [[any MediaSourceProtocol]] = [
+        [],
         [PreviewMediaSource(name: "Version 1", startPoint: 0)],
         [PreviewMediaSource(name: "Version 1", startPoint: 754)],
         [PreviewMediaSource(name: "Version 1", startPoint: 0), PreviewMediaSource(name: "Version 2", startPoint: 0)],
@@ -285,13 +252,43 @@ fileprivate enum ButtonType: Hashable {
     VStack(spacing: 20) {
         ForEach(sourceSets.indices, id: \.self) { index in
             PlayNavigationView(
-                navigation: $navigation,
-                media: PreviewMedia(),
-                mediaSources: sourceSets[index],
-                streamingService: PreviewStreamingService()
+                media: PreviewMovie(mediaSources: sourceSets[index]),
+                streamingService: PreviewStreamingService(),
+                navigation: $navigation
             )
         }
     }
     .previewEnvironment()
+}
+
+/// A placeholder movie with media sources, forwarding its metadata to `PreviewMedia`
+fileprivate final class PreviewMovie: MovieProtocol {
+    private let base = PreviewMedia()
+    let mediaSources: [any MediaSourceProtocol]
+
+    var id: String { self.base.id }
+    var parentID: String { self.base.parentID }
+    var title: String { self.base.title }
+    var sortTitle: String { self.base.sortTitle }
+    var genres: Set<String> {
+        get { self.base.genres }
+        set { self.base.genres = newValue }
+    }
+    var maturity: String? { self.base.maturity }
+    var releaseDate: Date? { self.base.releaseDate }
+    var duration: Duration? { self.base.duration }
+    var description: String { self.base.description }
+    var people: [any MediaPersonProtocol] { self.base.people }
+    var tagline: String? { self.base.tagline }
+    var imageBlurHashes: (any MediaImagesProtocol)? { self.base.imageBlurHashes }
+    var imageTags: (any MediaImagesProtocol)? { self.base.imageTags }
+    var specialFeatures: SpecialFeaturesStatus {
+        get { self.base.specialFeatures }
+        set { self.base.specialFeatures = newValue }
+    }
+
+    /// Creates a placeholder movie
+    /// - Parameter mediaSources: Versions of the movie
+    init(mediaSources: [any MediaSourceProtocol]) { self.mediaSources = mediaSources }
 }
 #endif
