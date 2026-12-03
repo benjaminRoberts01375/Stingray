@@ -19,7 +19,9 @@ public struct DecodeAllAvailableTests {
         enum CodingKeys: String, CodingKey {
             case items
         }
-
+        
+        // Create a wrapper for array elements
+        // - Parameter decoder: JSON decoder
         init(from decoder: Decoder) throws {
             let container = try decoder.container(keyedBy: CodingKeys.self)
             self.items = container.decodeAllAvailable([T].self, forKey: .items)

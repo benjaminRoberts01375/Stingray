@@ -10,7 +10,9 @@ import Foundation
 /// Hands back the `Decoder` for a JSON payload
 private struct DecoderCapture: Decodable {
     let decoder: Decoder
-
+    
+    /// Expose the JSON decoder
+    /// - Parameter decoder: JSON decoder
     init(from decoder: Decoder) {
         self.decoder = decoder
     }
