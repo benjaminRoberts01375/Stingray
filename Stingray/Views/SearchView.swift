@@ -63,12 +63,9 @@ public struct SearchView: View {
                     navigation: $navigation,
                     additionalButtons: { }
                 )
-            case .temporarilyNotFound:
-                ProgressView("Not found yet, but we're still getting your media...")
-            case .notFound:
-                Text("No results for \"\(self.searchText)\"")
-            case .empty:
-                EmptyView()
+            case .temporarilyNotFound: LoadingView("Not found yet, but we're still getting your media...")
+            case .notFound: Text("No results for \"\(self.searchText)\"")
+            case .empty: EmptyView()
             }
         }
         .searchable(text: $searchText)

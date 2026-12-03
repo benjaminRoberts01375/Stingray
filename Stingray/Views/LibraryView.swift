@@ -30,7 +30,7 @@ public struct LibraryView: View {
     public var body: some View {
         ScrollView {
             switch self.library.media {
-            case .unloaded, .loading: ProgressView()
+            case .unloaded, .loading: LoadingView("Loading Media for \(self.library.title)...")
             case .complete(let allMedia, let errors), .partial(let allMedia, let errors):
                 if !allMedia.isEmpty {
                     FilteredMediaGridView(

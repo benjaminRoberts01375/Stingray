@@ -24,7 +24,7 @@ public struct SpecialFeaturesView: View {
             case .unloaded:
                 Color.clear
                     .onAppear { self.streamingService.getExtraMediaData(for: self.media, priority: .high) }
-            case .loading: ProgressView("Loading special features...")
+            case .loading: LoadingView("Loading special features...")
             case .error: Label("Failed to Load Special Features", systemImage: "tv.slash")
             case .complete(let rows):
                 ForEach(Array(rows.enumerated()), id: \.offset) { _, row in

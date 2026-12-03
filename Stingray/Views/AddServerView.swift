@@ -103,7 +103,7 @@ public struct AddServerView: View {
                         TextField("Username", text: $username)
                         SecureField("Password", text: $password)
                         HStack {
-                            ProgressView()
+                            LoadingView()
                                 .opacity(0)
                             Button("Login") { self.setupConnection(quickConnectSecret: nil) }
                                 .disabled(self.loading)
@@ -141,7 +141,7 @@ public struct AddServerView: View {
                 }
                 Spacer()
             }
-            ProgressView()
+            LoadingView()
                 .opacity(self.loading ? 1 : 0)
             if let error = self.error {
                 ErrorView(error: error, summary: self.errorSummary)

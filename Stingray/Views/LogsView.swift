@@ -62,7 +62,7 @@ public struct LogsView: View {
             }
             else {
                 Spacer()
-                ProgressView("Loading Logs...")
+                LoadingView("Loading Logs...")
                 Spacer()
             }
         }

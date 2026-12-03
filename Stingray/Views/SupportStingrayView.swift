@@ -67,7 +67,7 @@ public struct SupportStingrayView: View {
                     else if let error = error { ErrorView(error: error, summary: "Failed to purchase") }
                     else {
                         switch self.purchases.products {
-                        case .waiting, .fetching: ProgressView()
+                        case .waiting, .fetching: LoadingView()
                         case .ready(let products):
                             if let product = (products.first { $0.id == PurchasesModel.ProductID.supporter.rawValue }) {
                                 VStack {

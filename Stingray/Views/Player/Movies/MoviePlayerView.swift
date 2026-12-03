@@ -63,7 +63,7 @@ public struct HomeVideoPlayerLauncher: View {
     @State private var hasLaunched = false
 
     public var body: some View {
-        ProgressView()
+        LoadingView()
             .onAppear {
                 guard !self.hasLaunched
                 else { return }

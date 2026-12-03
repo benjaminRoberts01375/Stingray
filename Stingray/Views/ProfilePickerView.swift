@@ -190,7 +190,7 @@ fileprivate struct ProfilePickerImage: View {
             switch phase {
             case .empty:
                 Spacer()
-                ProgressView()
+                LoadingView()
             case .success(let image):
                 image
                     .resizable()

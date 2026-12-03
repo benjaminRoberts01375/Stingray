@@ -232,8 +232,7 @@ public struct MediaDetailLoader: View {
                 MediaGroupLoader(subfolder: collection, streamingService: self.streamingService, navigation: $navigation)
             case .error(let error): ErrorView(error: error, summary: String(localized: "Failed to load media"))
             }
-        case .temporarilyNotFound:
-            ProgressView("Loading libraries...")
+        case .temporarilyNotFound: LoadingView("Loading libraries...")
         case .notFound:
             Text("Media Not Found")
             Text("It may not have been compatible with Stingray")
@@ -253,7 +252,7 @@ fileprivate struct MediaGroupLoader: View {
 
     var body: some View {
         switch self.subfolder.media {
-        case .unloaded, .loading: ProgressView()
+        case .unloaded, .loading: LoadingView()
         case .complete(_, let errors) where self.subfolder.media.failed:
             ErrorView(error: errors[0], summary: String(localized: "Failed to load folder"))
         case .partial(let loadedMedia, let errors), .complete(let loadedMedia, let errors):
@@ -360,7 +359,7 @@ public struct PersonLoader: View {
 
     public var body: some View {
         switch self.foundMedia {
-        case .unloaded, .loading: ProgressView("Loading Media")
+        case .unloaded, .loading: LoadingView("Loading Media...")
         case .error(let error): ErrorView(error: error, summary: "Failed to Load Libraries")
         case .complete(let (foundMedia, roles)):
             ScrollView {
@@ -448,7 +447,7 @@ public struct MediaNavigationLoadingCard: View {
             VStack {
                 ZStack {
                     Color.gray.opacity(0.2)
-                    ProgressView()
+                    LoadingView()
                 }
                 Text(
                     (3...5).map { _ in
@@ -508,8 +507,9 @@ public struct LibrariesInfoView: View {
                 if case .complete = self.streamingService.libraryStatus {
                     Text(String(localized: "Libraries: \(libraries.count)"))
                         .foregroundStyle(.tertiary)
-                } else {
-                    ProgressView()
+                }
+                else {
+                    LoadingView()
                     Text(" " + String(localized: "Libraries: \(libraries.count)"))
                         .foregroundStyle(.tertiary)
                 }

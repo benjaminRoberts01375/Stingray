@@ -33,7 +33,7 @@ public struct DashboardView: View {
     public var body: some View {
         VStack {
             switch self.streamingService.libraryStatus {
-            case .unloaded, .loading: ProgressView()
+            case .unloaded, .loading: LoadingView("Loading Your Dashboard...")
             case .complete(_, let errors) where self.streamingService.libraryStatus.failed:
                 let err = errors[0]
                 VStack {

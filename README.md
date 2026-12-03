@@ -88,6 +88,7 @@ Configure Stingray to look and feel how you want it.
     - Show "play.square.stack" when there are multiple media sources in a detail view
     - Move from an empty play button to play button stack icon for picking a media source
     - Move from an empty play button to custom back arrow stack icon for restarting a media source
+    - All spinners now have their text to the right of the spinner
 - Bug Fixes
   - Fix inconsistent padding around filter and sorting divider
   - Fix edge case where TV shows in a movie (or other type of) library don't load episodes
