@@ -67,3 +67,7 @@ fastlane/test_output
 # Offline Jellyfin recordings (Tools/offline_jellyfin.py)
 Stingray-Request-Cache/
 *__pycache__
+
+# LLM Agents
+CLAUDE.md
+AGENTS.md
