@@ -107,6 +107,7 @@ Configure Stingray to look and feel how you want it.
   - Display TV episodes with no media sources and display them as unavailable
   - Skip TV episodes that have no media sources for next up
   - Fix episode titles not centering in no-thumbnail mode
+  - Added several missing localizations by requiring RError summaries to be `LocalizedStringKey`
 - Performance
   - Reduced number of checks for library filters and maturity settings
   - Cache profile images

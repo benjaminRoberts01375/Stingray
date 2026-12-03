@@ -12,7 +12,7 @@ public struct ErrorView: View {
     /// Unloaded description for each of the errors
     public let errorDescriptions: [() -> String]
     /// User-facing error to show before expanding
-    public let summary: String
+    public let summary: LocalizedStringKey
     /// Tracks whether or not the error has been expanded
     @State private var isExpanded: Bool
 
@@ -23,7 +23,7 @@ public struct ErrorView: View {
     ///   - errors: Error that triggered the banner
     ///   - summary: Summary of the error
     ///   - isExpanded: Should the banner start by showing all the error details
-    public init(error: RError, summary: String, isExpanded: Bool = false) {
+    public init(error: RError, summary: LocalizedStringKey, isExpanded: Bool = false) {
         self.errorDescriptions = [error.rDescription]
         self.summary = summary
         self.isExpanded = isExpanded
@@ -34,7 +34,7 @@ public struct ErrorView: View {
     ///   - errors: Errors that triggered the banner
     ///   - summary: Summary of the errors
     ///   - isExpanded: Should the banner start by showing all the error details
-    public init(errors: [RError], summary: String, isExpanded: Bool = false) {
+    public init(errors: [RError], summary: LocalizedStringKey, isExpanded: Bool = false) {
         self.errorDescriptions = errors.map { $0.rDescription }
         self.summary = summary
         self.isExpanded = isExpanded
@@ -69,7 +69,7 @@ public struct ErrorButtonView: View {
     /// Lazily load descriptions for each of the errors
     private let errorDescriptions: [() -> String]
     /// User-facing warning shown on the button
-    private let summary: String
+    private let summary: LocalizedStringKey
     /// Tracks whether or not the errors have been expanded
     @State private var isExpanded: Bool
 
@@ -78,7 +78,7 @@ public struct ErrorButtonView: View {
     ///   - errors: Underlying errors
     ///   - summary: Summary of the errors. It's recommended this is only a word or two
     ///   - isExpanded: Start expanded or collapsed
-    public init(errors: [RError], summary: String, isExpanded: Bool = false) {
+    public init(errors: [RError], summary: LocalizedStringKey, isExpanded: Bool = false) {
         self.summary = summary
         self.isExpanded = isExpanded
         self.errorDescriptions = errors.map { $0.rDescription }
@@ -89,7 +89,7 @@ public struct ErrorButtonView: View {
     ///   - errors: Underlying error
     ///   - summary: Summary of the error. It's recommended this is only a word or two
     ///   - isExpanded: Start expanded or collapsed
-    public init(error: RError, summary: String, isExpanded: Bool = false) {
+    public init(error: RError, summary: LocalizedStringKey, isExpanded: Bool = false) {
         self.summary = summary
         self.isExpanded = isExpanded
         self.errorDescriptions = [error.rDescription]

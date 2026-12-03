@@ -230,7 +230,7 @@ public struct MediaDetailLoader: View {
                 MediaGroupLoader(subfolder: subfolder, streamingService: self.streamingService, navigation: $navigation)
             case .collection(let collection):
                 MediaGroupLoader(subfolder: collection, streamingService: self.streamingService, navigation: $navigation)
-            case .error(let error): ErrorView(error: error, summary: String(localized: "Failed to load media"))
+            case .error(let error): ErrorView(error: error, summary: "Failed to Load Media")
             }
         case .temporarilyNotFound: LoadingView("Loading libraries...")
         case .notFound:
@@ -254,7 +254,7 @@ fileprivate struct MediaGroupLoader: View {
         switch self.subfolder.media {
         case .unloaded, .loading: LoadingView()
         case .complete(_, let errors) where self.subfolder.media.failed:
-            ErrorView(error: errors[0], summary: String(localized: "Failed to load folder"))
+            ErrorView(error: errors[0], summary: "Failed to Load Folder")
         case .partial(let loadedMedia, let errors), .complete(let loadedMedia, let errors):
             ScrollView {
                 FilteredMediaGridView(
@@ -264,9 +264,7 @@ fileprivate struct MediaGroupLoader: View {
                     allMedia: loadedMedia,
                     navigation: $navigation
                 ) {
-                    if !errors.isEmpty {
-                        ErrorButtonView(errors: errors, summary: String(localized: "Failed to load some media"))
-                    }
+                    if !errors.isEmpty { ErrorButtonView(errors: errors, summary: "Failed to Load Some Media") }
                 }
             }
         }

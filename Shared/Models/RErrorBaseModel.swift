@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import SwiftUI
 
 // The Foundation-only core of Stingray's errors: the `RError` protocol and the errors thrown by the shared network transport.
 // Kept apart from RErrorModel.swift, which imports StoreKit, so the Top Shelf extension can share this file without the rest.
@@ -108,15 +109,17 @@ public enum NetworkError: RError {
     ///   - netErr: NetworkError that was thrown
     ///   - httpProtocol: HTTP protocol used
     /// - Returns: Formatted error
-    public static func overrideNetErrorMessage(netErr: NetworkError, httpProtocol: HttpProtocol) -> String {
+    public static func overrideNetErrorMessage(netErr: NetworkError, httpProtocol: HttpProtocol) -> LocalizedStringKey {
         switch netErr {
         case .invalidURL:
             switch httpProtocol {
             case .http: return "Invalid HTTP URL. Check your hostname and port."
-            case .https: return "Invalid HTTPS URL. Check your URL."
+            case .https: return "Invalid HTTPS URL. Check Your URL."
             }
-        case .encodeJSONFailed: return "Failed to send request to server. " +
-            "This may be because of some tricky characters in your username and password."
+        case .encodeJSONFailed: return """
+            Failed to send request to server. \
+            This may be because of some tricky characters in your username and password.
+            """
         case .decodeJSONFailed, .missingAccessToken, .requestFailedToSend:
             switch httpProtocol {
             case .http: return "Could not find your Jellyfin server. Please check your hostname and port."
@@ -124,7 +127,7 @@ public enum NetworkError: RError {
             }
         case .badResponse(let responseCode, _):
             switch responseCode {
-            case 401: return "Invalid username or password."
+            case 401: return "Invalid Username or Password."
             case 404:
                 switch httpProtocol {
                 case .http: return "Could not find your Jellyfin server. Please check your hostname and port."

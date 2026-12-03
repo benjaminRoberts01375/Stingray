@@ -114,7 +114,7 @@ public struct DashboardView: View {
         }
         .navigationDestination(for: MediaStorage.self) { media in
             switch media {
-            case .error(let error): ErrorView(error: error, summary: (String(localized: "Failed to load library media")))
+            case .error(let error): ErrorView(error: error, summary: "Failed to load library media")
             default:
                 // Always resolve through the libraries, since media from the dashboard is a slim copy without sources or seasons
                 MediaDetailLoader(

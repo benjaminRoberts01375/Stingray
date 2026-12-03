@@ -45,9 +45,7 @@ public struct LibraryView: View {
                         }
                         label: { Text(String(localized: "Refresh")) }
                         .disabled(self.isSyncing)
-                        if !errors.isEmpty {
-                            ErrorButtonView(errors: errors, summary: String(localized: "Failed to load some media"))
-                        }
+                        if !errors.isEmpty { ErrorButtonView(errors: errors, summary: "Failed to load some media") }
                     }
                     LibraryInfoView(library: self.library)
                         .padding(.top)

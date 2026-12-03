@@ -64,7 +64,7 @@ public struct SupportStingrayView: View {
                             .foregroundStyle(.secondary)
                             .padding(.top)
                     }
-                    else if let error = error { ErrorView(error: error, summary: "Failed to purchase") }
+                    else if let error = error { ErrorView(error: error, summary: "Failed to Purchase") }
                     else {
                         switch self.purchases.products {
                         case .waiting, .fetching: LoadingView()

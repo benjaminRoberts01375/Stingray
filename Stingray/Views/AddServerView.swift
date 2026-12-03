@@ -32,7 +32,7 @@ public struct AddServerView: View {
     /// Underlying failure, shown expandable beneath the form
     @State private var error: RError?
     /// Human-readable summary of `error`
-    @State private var errorSummary: String = ""
+    @State private var errorSummary: LocalizedStringKey = ""
     /// Whether a request is in flight, which disables the form
     @State private var loading: Bool = false
     /// Whether the server has been reached. Also gates the Quick Connect polling loop
