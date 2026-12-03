@@ -9,19 +9,33 @@ import SwiftUI
 
 /// Fuzzy search across every downloaded library, reusing the library grid for its results.
 public struct SearchView: View {
+    @Environment(SettingsModel.self) private var settings: SettingsModel
+
+    @State private var searchText: String
+
+    @Binding public var navigation: NavigationPath
+
     /// Streaming service supplying the libraries to search and the result artwork
     public var streamingService: LibraryProviding & MediaImageProviding
     /// Union of genres across every library, snapshotted at init to populate the filter menu
     public let availableGenres: Set<String>
     /// Union of maturity ratings across every library, snapshotted at init to populate the filter menu
     public let availableMaturityRatings: Set<String>
+
+    /// Search results
+    public enum SearchStatus {
+        /// Found search results
+        case found([MediaStorage])
+        /// None were found, but some may be found soon
+        case temporarilyNotFound
+        /// Nothing was found, and nothing will be found
+        case notFound
+        /// No search attempt has been made
+        case empty
+    }
+
     /// Live search results
     private var searchResults: SearchStatus { search() }
-
-    @Environment(SettingsModel.self) private var settings: SettingsModel
-
-    @State private var searchText: String
-    @Binding public var navigation: NavigationPath
 
     /// Creates the search tab, collecting the available filters from whatever libraries have loaded so far.
     /// - Parameters:
@@ -49,38 +63,6 @@ public struct SearchView: View {
             self.availableGenres = []
             self.availableMaturityRatings = []
         }
-    }
-
-    public var body: some View {
-        ScrollView {
-            switch searchResults {
-            case .found(let allMedia):
-                FilteredMediaGridView(
-                    availableGenres: self.availableGenres,
-                    availableMaturityRatings: self.availableMaturityRatings,
-                    streamingService: self.streamingService,
-                    allMedia: allMedia,
-                    navigation: $navigation,
-                    additionalButtons: { }
-                )
-            case .temporarilyNotFound: LoadingView("Not found yet, but we're still getting your media...")
-            case .notFound: Text("No results for \"\(self.searchText)\"")
-            case .empty: EmptyView()
-            }
-        }
-        .searchable(text: $searchText)
-    }
-
-    /// Search results
-    public enum SearchStatus {
-        /// Found search results
-        case found([MediaStorage])
-        /// None were found, but some may be found soon
-        case temporarilyNotFound
-        /// Nothing was found, and nothing will be found
-        case notFound
-        /// No search attempt has been made
-        case empty
     }
 
     /// Scores every downloaded media item against the current search text and keeps the close matches.
@@ -140,6 +122,26 @@ public struct SearchView: View {
             .map { $0.media }
 
         return .found(finalMedia)
+    }
+
+    public var body: some View {
+        ScrollView {
+            switch searchResults {
+            case .found(let allMedia):
+                FilteredMediaGridView(
+                    availableGenres: self.availableGenres,
+                    availableMaturityRatings: self.availableMaturityRatings,
+                    streamingService: self.streamingService,
+                    allMedia: allMedia,
+                    navigation: $navigation,
+                    additionalButtons: { }
+                )
+            case .temporarilyNotFound: LoadingView("Not found yet, but we're still getting your media...")
+            case .notFound: Text("No results for \"\(self.searchText)\"")
+            case .empty: EmptyView()
+            }
+        }
+        .searchable(text: $searchText)
     }
 }
 

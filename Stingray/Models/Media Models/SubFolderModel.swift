@@ -44,7 +44,9 @@ public final class SubFolderModel: SubFolderProtocol, Decodable {
         case people = "People"
         case userData = "UserData"
     }
-
+    
+    /// Creates a `SubFolderModel` from JSON
+    /// - Parameter decoder: JSON decoder
     public init(from decoder: any Decoder) throws(JSONError) {
         let container: KeyedDecodingContainer<SubFolderModel.CodingKeys>
         do { container = try decoder.container(keyedBy: CodingKeys.self) }

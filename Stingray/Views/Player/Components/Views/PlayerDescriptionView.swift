@@ -1,5 +1,5 @@
 //
-//  PlayerDescription.swift
+//  PlayerDescriptionView.swift
 //  Stingray
 //
 //  Created by Ben Roberts on 7/4/26.
@@ -37,7 +37,7 @@ public struct TVPlayerDescriptionView: View {
 
     public var body: some View {
         VStack {
-            MediaLogoHeader(media: self.media)
+            MediaLogoHeaderView(media: self.media)
             HStack {
                 PlayerDescriptionView(title: String(localized: "Series Description"), description: self.seriesDescription)
                 if let episodeDescription {
@@ -55,7 +55,7 @@ public struct MoviePlayerDescriptionView: View {
 
     public var body: some View {
         VStack {
-            MediaLogoHeader(media: self.media)
+            MediaLogoHeaderView(media: self.media)
             PlayerDescriptionView(title: String(localized: "Description"), description: self.media.description)
         }
     }

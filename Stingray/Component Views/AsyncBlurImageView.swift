@@ -10,7 +10,7 @@ import SwiftUI
 
 /// Shows a blur hash placeholder immediately, then cross-fades to the full-resolution image once it loads.
 /// Failed loads are retried up to three times with backoff, since a large library can briefly overwhelm the server.
-public struct AsyncBlurImage: View {
+public struct AsyncBlurImageView: View {
     /// The preview image generated from a blur hash
     @State private var blurImage: UIImage?
     /// Opacity of the full-resolution image

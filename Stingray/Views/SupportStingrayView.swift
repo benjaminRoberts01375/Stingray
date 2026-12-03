@@ -12,6 +12,7 @@ import SwiftUI
 /// Doubles as the upsell shown when a locked theme is selected, so it also handles the already-purchased case.
 public struct SupportStingrayView: View {
     @Environment(PurchasesModel.self) private var purchases: PurchasesModel
+
     /// Purchase failure, shown in place of the button
     @State private var error: RError?
 
@@ -48,7 +49,7 @@ public struct SupportStingrayView: View {
                 VStack {
                     if self.purchases.boughtSupporter {
                         VStack {
-                            RainbowText(text: String(localized: "Thanks!"))
+                            RainbowTextView(text: String(localized: "Thanks!"))
                                 .font(.title3)
                                 .bold()
                             Text("""

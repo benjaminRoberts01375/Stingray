@@ -1,5 +1,5 @@
 //
-//  MediaLogo.swift
+//  MediaLogoView.swift
 //  Stingray
 //
 //  Created by Ben Roberts on 6/15/26.
@@ -56,13 +56,13 @@ public struct MediaLogoView: View {
                     .multilineTextAlignment(.center)
                     .frame(maxWidth: 800, alignment: .center)
             }
-            MediaLogoHeader(media: self.media)
+            MediaLogoHeaderView(media: self.media)
         }
     }
 }
 
 /// Shows very basic metadata 
-public struct MediaLogoHeader: View {
+public struct MediaLogoHeaderView: View {
     /// Media to display info about
     public let media: any MediaMetadataProtocol
 

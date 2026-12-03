@@ -12,14 +12,16 @@ import SwiftUI
 /// Hosts the TV player, keeping playback alive across a Picture in Picture handoff.
 public struct TVPlayerView: View {
     @Environment(\.dismiss) private var dismiss
+
     /// Playback state for the current episode
     @State public var vm: TVPlayerViewModel
+
     /// App navigation. Stashed on the view model when entering PiP and restored on the way back
     @Binding public var navigation: NavigationPath
 
     public var body: some View {
         VStack {
-            AVPlayerViewControllerRepresentable(vm: self.vm) {
+            AVPlayerViewControllerRepresentableView(vm: self.vm) {
                 self.vm.navigationPath = self.navigation
                 dismiss()
             } onRestoreFromPiP: {
@@ -50,7 +52,9 @@ public struct TVPlayerView: View {
 // MARK: UIKit Player
 /// Wraps `AVPlayerViewController` for the TV player. An existing PiP stream for different content is killed on creation, so only one
 /// episode plays at a time.
-fileprivate struct AVPlayerViewControllerRepresentable: UIViewControllerRepresentable {
+fileprivate struct AVPlayerViewControllerRepresentableView: UIViewControllerRepresentable {
+    @Environment(ThemeModel.self) private var theme
+
     /// Playback state for the current episode
     public let vm: TVPlayerViewModel
 
@@ -61,8 +65,6 @@ fileprivate struct AVPlayerViewControllerRepresentable: UIViewControllerRepresen
     public let onRestoreFromPiP: () -> Void
     /// Called when PiP ends without being restored
     public let onStopFromPiP: () -> Void
-
-    @Environment(ThemeModel.self) private var theme
 
     public func makeCoordinator() -> AVPlayerCoordinator {
         let coordinator = AVPlayerCoordinator(
@@ -114,9 +116,9 @@ fileprivate struct AVPlayerViewControllerRepresentable: UIViewControllerRepresen
                     if let mediaSource = episode.mediaSources.first, mediaSource.id == self.vm.mediaSource.id {
                         let peopleTab = UIHostingController(
                             rootView: PlayerPeopleView(
+                                navigation: .constant(NavigationPath()),
                                 people: episode.people,
-                                streamingService: self.vm.streamingService,
-                                navigation: .constant(NavigationPath())
+                                streamingService: self.vm.streamingService
                             )
                                 .environment(self.theme)
                         )
@@ -129,7 +131,7 @@ fileprivate struct AVPlayerViewControllerRepresentable: UIViewControllerRepresen
             }
         }
 
-        let streamingStatsTab = UIHostingController(rootView: PlayerStreamingStats(vm: self.vm))
+        let streamingStatsTab = UIHostingController(rootView: PlayerStreamingStatsView(vm: self.vm))
         streamingStatsTab.title = "Stats"
         playerTabs.append(streamingStatsTab)
 

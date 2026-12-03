@@ -9,17 +9,15 @@ import SwiftUI
 
 /// One library tab: a filterable, sortable grid of its media with a refresh button.
 public struct LibraryView: View {
-    /// Library being displayed. Media streams into it while the view is open
-    public let library: any LibraryProtocol
+    @Environment(SettingsModel.self) private var settings
 
     /// App navigation, forwarded to each media card
     @Binding public var navigation: NavigationPath
 
+    /// Library being displayed. Media streams into it while the view is open
+    public let library: any LibraryProtocol
     /// Streaming service used for artwork and for resyncing the library
     public let streamingService: MediaImageProviding & LibraryProviding
-
-    /// Settings for deciding whether sub-folders get flattened on refresh
-    @Environment(SettingsModel.self) private var settings
 
     /// Whether any library is still being fetched, in which case refreshing has to wait
     private var isSyncing: Bool {
@@ -65,16 +63,9 @@ public struct LibraryView: View {
 /// A media grid preceded by a scrolling row of filter, sort, and caller-supplied buttons. Filtering and sorting happen here rather than on
 /// the server, since all media is already local.
 public struct FilteredMediaGridView<ButtonContent: View>: View {
-    /// Every genre available to filter by
-    public let availableGenres: Set<String>
-    /// Every maturity rating available to filter by
-    public let availableMaturityRatings: Set<String>
-    /// Streaming service used for card artwork
-    public let streamingService: any MediaImageProviding
-    /// Unfiltered, unsorted media. `filteredMedia` derives the displayed list from it
-    private let allMedia: [MediaStorageSection]
-    /// Extra buttons appended to the button row, ex. the library refresh button
-    public var additionalButtons: () -> ButtonContent
+    @Environment(SettingsModel.self) private var settings
+    @Environment(ThemeModel.self) private var theme
+
     /// Selected genres. Media must match every one of them
     @State private var appliedGenreFilters: Set<String> = []
     /// Selected maturity ratings. Media must match any one of them
@@ -85,15 +76,22 @@ public struct FilteredMediaGridView<ButtonContent: View>: View {
     @State private var sortOrderAscending: Bool = true
     /// Seed for the random sort. Kept in state so the shuffle is stable across re-renders and only changes when Random is (re)selected.
     @State private var randomSeed: UInt64 = .random(in: .min ... .max)
-
-    @Binding public var navigation: NavigationPath
-
-    @Environment(SettingsModel.self) private var settings
-    @Environment(ThemeModel.self) private var theme
-
     /// Width of the button row's scroll view. A `ScrollView` proposes an unbounded width to its content, so the
     /// visible width has to be measured and fed back in as a minimum to keep short rows centered.
     @State private var buttonRowContainerWidth: CGFloat = 0
+
+    @Binding public var navigation: NavigationPath
+
+    /// Every genre available to filter by
+    public let availableGenres: Set<String>
+    /// Every maturity rating available to filter by
+    public let availableMaturityRatings: Set<String>
+    /// Streaming service used for card artwork
+    public let streamingService: any MediaImageProviding
+    /// Unfiltered, unsorted media. `filteredMedia` derives the displayed list from it
+    private let allMedia: [MediaStorageSection]
+    /// Extra buttons appended to the button row, ex. the library refresh button
+    public var additionalButtons: () -> ButtonContent
 
     /// Media matching every applied filter, in the selected order. Computed so it always reflects the current `allMedia`
     private var filteredMedia: [MediaStorageSection] {
@@ -112,84 +110,6 @@ public struct FilteredMediaGridView<ButtonContent: View>: View {
                 )
         }
         return sortedMedia
-    }
-
-    /// Display media in a grid
-    /// - Parameters:
-    ///   - availableGenres: All genres in the media
-    ///   - availableMaturityRatings: All level of maturity in the media
-    ///   - streamingService: Streaming service to load images from
-    ///   - allMedia: Media to display. The leading divider is pre-calculated
-    ///   - navigation: App navigation
-    ///   - additionalButtons: Any additional buttons to show
-    public init(
-        availableGenres: Set<String>,
-        availableMaturityRatings: Set<String>,
-        streamingService: any MediaImageProviding,
-        allMedia: [MediaStorage],
-        navigation: Binding<NavigationPath>,
-        @ViewBuilder additionalButtons: @escaping () -> ButtonContent = { EmptyView() }
-    ) {
-        self.availableGenres = availableGenres
-        self.availableMaturityRatings = availableMaturityRatings
-        self.additionalButtons = additionalButtons
-        self.streamingService = streamingService
-        self._navigation = navigation
-
-        func rankMedia(_ mediaType: MediaStorage.MediaType) -> Int {
-            switch mediaType {
-            case .error: return 0
-            case .example: return 1
-            case .collection: return 2
-            case .subFolder: return 3
-            case .homeVideo: return 4
-            case .movie: return 5
-            case .episode: return 6
-            case .tvShow: return 7
-            }
-        }
-
-        var mediaGroups: [MediaStorageSection] = []
-        for (mediaType, groupedMedia) in Dictionary(grouping: allMedia, by: \.mediaType) {
-            mediaGroups.append(MediaStorageSection(items: groupedMedia, id: mediaType))
-        }
-        self.allMedia = mediaGroups.sorted(by: { rankMedia($0.id) < rankMedia($1.id) })
-    }
-
-    public var body: some View {
-        VStack(alignment: .leading) {
-            ScrollView(.horizontal) {
-                self.buttonRow
-                // Centers the row when it fits, and lets it grow past the container (and scroll) when it doesn't. AI generated
-                    .frame(minWidth: self.buttonRowContainerWidth)
-            }
-            .scrollClipDisabled()
-            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { self.buttonRowContainerWidth = $0 }
-            .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
-            .focusSection()
-            ForEach(Array(self.filteredMedia.enumerated()), id: \.element.id) { index, mediaGroup in
-                if index == self.filteredMedia.count - 1 {  // Main grid view
-                    MediaGridToggleView(
-                        showLabels: self.filteredMedia.count > 1,
-                        startExpanded: true,
-                        media: mediaGroup,
-                        streamingService: self.streamingService,
-                        navigation: $navigation
-                    )
-                    .focusSection()
-                }
-                else { // Shelves
-                    MediaGridToggleView(
-                        showLabels: true,
-                        startExpanded: false,
-                        media: mediaGroup,
-                        streamingService: self.streamingService,
-                        navigation: $navigation
-                    )
-                    .focusSection()
-                }
-            }
-        }
     }
 
     @ViewBuilder private var buttonRow: some View {
@@ -285,6 +205,84 @@ public struct FilteredMediaGridView<ButtonContent: View>: View {
             }
             if (self.settings.showFilters || self.settings.showSorting) && ButtonContent.self != EmptyView.self { Divider() }
             self.additionalButtons()
+        }
+    }
+
+    /// Display media in a grid
+    /// - Parameters:
+    ///   - availableGenres: All genres in the media
+    ///   - availableMaturityRatings: All level of maturity in the media
+    ///   - streamingService: Streaming service to load images from
+    ///   - allMedia: Media to display. The leading divider is pre-calculated
+    ///   - navigation: App navigation
+    ///   - additionalButtons: Any additional buttons to show
+    public init(
+        availableGenres: Set<String>,
+        availableMaturityRatings: Set<String>,
+        streamingService: any MediaImageProviding,
+        allMedia: [MediaStorage],
+        navigation: Binding<NavigationPath>,
+        @ViewBuilder additionalButtons: @escaping () -> ButtonContent = { EmptyView() }
+    ) {
+        self.availableGenres = availableGenres
+        self.availableMaturityRatings = availableMaturityRatings
+        self.additionalButtons = additionalButtons
+        self.streamingService = streamingService
+        self._navigation = navigation
+
+        func rankMedia(_ mediaType: MediaStorage.MediaType) -> Int {
+            switch mediaType {
+            case .error: return 0
+            case .example: return 1
+            case .collection: return 2
+            case .subFolder: return 3
+            case .homeVideo: return 4
+            case .movie: return 5
+            case .episode: return 6
+            case .tvShow: return 7
+            }
+        }
+
+        var mediaGroups: [MediaStorageSection] = []
+        for (mediaType, groupedMedia) in Dictionary(grouping: allMedia, by: \.mediaType) {
+            mediaGroups.append(MediaStorageSection(items: groupedMedia, id: mediaType))
+        }
+        self.allMedia = mediaGroups.sorted(by: { rankMedia($0.id) < rankMedia($1.id) })
+    }
+
+    public var body: some View {
+        VStack(alignment: .leading) {
+            ScrollView(.horizontal) {
+                self.buttonRow
+                // Centers the row when it fits, and lets it grow past the container (and scroll) when it doesn't. AI generated
+                    .frame(minWidth: self.buttonRowContainerWidth)
+            }
+            .scrollClipDisabled()
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { self.buttonRowContainerWidth = $0 }
+            .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+            .focusSection()
+            ForEach(Array(self.filteredMedia.enumerated()), id: \.element.id) { index, mediaGroup in
+                if index == self.filteredMedia.count - 1 {  // Main grid view
+                    MediaGridToggleView(
+                        showLabels: self.filteredMedia.count > 1,
+                        startExpanded: true,
+                        media: mediaGroup,
+                        streamingService: self.streamingService,
+                        navigation: $navigation
+                    )
+                    .focusSection()
+                }
+                else { // Shelves
+                    MediaGridToggleView(
+                        showLabels: true,
+                        startExpanded: false,
+                        media: mediaGroup,
+                        streamingService: self.streamingService,
+                        navigation: $navigation
+                    )
+                    .focusSection()
+                }
+            }
         }
     }
 }
@@ -385,7 +383,9 @@ fileprivate enum SortType: CaseIterable {
 /// AI Generated
 fileprivate struct SeededGenerator: RandomNumberGenerator {
     private var state: UInt64
-
+    
+    /// Random number to base randomness on
+    /// - Parameter seed: Some non-zero number
     init(seed: UInt64) {
         // Avoid an all-zero state, which would produce a degenerate sequence.
         self.state = seed == 0 ? 0x9E3779B97F4A7C15 : seed
@@ -460,7 +460,6 @@ private struct MediaGridToggleView: View {
                 MediaGridView(
                     allMedia: self.media.items,
                     streamingService: self.streamingService,
-                    size: self.media.id,
                     navigation: $navigation
                 )
             }
@@ -468,7 +467,7 @@ private struct MediaGridToggleView: View {
                 ScrollView(.horizontal) { // Only shows one row of items
                     LazyHStack(spacing: Self.shelfCardSpacing) {
                         ForEach(Array(self.media.items.prefix(self.maxFits)), id: \.id) { mediaStore in
-                            MediaCard(
+                            MediaCardView(
                                 media: mediaStore,
                                 streamingService: self.streamingService,
                                 navigation: $navigation,
@@ -483,7 +482,7 @@ private struct MediaGridToggleView: View {
         }
         .onGeometryChange(for: CGFloat.self) { $0.size.width } // Calculate the available space for MediaCards
         action: { _, newWidth in
-            let mediaDimension = MediaCard.size(for: self.media.id, size: .shelf).width
+            let mediaDimension = MediaCardView.size(for: self.media.id, size: .shelf).width
             self.maxFits = Int(newWidth / (mediaDimension + Self.shelfCardSpacing))
         }
     }
@@ -491,6 +490,9 @@ private struct MediaGridToggleView: View {
 
 /// A lazily loaded, adaptive grid of media cards.
 private struct MediaGridView: View {
+    /// App navigation, forwarded to each media card
+    @Binding public var navigation: NavigationPath
+
     /// Gap between cards, horizontally and vertically
     public static let cardSpacing = 50.0
     /// Media to display, already filtered and sorted
@@ -498,30 +500,31 @@ private struct MediaGridView: View {
     /// Streaming service used for card artwork
     public let streamingService: any MediaImageProviding
 
-    /// App navigation, forwarded to each media card
-    @Binding public var navigation: NavigationPath
-
     /// Columns sized to exactly one card, so cards never stretch to fill the row
     private let columns: [GridItem]
-
+    
+    /// Create a grid of media
+    /// - Parameters:
+    ///   - allMedia: Media to create a grid from
+    ///   - streamingService: Streaming service that owns the original data, like images
+    ///   - navigation: App navigation
     public init(
         allMedia: [MediaStorage],
         streamingService: any MediaImageProviding,
-        size: MediaStorage.MediaType,
         navigation: Binding<NavigationPath>
     ) {
         self.allMedia = allMedia
         self.streamingService = streamingService
         self._navigation = navigation
 
-        let gridSize = MediaCard.size(for: allMedia.first?.mediaType ?? .movie, size: .full).width
+        let gridSize = MediaCardView.size(for: allMedia.first?.mediaType ?? .movie, size: .full).width
         self.columns = [GridItem(.adaptive(minimum: gridSize, maximum: gridSize), spacing: Self.cardSpacing)]
     }
 
     public var body: some View {
         LazyVGrid(columns: self.columns, spacing: Self.cardSpacing) {
             ForEach(self.allMedia, id: \.id) { media in
-                MediaCard(media: media, streamingService: self.streamingService, navigation: $navigation)
+                MediaCardView(media: media, streamingService: self.streamingService, navigation: $navigation)
             }
         }
         .scrollTargetLayout()

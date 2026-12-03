@@ -1,5 +1,5 @@
 //
-//  SpecialFeatures.swift
+//  SpecialFeaturesView.swift
 //  Stingray
 //
 //  Created by Ben Roberts on 6/15/26.
@@ -28,8 +28,13 @@ public struct SpecialFeaturesView: View {
             case .error: Label("Failed to Load Special Features", systemImage: "tv.slash")
             case .complete(let rows):
                 ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
-                    SpecialFeaturesRow(streamingService: self.streamingService, rowData: row, media: self.media, navigation: $navigation)
-                        .focusSection()
+                    SpecialFeaturesRowView(
+                        streamingService: self.streamingService,
+                        rowData: row,
+                        media: self.media,
+                        navigation: $navigation
+                    )
+                    .focusSection()
                 }
             }
         }
@@ -37,7 +42,13 @@ public struct SpecialFeaturesView: View {
 }
 
 /// One row of special features, all sharing a feature type.
-fileprivate struct SpecialFeaturesRow: View {
+fileprivate struct SpecialFeaturesRowView: View {
+    @Environment(SettingsModel.self) private var settings: SettingsModel
+    @Environment(ThemeModel.self) private var theme
+
+    /// App navigation, forwarded to each feature's player
+    @Binding public var navigation: NavigationPath
+
     /// Streaming service used for artwork and playback
     public let streamingService: MediaProviding & MediaImageProviding & PlayerProviding
     /// Features in this row. Assumed non-empty, since the title is read from the first element
@@ -46,12 +57,6 @@ fileprivate struct SpecialFeaturesRow: View {
     public let title: String
     /// Media these features belong to
     public let media: any MediaMetadataProtocol
-
-    /// App navigation, forwarded to each feature's player
-    @Binding public var navigation: NavigationPath
-
-    @Environment(SettingsModel.self) private var settings: SettingsModel
-    @Environment(ThemeModel.self) private var theme
 
     /// Creates a row for one group of special features.
     /// - Parameters:

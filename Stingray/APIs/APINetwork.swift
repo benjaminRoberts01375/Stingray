@@ -550,8 +550,10 @@ public final class JellyfinAdvancedNetwork: AdvancedNetworkProtocol {
                 case items = "Items"
                 case totalCount = "TotalRecordCount"
             }
-            
-            init(from decoder: any Decoder) throws {
+
+            // Decodes a page (group) of media
+            // - Parameter decoder: JSON decoder
+            public init(from decoder: any Decoder) throws {
                 let container = try decoder.container(keyedBy: CodingKeys.self)
                 self.items = container.decodeAllAvailable([MediaStorage].self, forKey: .items)
                 // Jellyfin always sends this for /Items. If it ever doesn't, settle for what this page holds rather than failing it
@@ -682,8 +684,10 @@ public final class JellyfinAdvancedNetwork: AdvancedNetworkProtocol {
     public func getSeasonMedia(accessToken: String, showID: String, priority: RequestPriority) async throws -> [TVSeason] {
         struct Root: Decodable {
             let items: [TVSeason]
-
-            init(from decoder: Decoder) throws(JSONError) {
+            
+            // Create a temp `Root` object for decoding
+            // - Parameter decoder: JSON decoder
+            public init(from decoder: Decoder) throws(JSONError) {
                 // Decoding always runs on the main actor
                 do { self.items = try MainActor.assumeIsolated { try TVSeason.decodeSeasons(from: decoder) } }
                 catch { throw JSONError.failedJSONDecode("Season Media Root", error) }

@@ -9,22 +9,13 @@ import SwiftUI
 
 /// The settings tab: account management, playback, filtering, themes, accessibility, and supporter options.
 public struct SettingsView: View {
-    /// Tracks if the user has logged in, is about to login, or needs to login.
-    @Binding public var loginState: LoginState
-    /// System-wide settings
     @Environment(SettingsModel.self) private var settings: SettingsModel
+    @Environment(PurchasesModel.self) private var purchases: PurchasesModel
+
     /// Controls the pin configuration screen showing and hiding
     @State private var showPinSetup: Bool
     /// Controls when to show a dialog box for logging out
     @State private var showLogoutAlert: Bool
-
-    /// Location where all users are stored
-    public var userModel: UserModelProtocol
-
-    /// User whose settings are being edited
-    public let user: UserProtocol
-
-    @Environment(PurchasesModel.self) private var purchases: PurchasesModel
     /// Controls the sheet to show the supporting Stingray screen
     @State private var showSupportStingray: Bool
     /// Controlls the sheet to show the current session's logs
@@ -41,6 +32,15 @@ public struct SettingsView: View {
 
     /// Visible width of the library visibility row, so its buttons can stretch to fill it
     @State private var libraryRowWidth: CGFloat
+
+    /// Tracks if the user has logged in, is about to login, or needs to login.
+    @Binding public var loginState: LoginState
+
+    /// Location where all users are stored
+    public var userModel: UserModelProtocol
+
+    /// User whose settings are being edited
+    public let user: UserProtocol
 
     /// Current connection to the server, used to log the user out
     public let streamingService: UserProviding & LibraryProviding
@@ -80,30 +80,30 @@ public struct SettingsView: View {
                 ProfilePickerView(loginState: $loginState, userModel: self.userModel)
                     .focusSection()
                 // PIN button
-                DoubleButton(label: "PIN", sublabel: self.settings.pin == nil ? "Configure..." : "Configured") {
+                DoubleButtonView(label: "PIN", sublabel: self.settings.pin == nil ? "Configure..." : "Configured") {
                     self.showPinSetup = true
                 }
                 .fullScreenCover(isPresented: $showPinSetup) {
                     if self.settings.pin == nil {
-                        PINSetup(user: self.user)
+                        PINSetupView(user: self.user)
                             .padding(64)
                             .stingrayBackground()
                             .ignoresSafeArea()
                     } else {
-                        PINDelete(user: self.user)
+                        PINDeleteView(user: self.user)
                             .padding(64)
                             .stingrayBackground()
                             .ignoresSafeArea()
                     }
                 }
-                DoubleButton(label: "Update Login...", sublabel: "") { self.showRefreshLogin = true }
+                DoubleButtonView(label: "Update Login...", sublabel: "") { self.showRefreshLogin = true }
                     .fullScreenCover(isPresented: $showRefreshLogin) {
                         AddServerView(loginState: $loginState, userModel: self.userModel) // This view updates existing users access
                             .padding(64)
                             .stingrayBackground()
                             .ignoresSafeArea()
                     }
-                DoubleButton(label: "Logout...", sublabel: "", role: .destructive) { self.showLogoutAlert = true }
+                DoubleButtonView(label: "Logout...", sublabel: "", role: .destructive) { self.showLogoutAlert = true }
                     .alert(
                         Text(String(localized: "Logout \(user.displayName)")),
                         isPresented: $showLogoutAlert
@@ -128,12 +128,12 @@ public struct SettingsView: View {
                     }
                 message: { Text(String(localized: "Are you sure you want \(user.displayName) to logout?")) }
                     .fullScreenCover(isPresented: self.$enterPIN.isPresented) {
-                        PINEntry(model: self.enterPIN)
+                        PINEntryView(model: self.enterPIN)
                             .padding(64)
                             .stingrayBackground()
                             .ignoresSafeArea()
                     }
-                DoubleButton(label: "Reset Settings...", sublabel: "", role: .destructive) { self.showResetSettings = true }
+                DoubleButtonView(label: "Reset Settings...", sublabel: "", role: .destructive) { self.showResetSettings = true }
                     .alert(
                         Text(String(localized: "Reset Settings")),
                         isPresented: self.$showResetSettings
@@ -158,7 +158,7 @@ public struct SettingsView: View {
                     Text(String(localized: "Are you sure you want to reset all settings to default for \(self.user.displayName)"))
                 }
                 .fullScreenCover(isPresented: self.$enterPIN.isPresented) {
-                    PINEntry(model: self.enterPIN)
+                    PINEntryView(model: self.enterPIN)
                         .padding(64)
                         .stingrayBackground()
                         .ignoresSafeArea()
@@ -182,10 +182,10 @@ public struct SettingsView: View {
 
             // MARK: Playback settings
             Section(header: Text(String(localized: "Playback Settings")).bold()) {
-                DoubleButton(label: "Autoplay Next Episode", sublabel: self.settings.autoplay ? "Enabled" : "Disabled") {
+                DoubleButtonView(label: "Autoplay Next Episode", sublabel: self.settings.autoplay ? "Enabled" : "Disabled") {
                     self.settings.autoplay.toggle()
                 }
-                DoubleMenu(
+                DoubleMenuView(
                     label: "Target Video Bitrate",
                     sublabel: {
                         guard let bitrate = settings.bitrate
@@ -203,7 +203,7 @@ public struct SettingsView: View {
                         }
                     }
                 }
-                DoubleMenu(label: "Playback Speed", sublabel: LocalizedStringKey(self.settings.playbackSpeed.name)) {
+                DoubleMenuView(label: "Playback Speed", sublabel: LocalizedStringKey(self.settings.playbackSpeed.name)) {
                     ForEach(PlaybackSpeed.allCases, id: \.value) { speed in
                         Button { settings.playbackSpeed = speed }
                         label: {
@@ -216,19 +216,20 @@ public struct SettingsView: View {
 
             // MARK: Filters and Sorting
             Section(header: Text(String(localized: "Filters and Sorting")).bold()) {
-                DoubleButton(label: "Display Sorting Options", sublabel: self.settings.showSorting ? "Enabled" : "Disabled") {
+                DoubleButtonView(label: "Display Sorting Options", sublabel: self.settings.showSorting ? "Enabled" : "Disabled") {
                     self.settings.showSorting.toggle()
                 }
-                DoubleButton(label: "Display Filter Options", sublabel: self.settings.showFilters ? "Enabled" : "Disabled") {
+                DoubleButtonView(label: "Display Filter Options", sublabel: self.settings.showFilters ? "Enabled" : "Disabled") {
                     self.settings.showFilters.toggle()
                 }
-                DoubleButton(label: "Display Refresh Library Button", sublabel: self.settings.showRefreshLibrary ? "Enabled" : "Disabled") {
-                    self.settings.showRefreshLibrary.toggle()
-                }
-                DoubleButton(label: "Search TV Episode Titles", sublabel: self.settings.searchEpisodeTitles ? "Enabled" : "Disabled") {
+                DoubleButtonView(
+                    label: "Display Refresh Library Button",
+                    sublabel: self.settings.showRefreshLibrary ? "Enabled" : "Disabled"
+                ) { self.settings.showRefreshLibrary.toggle() }
+                DoubleButtonView(label: "Search TV Episode Titles", sublabel: self.settings.searchEpisodeTitles ? "Enabled" : "Disabled") {
                     self.settings.searchEpisodeTitles.toggle()
                 }
-                DoubleButton(label: "Flatten Folders", sublabel: self.settings.flattenFolders ? "Enabled" : "Disabled") {
+                DoubleButtonView(label: "Flatten Folders", sublabel: self.settings.flattenFolders ? "Enabled" : "Disabled") {
                     self.settings.flattenFolders.toggle()
 
                     Task {
@@ -282,18 +283,18 @@ public struct SettingsView: View {
             // MARK: Themes
             Section(header: Text(String(localized: "Themes")).bold()) {
                 // Light mode
-                DoubleMenu(label: "Light Mode", sublabel: self.settings.themeLight.displayName) {
+                DoubleMenuView(label: "Light Mode", sublabel: self.settings.themeLight.displayName) {
                     ThemesListView(showSupportStingray: $showSupportStingray, themeType: .light)
                 }
                 // Dark mode
-                DoubleMenu(label: "Dark Mode", sublabel: self.settings.themeDark.displayName) {
+                DoubleMenuView(label: "Dark Mode", sublabel: self.settings.themeDark.displayName) {
                     ThemesListView(showSupportStingray: $showSupportStingray, themeType: .dark)
                 }
             }
 
             // MARK: Accessibility
             Section(header: Text(String(localized: "Accessibility")).bold()) {
-                DoubleMenu(label: "Language", sublabel: self.settings.langauge?.languageDisplayName ?? LocalizedStringKey("System")) {
+                DoubleMenuView(label: "Language", sublabel: self.settings.langauge?.languageDisplayName ?? LocalizedStringKey("System")) {
                     Button { self.settings.langauge = nil } // Use language from the Apple TV
                     label: {
                         if self.settings.langauge == nil { Label("System", systemImage: "checkmark") }
@@ -310,20 +311,20 @@ public struct SettingsView: View {
                         }
                     }
                 }
-                DoubleButton(label: "Load Poster Art", sublabel: self.settings.loadThumbnailArt ? "Enabled" : "Disabled") {
+                DoubleButtonView(label: "Load Poster Art", sublabel: self.settings.loadThumbnailArt ? "Enabled" : "Disabled") {
                     self.settings.loadThumbnailArt.toggle()
                 }
-                DoubleButton(label: "Load Media Backgrounds", sublabel: self.settings.loadMediaBackgroundArt ? "Enabled" : "Disabled") {
+                DoubleButtonView(label: "Load Media Backgrounds", sublabel: self.settings.loadMediaBackgroundArt ? "Enabled" : "Disabled") {
                     self.settings.loadMediaBackgroundArt.toggle()
                 }
-                DoubleButton(label: "Replace Logos with Text", sublabel: self.settings.replaceLogosWithText ? "Enabled" : "Disabled") {
+                DoubleButtonView(label: "Replace Logos with Text", sublabel: self.settings.replaceLogosWithText ? "Enabled" : "Disabled") {
                     self.settings.replaceLogosWithText.toggle()
                 }
             }
 
             // MARK: Supporting Stingray
             Section(header: Text(String(localized: "Support Stingray")).bold()) {
-                DoubleButton(
+                DoubleButtonView(
                     label: "Support Stingray",
                     sublabel: {
                         switch self.purchases.products {
@@ -345,7 +346,7 @@ public struct SettingsView: View {
                         .stingrayBackground()
                         .ignoresSafeArea()
                 }
-                DoubleButton(label: "Logs", sublabel: "Open Logs...") { self.showLogs = true }
+                DoubleButtonView(label: "Logs", sublabel: "Open Logs...") { self.showLogs = true }
                     .fullScreenCover(isPresented: $showLogs) {
                         LogsView()
                             .stingrayBackground()
@@ -374,6 +375,8 @@ public struct SettingsView: View {
 public struct ThemesListView: View {
     @Environment(SettingsModel.self) private var settings
     @Environment(PurchasesModel.self) private var purchases
+
+    /// Whether to show the supporter upsell when a locked theme is picked
     @Binding public var showSupportStingray: Bool
 
     /// Is the list meant to set dark or light mode themes

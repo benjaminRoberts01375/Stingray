@@ -1,5 +1,5 @@
 //
-//  People.swift
+//  PeopleView.swift
 //  Stingray
 //
 //  Created by Ben Roberts on 6/15/26.
@@ -9,16 +9,16 @@ import SwiftUI
 
 /// A horizontally scrolling row of cast and crew, with names that marquee while focused.
 public struct PeopleBrowserView: View {
-    /// Media to pull people from
-    public let people: [any MediaPersonProtocol]
-    /// Streaming service used to load each person's photo
-    public let streamingService: MediaImageProviding
-
     @Environment(ThemeModel.self) private var theme
 
     @FocusState private var focusedPerson: Int?
 
     @Binding private var navigation: NavigationPath
+
+    /// Media to pull people from
+    public let people: [any MediaPersonProtocol]
+    /// Streaming service used to load each person's photo
+    public let streamingService: MediaImageProviding
 
     /// Displays a list of people's photos, names, and roles
     /// - Parameters:
@@ -41,11 +41,11 @@ public struct PeopleBrowserView: View {
                             PersonImageView(person: person, streamingService: self.streamingService)
                                 .frame(width: 350, height: 600)
                                 .clipShape(RoundedRectangle(cornerRadius: 16))
-                            MarqueeText(text: person.name, animate: self.focusedPerson == offset, font: .headline)
+                            MarqueeTextView(text: person.name, animate: self.focusedPerson == offset, font: .headline)
                                 .foregroundStyle(
                                     self.focusedPerson == offset ? AnyShapeStyle(.black) : self.theme.currentTheme.header2
                                 )
-                            MarqueeText(text: person.role, animate: self.focusedPerson == offset, font: .caption)
+                            MarqueeTextView(text: person.role, animate: self.focusedPerson == offset, font: .caption)
                         }
                     }
                     .buttonStyle(.plain)
@@ -68,7 +68,7 @@ public struct PersonImageView: View {
     public var body: some View {
         GeometryReader { geo in
             if let blurHash = self.person.imageHashes?.primary {
-                AsyncBlurImage(
+                AsyncBlurImageView(
                     blurHash: blurHash,
                     blurSize: geo.size / 10,
                     imageURL: self.streamingService.getImageURL(imageType: .primary, mediaID: self.person.id, width: Int(geo.size.width))
@@ -126,7 +126,12 @@ fileprivate final class PreviewPerson: MediaPersonProtocol {
     let role: String
     let imageHashes: (any MediaImagesProtocol)?
     let description: String? = nil
-
+    
+    /// Used to create a preview for a person in a Canvas
+    /// - Parameters:
+    ///   - name: Name of the person
+    ///   - role: Role the person played
+    ///   - hasImage: Controls if the person has an image saved
     init(name: String, role: String, hasImage: Bool) {
         self.name = name
         self.role = role

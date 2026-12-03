@@ -38,39 +38,6 @@ public struct ProfilePickerView: View {
         }
     }
 
-    public var body: some View {
-        VStack(alignment: .center, spacing: Self.spacing.height) {
-            ForEach(self.itemRows, id: \.self) { itemRow in
-                HStack(spacing: Self.spacing.width) {
-                    ForEach(itemRow) { item in
-                        switch item {
-                        case .user(let user):
-                            ProfilePickerUser(loginState: $loginState, userModel: self.userModel, user: user)
-                                .frame(width: Self.optionSize.width, height: Self.optionSize.height)
-                        case .addProfile:
-                            AddProfile(loginState: $loginState, userModel: self.userModel)
-                                .frame(width: Self.optionSize.width, height: Self.optionSize.height)
-                        }
-                    }
-                }
-                .frame(maxWidth: .infinity)
-                .focusSection()
-            }
-        }
-        .onGeometryChange(for: Int.self) { proxy in
-            max(1, Int(proxy.size.width / (Self.optionSize.width + Self.spacing.width)))
-        }
-        action: { columns in
-            var rows: [PickerItem] = userModel
-                .getUsers()
-                .sorted { $0.displayName < $1.displayName }
-                .map { .user($0) }
-            rows += [.addProfile]
-            self.itemRows = rows.chunked(into: columns)
-        }
-        .ignoresSafeArea()
-    }
-
     /// Switch the current login state to a logged in user
     /// - Parameters:
     ///   - user: User to sign in with
@@ -124,17 +91,52 @@ public struct ProfilePickerView: View {
             )
         }
     }
+
+    public var body: some View {
+        VStack(alignment: .center, spacing: Self.spacing.height) {
+            ForEach(self.itemRows, id: \.self) { itemRow in
+                HStack(spacing: Self.spacing.width) {
+                    ForEach(itemRow) { item in
+                        switch item {
+                        case .user(let user):
+                            ProfilePickerUserView(loginState: $loginState, userModel: self.userModel, user: user)
+                                .frame(width: Self.optionSize.width, height: Self.optionSize.height)
+                        case .addProfile:
+                            AddProfileView(loginState: $loginState, userModel: self.userModel)
+                                .frame(width: Self.optionSize.width, height: Self.optionSize.height)
+                        }
+                    }
+                }
+                .frame(maxWidth: .infinity)
+                .focusSection()
+            }
+        }
+        .onGeometryChange(for: Int.self) { proxy in
+            max(1, Int(proxy.size.width / (Self.optionSize.width + Self.spacing.width)))
+        }
+        action: { columns in
+            var rows: [PickerItem] = userModel
+                .getUsers()
+                .sorted { $0.displayName < $1.displayName }
+                .map { .user($0) }
+            rows += [.addProfile]
+            self.itemRows = rows.chunked(into: columns)
+        }
+        .ignoresSafeArea()
+    }
 }
 
 /// The "Add User" tile, navigating to the sign-in form.
-fileprivate struct AddProfile: View {
+fileprivate struct AddProfileView: View {
     @Environment(ThemeModel.self) private var theme
-    /// Login state, handed to the sign-in form
-    @Binding public var loginState: LoginState
 
     /// Checks if add user button is selected
     @FocusState private var isFocused: Bool
 
+    /// Login state, handed to the sign-in form
+    @Binding public var loginState: LoginState
+
+    /// Location where all users are stored, handed to the sign-in form
     let userModel: UserModelProtocol
 
     var body: some View {
@@ -161,10 +163,8 @@ fileprivate struct AddProfile: View {
 ///
 /// Kept as its own view with focus-independent inputs so that moving focus between profiles
 /// does not re-evaluate this body or recompute the (network-object-allocating, logging) image URL.
-fileprivate struct ProfilePickerImage: View {
-    /// Theme data used for the fallback icon color
+fileprivate struct ProfilePickerImageView: View {
     @Environment(ThemeModel.self) private var theme
-    /// Whether the enclosing profile button (the nearest focusable ancestor) has focus
     @Environment(\.isFocused) private var isFocused
 
     /// A global cache to store images at a given URL to help deal with reloading `AsyncImage`s every time it reappears
@@ -174,15 +174,6 @@ fileprivate struct ProfilePickerImage: View {
     let url: URL?
     /// Display name, used for the fallback icon's accessibility label
     let displayName: String
-
-    var body: some View {
-        if let url, let image = Self.loadedImages[url] {
-            image
-                .resizable()
-                .scaledToFit()
-        }
-        else { self.asyncImage }
-    }
 
     /// Downloads the profile image, remembering it once loaded
     private var asyncImage: some View {
@@ -207,21 +198,29 @@ fileprivate struct ProfilePickerImage: View {
             }
         }
     }
+
+    var body: some View {
+        if let url, let image = Self.loadedImages[url] {
+            image
+                .resizable()
+                .scaledToFit()
+        }
+        else { self.asyncImage }
+    }
 }
 
 /// A single profile tile that signs its user in when selected, prompting for a PIN first when one is set.
-fileprivate struct ProfilePickerUser: View {
-    /// Current settings for the user
+fileprivate struct ProfilePickerUserView: View {
     @Environment(SettingsModel.self) private var settings
-    /// Theme data for this user
     @Environment(ThemeModel.self) private var theme
-    /// Login state for the entire app
-    @Binding private var loginState: LoginState
 
     /// Controls showing the logout confirmation alert
     @State private var showLogoutAlert: Bool
     /// Controls showing the PIN screen for switching users
     @State private var pinModel: PINModel
+
+    /// Login state for the entire app
+    @Binding private var loginState: LoginState
 
     /// Functions and values regarding the users
     private let userModel: UserModelProtocol
@@ -257,7 +256,7 @@ fileprivate struct ProfilePickerUser: View {
             VStack(alignment: .center) {
                 switch user.serviceType {
                 case .Jellyfin:
-                    ProfilePickerImage(
+                    ProfilePickerImageView(
                         url: JellyfinModel.getProfileImageURL(userID: user.id, serviceURL: user.serviceURL),
                         displayName: user.displayName
                     )
@@ -278,7 +277,7 @@ fileprivate struct ProfilePickerUser: View {
         }
         .buttonStyle(.plain)
         .fullScreenCover(isPresented: self.$pinModel.isPresented) {
-            PINEntry(model: self.pinModel)
+            PINEntryView(model: self.pinModel)
                 .padding(64)
                 .stingrayBackground()
                 .ignoresSafeArea()

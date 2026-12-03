@@ -11,11 +11,11 @@ import SwiftUI
 ///
 /// Also owns every `navigationDestination` for media, so both deep links and in-app cards resolve to a detail view from here.
 public struct DashboardView: View {
-    /// Streaming service backing every tab
-    public var streamingService: UserProviding & LibraryProviding & SystemInfoProviding & MediaImageProviding & MediaProviding &
-    PlayerProviding & RecommendationProviding
+    @Environment(SettingsModel.self) public var settings: SettingsModel
+
     /// Selected tab. Holds either a fixed name or a library ID
     @State private var selectedTab: String = "home"
+
     /// App navigation, shared with every tab and detail view
     @Binding public var navigationPath: NavigationPath
     /// A pending deep link. Appended to the navigation path and then cleared
@@ -23,12 +23,13 @@ public struct DashboardView: View {
     /// Login state, so the settings tab can sign the user out or switch profiles
     @Binding public var loggedIn: LoginState
 
+    /// Streaming service backing every tab
+    public var streamingService: UserProviding & LibraryProviding & SystemInfoProviding & MediaImageProviding & MediaProviding &
+    PlayerProviding & RecommendationProviding
     /// Currently signed-in user
     public let user: UserProtocol
     /// Location where all users are stored
     public let userModel: UserModelProtocol
-
-    @Environment(SettingsModel.self) public var settings: SettingsModel
 
     public var body: some View {
         VStack {
@@ -88,7 +89,7 @@ public struct DashboardView: View {
                     label: { Text("Search") }
                     Tab(value: "home") {
                         ScrollView {
-                            HomeView(streamingService: self.streamingService, navigation: $navigationPath)
+                            HomeView(navigation: $navigationPath, streamingService: self.streamingService)
                                 .scrollClipDisabled()
                         }
                     }
@@ -96,7 +97,7 @@ public struct DashboardView: View {
                     ForEach(libraries.indices, id: \.self) { index in
                         if !self.settings.hiddenLibraryIDs.contains(libraries[index].id) {
                             Tab(value: libraries[index].id) {
-                                LibraryView(library: libraries[index], navigation: $navigationPath, streamingService: self.streamingService)
+                                LibraryView(navigation: $navigationPath, library: libraries[index], streamingService: self.streamingService)
                             }
                             label: { Text(libraries[index].title) }
                         }
@@ -105,11 +106,11 @@ public struct DashboardView: View {
             }
         }
         .navigationDestination(for: DeepLinkRequest.self) { request in
-            MediaDetailLoader(
+            MediaDetailLoaderView(
+                navigation: $navigationPath,
                 mediaID: request.mediaID,
                 parentID: request.parentID,
-                streamingService: self.streamingService,
-                navigation: $navigationPath
+                streamingService: self.streamingService
             )
         }
         .navigationDestination(for: MediaStorage.self) { media in
@@ -117,11 +118,11 @@ public struct DashboardView: View {
             case .error(let error): ErrorView(error: error, summary: "Failed to load library media")
             default:
                 // Always resolve through the libraries, since media from the dashboard is a slim copy without sources or seasons
-                MediaDetailLoader(
+                MediaDetailLoaderView(
+                    navigation: $navigationPath,
                     mediaID: media.id ?? "",
                     parentID: media.parentID,
-                    streamingService: self.streamingService,
-                    navigation: $navigationPath
+                    streamingService: self.streamingService
                 )
             }
         }
@@ -132,7 +133,7 @@ public struct DashboardView: View {
             TVPlayerView(vm: vm, navigation: $navigationPath)
         }
         .navigationDestination(for: MediaPerson.self) { person in
-            PersonLoader(person: person, streamingService: self.streamingService, navigation: $navigationPath)
+            PersonLoaderView(person: person, streamingService: self.streamingService, navigation: $navigationPath)
         }
         .onChange(of: deepLinkRequest) { _, newValue in
             guard let request = newValue else { return }

@@ -1,5 +1,5 @@
 //
-//  MarqueeText.swift
+//  MarqueeTextView.swift
 //  Stingray
 //
 //  Created by Ben Roberts on 7/30/26.
@@ -10,7 +10,7 @@ import SwiftUI
 /// Text that scrolls horizontally when it is too wide to fit, and sits statically centered when it fits.
 /// Widths are measured by rendering hidden copies of the text and the separator, so the view starts out assuming it fits
 /// and switches to scrolling once measurement comes back.
-public struct MarqueeText: View {
+public struct MarqueeTextView: View {
     /// Measured width of a single copy of the text
     @State private var textWidth: CGFloat = .zero
     /// Measured height of the text, used to size the whole view
@@ -21,8 +21,6 @@ public struct MarqueeText: View {
     @State private var containerWidth: CGFloat = .greatestFiniteMagnitude
     /// Drives the scroll. Set on appear and cleared on disappear so the animation doesn't run offscreen
     @State private var animating: Bool = false
-    /// Whether the text is too wide for the space available
-    private var doesOverflow: Bool { self.containerWidth - self.textWidth < 0 }
 
     /// Seconds for one full scroll cycle
     private let duration: Double = 6
@@ -34,6 +32,9 @@ public struct MarqueeText: View {
     private let animate: Bool
     /// Font applied to both the displayed text and the hidden measurement copies
     private let font: Font?
+
+    /// Whether the text is too wide for the space available
+    private var doesOverflow: Bool { self.containerWidth - self.textWidth < 0 }
 
     /// Horizontally scrolling text when text cannot fit
     /// - Parameters:

@@ -9,51 +9,52 @@ import SwiftUI
 
 /// The landing tab, showing rows of recommended media followed by server and library summaries.
 public struct HomeView: View {
-    /// Streaming service used to source recommendations and artwork
-    public let streamingService: RecommendationProviding & MediaImageProviding & SystemInfoProviding & LibraryProviding
-
     /// Fetched media keyed by `HomeRow.id`. Held here rather than in each row so that switching tabs doesn't refetch every row.
     @State private var dashboardCache: [String: [MediaStorage]] = [:]
+
     /// App navigation, forwarded to each media card
     @Binding public var navigation: NavigationPath
 
+    /// Streaming service used to source recommendations and artwork
+    public let streamingService: RecommendationProviding & MediaImageProviding & SystemInfoProviding & LibraryProviding
+
     public var body: some View {
         VStack(alignment: .leading) {
-            DashboardRow(
-                rowType: .nextUp,
-                streamingService: self.streamingService,
+            DashboardRowView(
                 cache: $dashboardCache,
-                navigation: $navigation
+                navigation: $navigation,
+                rowType: .nextUp,
+                streamingService: self.streamingService
             ) {
                 await self.streamingService.retrieveUpNext()
             }
             .focusSection()
 
-            DashboardRow(
-                rowType: .recentlyAdded,
-                streamingService: self.streamingService,
+            DashboardRowView(
                 cache: $dashboardCache,
-                navigation: $navigation
+                navigation: $navigation,
+                rowType: .recentlyAdded,
+                streamingService: self.streamingService
             ) {
                 await self.streamingService.retrieveRecentlyAdded(.all)
             }
             .focusSection()
 
-            DashboardRow(
-                rowType: .latestMovies,
-                streamingService: self.streamingService,
+            DashboardRowView(
                 cache: $dashboardCache,
-                navigation: $navigation
+                navigation: $navigation,
+                rowType: .latestMovies,
+                streamingService: self.streamingService
             ) {
                 await self.streamingService.retrieveRecentlyAdded(.movie)
             }
             .focusSection()
 
-            DashboardRow(
-                rowType: .latestShows,
-                streamingService: self.streamingService,
+            DashboardRowView(
                 cache: $dashboardCache,
-                navigation: $navigation
+                navigation: $navigation,
+                rowType: .latestShows,
+                streamingService: self.streamingService
             ) {
                 await self.streamingService.retrieveRecentlyAdded(.tv)
             }
@@ -102,22 +103,35 @@ fileprivate enum HomeRow: Identifiable {
 }
 
 /// A single horizontally scrolling recommendation row.
-fileprivate struct DashboardRow: View {
-    /// Which row this is, supplying both the heading and the cache key
-    let rowType: HomeRow
-    /// Streaming service used for card artwork
-    let streamingService: RecommendationProviding & MediaImageProviding
-    /// Shared cache owned by `HomeView`. Checked before fetching, and written to after
-    @Binding var cache: [String: [MediaStorage]]
-    /// App navigation, forwarded to each media card
-    @Binding var navigation: NavigationPath
-    /// Fetches this row's media. Only called on a cache miss
-    let fetchMedia: () async -> [MediaStorage]
+fileprivate struct DashboardRowView: View {
+    @Environment(ThemeModel.self) private var theme
 
     /// Progress of this row's fetch
     @State private var status: DashboardRowStatus = .waiting
 
-    @Environment(ThemeModel.self) private var theme
+    /// Shared cache owned by `HomeView`. Checked before fetching, and written to after
+    @Binding var cache: [String: [MediaStorage]]
+    /// App navigation, forwarded to each media card
+    @Binding var navigation: NavigationPath
+
+    /// Which row this is, supplying both the heading and the cache key
+    let rowType: HomeRow
+    /// Streaming service used for card artwork
+    let streamingService: RecommendationProviding & MediaImageProviding
+    /// Fetches this row's media. Only called on a cache miss
+    let fetchMedia: () async -> [MediaStorage]
+
+    /// Progress of a row's media fetch
+    enum DashboardRowStatus {
+        /// The fetch has not been kicked off yet
+        case waiting
+        /// The fetch is in flight
+        case retrieving
+        /// Media is available and ready to display
+        case complete([MediaStorage])
+        /// The fetch finished with nothing to show, so the whole row is hidden
+        case empty
+    }
 
     var body: some View {
         VStack(alignment: .leading) {
@@ -144,9 +158,9 @@ fileprivate struct DashboardRow: View {
 
             switch self.status {
             case .waiting, .retrieving:
-                MediaNavigationLoadingPicker()
+                MediaNavigationLoadingPickerView()
             case .complete(let newMedia):
-                MediaPicker(streamingService: self.streamingService, pickerMedia: newMedia, navigation: $navigation)
+                MediaPickerView(navigation: $navigation, streamingService: self.streamingService, pickerMedia: newMedia)
             case .empty:
                 EmptyView()
             }
@@ -154,35 +168,23 @@ fileprivate struct DashboardRow: View {
         .padding(.vertical)
         .frame(maxWidth: .infinity, alignment: .leading)
     }
-
-    /// Progress of a row's media fetch
-    enum DashboardRowStatus {
-        /// The fetch has not been kicked off yet
-        case waiting
-        /// The fetch is in flight
-        case retrieving
-        /// Media is available and ready to display
-        case complete([MediaStorage])
-        /// The fetch finished with nothing to show, so the whole row is hidden
-        case empty
-    }
 }
 
 /// A horizontal strip of media cards for one populated dashboard row.
-fileprivate struct MediaPicker: View {
+fileprivate struct MediaPickerView: View {
+    /// App navigation, forwarded to each media card
+    @Binding var navigation: NavigationPath
+
     /// Streaming service used for card artwork
     var streamingService: MediaImageProviding
     /// Media to lay out, in the order the server returned it
     let pickerMedia: [MediaStorage]
 
-    /// App navigation, forwarded to each media card
-    @Binding var navigation: NavigationPath
-
     var body: some View {
         ScrollView(.horizontal) {
             LazyHStack {
                 ForEach(pickerMedia, id: \.id) { media in
-                    MediaCard(media: media, streamingService: self.streamingService, navigation: $navigation)
+                    MediaCardView(media: media, streamingService: self.streamingService, navigation: $navigation)
                 }
             }
         }
@@ -191,7 +193,10 @@ fileprivate struct MediaPicker: View {
 
 /// Resolves a media ID into the matching detail view. Because libraries stream in over time, a lookup that fails now may succeed later, so
 /// a miss shows a spinner until every library has finished downloading.
-public struct MediaDetailLoader: View {
+public struct MediaDetailLoaderView: View {
+    /// App navigation, forwarded to the resolved detail view
+    @Binding public var navigation: NavigationPath
+
     /// Server ID of the media to open
     public let mediaID: String
     /// Library the media is expected to live in, checked first to avoid scanning every library
@@ -199,37 +204,34 @@ public struct MediaDetailLoader: View {
     /// Streaming service used to look the media up and load its artwork
     public let streamingService: MediaImageProviding & MediaProviding & PlayerProviding
 
-    /// App navigation, forwarded to the resolved detail view
-    @Binding public var navigation: NavigationPath
-
     public var body: some View {
         switch self.streamingService.lookup(mediaID: self.mediaID, parentID: self.parentID) {
         case .found(let foundMedia):
             switch foundMedia {
             case .tvShow(let tvShow): TVShowDetailView(
+                navigation: $navigation,
                 media: tvShow,
-                streamingService: self.streamingService,
-                navigation: $navigation
+                streamingService: self.streamingService
             )
             case .movie(let movie), .example(let movie): MovieDetailView(
+                navigation: $navigation,
                 media: movie,
-                streamingService: self.streamingService,
-                navigation: $navigation
+                streamingService: self.streamingService
             )
             case .homeVideo(let homeVideo):
                 if let mediaSource = homeVideo.mediaSources.first {
-                    HomeVideoPlayerLauncher(
+                    HomeVideoPlayerLauncherView(
+                        navigation: $navigation,
                         media: homeVideo,
                         mediaSource: mediaSource,
-                        streamingService: self.streamingService,
-                        navigation: $navigation
+                        streamingService: self.streamingService
                     )
                 }
                 else { Text(String(localized: "No home video source available")) }
             case .subFolder(let subfolder):
-                MediaGroupLoader(subfolder: subfolder, streamingService: self.streamingService, navigation: $navigation)
+                MediaGroupLoaderView(navigation: $navigation, subfolder: subfolder, streamingService: self.streamingService)
             case .collection(let collection):
-                MediaGroupLoader(subfolder: collection, streamingService: self.streamingService, navigation: $navigation)
+                MediaGroupLoaderView(navigation: $navigation, subfolder: collection, streamingService: self.streamingService)
             case .error(let error): ErrorView(error: error, summary: "Failed to Load Media")
             }
         case .temporarilyNotFound: LoadingView("Loading libraries...")
@@ -242,13 +244,14 @@ public struct MediaDetailLoader: View {
 }
 
 /// Displays all media in a group
-fileprivate struct MediaGroupLoader: View {
+fileprivate struct MediaGroupLoaderView: View {
+    /// App navigation
+    @Binding var navigation: NavigationPath
+
     /// Media group to display
     let subfolder: any GroupMetadataProtocol
     /// Containing streaming service
     let streamingService: any MediaImageProviding
-    /// App navigation
-    @Binding var navigation: NavigationPath
 
     var body: some View {
         switch self.subfolder.media {
@@ -272,14 +275,21 @@ fileprivate struct MediaGroupLoader: View {
 }
 
 /// Display a library of a person's media
-public struct PersonLoader: View {
+public struct PersonLoaderView: View {
     @Environment(ThemeModel.self) private var theme
-
-    /// Fallback person
-    public let personProxy: any MediaPersonProtocol
 
     /// Fully-filled in person, cached once found so it isn't searched for again
     @State private var foundPerson: (any MediaPersonProtocol)?
+    /// Which role is displayed
+    @State private var displayedRole: String = ""
+
+    /// App navigation
+    @Binding public var navigation: NavigationPath
+
+    /// Fallback person
+    public let personProxy: any MediaPersonProtocol
+    /// Streaming service to load media from
+    public var streamingService: any LibraryProviding & MediaImageProviding
 
     /// Fully-filled in person if found, otherwise the fallback
     private var person: any MediaPersonProtocol { self.foundPerson ?? self.personProxy }
@@ -291,13 +301,6 @@ public struct PersonLoader: View {
         case .partial(let people, _), .complete(let people, _): return people.count
         }
     }
-
-    /// Streaming service to load media from
-    public var streamingService: any LibraryProviding & MediaImageProviding
-    /// App navigation
-    @Binding public var navigation: NavigationPath
-    /// Which role is displayed
-    @State private var displayedRole: String = ""
 
     /// Finds all the media and roles a person played in
     private var foundMedia: LoadingStatus<(media: [MediaStorage], roles: [String])> {
@@ -355,6 +358,15 @@ public struct PersonLoader: View {
         }
     }
 
+    /// Look up the detailed person, skipping the search if they've already been found
+    private func findPerson() {
+        if self.foundPerson != nil { return }
+        switch self.streamingService.lookup(personID: self.personProxy.id) {
+        case .found(let person): self.foundPerson = person
+        case .notFound, .temporarilyNotFound: return
+        }
+    }
+
     public var body: some View {
         switch self.foundMedia {
         case .unloaded, .loading: LoadingView("Loading Media...")
@@ -388,7 +400,7 @@ public struct PersonLoader: View {
                         .menuStyle(.button)
                         .buttonStyle(RoleButtonStyle(shapeStyle: self.theme.currentTheme.header2))
                         if let description = self.person.description {
-                            ScrollableText(text: description)
+                            ScrollableTextView(text: description)
                                 .offset(x: -15)
                         }
                         else { Color.clear }
@@ -410,26 +422,17 @@ public struct PersonLoader: View {
             }
         }
     }
-
-    /// Look up the detailed person, skipping the search if they've already been found
-    private func findPerson() {
-        if self.foundPerson != nil { return }
-        switch self.streamingService.lookup(personID: self.personProxy.id) {
-        case .found(let person): self.foundPerson = person
-        case .notFound, .temporarilyNotFound: return
-        }
-    }
 }
 
 /// Placeholder row shown while a dashboard row is still fetching.
-fileprivate struct MediaNavigationLoadingPicker: View {
+fileprivate struct MediaNavigationLoadingPickerView: View {
     /// Number of placeholder cards. Randomized so the skeleton doesn't imply a known result count
     private let numOfPlaceholders: Int = Int.random(in: 4..<8)
     var body: some View {
         ScrollView(.horizontal) {
             HStack {
                 ForEach(0..<numOfPlaceholders, id: \.self) { index in
-                    MediaNavigationLoadingCard()
+                    MediaNavigationLoadingCardView()
                         .opacity(Double(1 - (Double(index) / Double(numOfPlaceholders))))
                 }
             }
@@ -438,7 +441,7 @@ fileprivate struct MediaNavigationLoadingPicker: View {
 }
 
 /// A single non-focusable placeholder card standing in for a media card that hasn't loaded.
-public struct MediaNavigationLoadingCard: View {
+public struct MediaNavigationLoadingCardView: View {
     public var body: some View {
         Button { }
         label: {
@@ -494,32 +497,6 @@ public struct LibrariesInfoView: View {
     /// Streaming service containing libraries
     public let streamingService: LibraryProviding
 
-    public var body: some View {
-        switch self.streamingService.libraryStatus {
-        case .unloaded, .loading: Text(String(localized: "Getting libraries..."))
-        case .complete(_, let errors) where self.streamingService.libraryStatus.failed:
-            ErrorView(error: errors[0], summary: "Failed to load libraries")
-        case .partial(let libraries, _), .complete(let libraries, _):
-            let mediaCounts = countMedia(libraries: libraries)
-            HStack(spacing: 0) {
-                if case .complete = self.streamingService.libraryStatus {
-                    Text(String(localized: "Libraries: \(libraries.count)"))
-                        .foregroundStyle(.tertiary)
-                }
-                else {
-                    LoadingView()
-                    Text(" " + String(localized: "Libraries: \(libraries.count)"))
-                        .foregroundStyle(.tertiary)
-                }
-                ForEach(Array(mediaCounts.keys.sorted()), id: \.self) { key in
-                    Text(" • " + "\(key): \((mediaCounts[key] ?? 0).formatted())")
-                        .foregroundStyle(.tertiary)
-                }
-            }
-            .frame(height: 30)
-        }
-    }
-
     /// Counts all the media for each type.
     /// - Parameter libraries: Libraries to count with
     /// - Returns: Found media types and their associated counts
@@ -553,6 +530,32 @@ public struct LibrariesInfoView: View {
                 }
             case .error: continue
             }
+        }
+    }
+
+    public var body: some View {
+        switch self.streamingService.libraryStatus {
+        case .unloaded, .loading: Text(String(localized: "Getting libraries..."))
+        case .complete(_, let errors) where self.streamingService.libraryStatus.failed:
+            ErrorView(error: errors[0], summary: "Failed to load libraries")
+        case .partial(let libraries, _), .complete(let libraries, _):
+            let mediaCounts = countMedia(libraries: libraries)
+            HStack(spacing: 0) {
+                if case .complete = self.streamingService.libraryStatus {
+                    Text(String(localized: "Libraries: \(libraries.count)"))
+                        .foregroundStyle(.tertiary)
+                }
+                else {
+                    LoadingView()
+                    Text(" " + String(localized: "Libraries: \(libraries.count)"))
+                        .foregroundStyle(.tertiary)
+                }
+                ForEach(Array(mediaCounts.keys.sorted()), id: \.self) { key in
+                    Text(" • " + "\(key): \((mediaCounts[key] ?? 0).formatted())")
+                        .foregroundStyle(.tertiary)
+                }
+            }
+            .frame(height: 30)
         }
     }
 }

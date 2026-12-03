@@ -12,13 +12,8 @@ import SwiftUI
 // MARK: Main view
 /// A show's detail screen: logo over backdrop art, with a season selector, episode strip, metadata, and cast on the bottom shelf.
 public struct TVShowDetailView: View {
-    /// Show that contains content to play. The episode strip stays hidden until its seasons are `.loaded`
-    public let media: any TVShowProtocol
-    /// Streaming service the user is using
-    public let streamingService: PlayerProviding & MediaImageProviding & MediaProviding
-
-    /// App navigation, used to push the player
-    @Binding public var navigation: NavigationPath
+    @Environment(SettingsModel.self) private var settings
+    @Environment(ThemeModel.self) private var theme
 
     /// Blurs the backdrop once focus leaves the play button
     @State private var shouldBackgroundBlur: Bool = false
@@ -27,8 +22,13 @@ public struct TVShowDetailView: View {
     /// Which element has focus. Drives the blur, the shelf, and season/episode coordination
     @FocusState private var focus: ButtonType?
 
-    @Environment(SettingsModel.self) private var settings
-    @Environment(ThemeModel.self) private var theme
+    /// App navigation, used to push the player
+    @Binding public var navigation: NavigationPath
+
+    /// Show that contains content to play. The episode strip stays hidden until its seasons are `.loaded`
+    public let media: any TVShowProtocol
+    /// Streaming service the user is using
+    public let streamingService: PlayerProviding & MediaImageProviding & MediaProviding
 
     public var body: some View {
         ZStack(alignment: .bottom) {
@@ -73,9 +73,9 @@ public struct TVShowDetailView: View {
 
                 // Play buttons
                 PlayNavigationView(
+                    navigation: $navigation,
                     media: self.media,
-                    streamingService: self.streamingService,
-                    navigation: $navigation
+                    streamingService: self.streamingService
                 )
                 .id("play-button-view")
                 .focused($focus, equals: .play)
@@ -103,8 +103,8 @@ public struct TVShowDetailView: View {
                                 ScrollView(.horizontal) {
                                     HStack {
                                         SeasonSelectorView(
-                                            seasons: seasons,
                                             focus: $focus,
+                                            seasons: seasons,
                                             scrollProxy: svrProxy
                                         )
                                     }
@@ -118,11 +118,11 @@ public struct TVShowDetailView: View {
                             ScrollView(.horizontal) {
                                 LazyHStack {
                                     EpisodeSelectorView(
+                                        focus: $focus,
+                                        navigation: $navigation,
                                         media: self.media,
                                         seasons: seasons,
-                                        streamingService: self.streamingService,
-                                        focus: $focus,
-                                        navigation: $navigation
+                                        streamingService: self.streamingService
                                     )
                                 }
                             }
@@ -141,9 +141,9 @@ public struct TVShowDetailView: View {
 
                     // Metadata
                     HStack(alignment: .top) {
-                        MediaOverview(media: self.media)
+                        MediaOverviewView(media: self.media)
                             .focused($focus, equals: .overview)
-                        MediaMetadata(media: self.media)
+                        MediaMetadataView(media: self.media)
                             .focused($focus, equals: .metadata)
                     }
 
@@ -210,15 +210,15 @@ public struct TVShowDetailView: View {
 /// The play control, targeting whichever episode is up next. Shows a spinner until seasons finish downloading, since the next episode
 /// isn't known before then. Resolves "next up" once at init.
 fileprivate struct PlayNavigationView: View {
-    /// Show being played
-    public let media: any TVShowProtocol
-    /// Streaming service used to start playback
-    public let streamingService: PlayerProviding & MediaImageProviding
+    @Environment(SettingsModel.self) var settings: SettingsModel
 
     /// App navigation, used to push the player
     @Binding var navigation: NavigationPath
 
-    @Environment(SettingsModel.self) var settings: SettingsModel
+    /// Show being played
+    public let media: any TVShowProtocol
+    /// Streaming service used to start playback
+    public let streamingService: PlayerProviding & MediaImageProviding
 
     private func navigate(mediaSource: any MediaSourceProtocol, seasons: [any TVSeasonProtocol], restart: Bool) {
         self.navigation.append(
@@ -314,13 +314,14 @@ fileprivate struct PlayNavigationView: View {
 /// The season tabs above the episode strip. Selecting a season scrolls the episode strip to its first episode and hands focus over. Only
 /// the active season stays focusable, so left/right movement walks episodes rather than jumping between season tabs.
 fileprivate struct SeasonSelectorView: View {
-    /// Seasons to offer, in display order
-    let seasons: [any TVSeasonProtocol]
+    /// Season containing the most recently focused episode, used to highlight the active tab
+    @State private var lastFocusedSeasonID: String?
 
     /// Shared focus state, used to move focus into the episode strip
     @FocusState.Binding var focus: ButtonType?
-    /// Season containing the most recently focused episode, used to highlight the active tab
-    @State private var lastFocusedSeasonID: String?
+
+    /// Seasons to offer, in display order
+    let seasons: [any TVSeasonProtocol]
     /// Proxy for the episode strip, used to scroll to a season's first episode
     let scrollProxy: ScrollViewProxy
     /// Keeps every tab enabled regardless of focus. Lets previews show the enabled tabs, since focus can't be driven there
@@ -408,6 +409,11 @@ extension SeasonSelectorView {
 // MARK: Episode selector
 /// Every episode of every season, flattened into one continuous strip.
 fileprivate struct EpisodeSelectorView: View {
+    /// Shared focus state, so the season tabs can track the active episode
+    @FocusState.Binding var focus: ButtonType?
+    /// App navigation, used to push the player
+    @Binding var navigation: NavigationPath
+
     /// Show the episodes belong to
     let media: any MediaMetadataProtocol
     /// Seasons to flatten, in display order
@@ -415,22 +421,17 @@ fileprivate struct EpisodeSelectorView: View {
     /// Streaming service used for artwork and playback
     let streamingService: PlayerProviding & MediaImageProviding
 
-    /// Shared focus state, so the season tabs can track the active episode
-    @FocusState.Binding var focus: ButtonType?
-    /// App navigation, used to push the player
-    @Binding var navigation: NavigationPath
-
     var body: some View {
         ForEach(self.seasons, id: \.id) { season in
             ForEach(season.episodes, id: \.id) { episode in
                 EpisodeView(
+                    focus: $focus,
+                    navigation: $navigation,
                     media: self.media,
                     source: episode.mediaSources.first,
                     streamingService: self.streamingService,
                     seasons: self.seasons,
-                    episode: episode,
-                    focus: $focus,
-                    navigation: $navigation
+                    episode: episode
                 )
             }
         }
@@ -440,6 +441,14 @@ fileprivate struct EpisodeSelectorView: View {
 // MARK: Episode summary and navigation
 /// One episode in the strip: its thumbnail above a tappable summary that expands into a sheet.
 fileprivate struct EpisodeView: View {
+    /// Controls the full description sheet. Only opens when the episode has an overview
+    @State var showDetails = false
+
+    /// Shared focus state, used to move focus up to the season tabs
+    @FocusState.Binding var focus: ButtonType?
+    /// App navigation, used to push the player
+    @Binding var navigation: NavigationPath
+
     /// Show the episode belongs to
     let media: any MediaMetadataProtocol
     /// Source to play when the thumbnail is selected. `nil` for episodes that can't be played (missing or unaired)
@@ -451,11 +460,6 @@ fileprivate struct EpisodeView: View {
     /// Episode being represented
     let episode: any TVEpisodeProtocol
 
-    /// Shared focus state, used to move focus up to the season tabs
-    @FocusState.Binding var focus: ButtonType?
-    /// App navigation, used to push the player
-    @Binding var navigation: NavigationPath
-
     /// Whether this specific card (thumbnail or summary) has focus, which lifts it and tints its summary
     private var isFocused: Bool {
         switch self.focus {
@@ -463,19 +467,17 @@ fileprivate struct EpisodeView: View {
         default: return false
         }
     }
-    /// Controls the full description sheet. Only opens when the episode has an overview
-    @State var showDetails = false
 
     var body: some View {
         VStack {
             // Episode thumbnail with navigation capabilities
             EpisodeNavigationView(
+                navigation: $navigation,
                 media: self.media,
                 mediaSource: self.source,
                 streamingService: self.streamingService,
                 seasons: self.seasons,
-                episode: self.episode,
-                navigation: $navigation
+                episode: self.episode
             )
             .focused($focus, equals: .media(self.episode.id))
             .offset(y: self.isFocused ? -16 : 0)
@@ -544,6 +546,11 @@ fileprivate struct EpisodeView: View {
 /// An episode's thumbnail as a card button that starts playback from its saved resume point. Episodes without a source do nothing, but
 /// remain focusable so any auto-selections still work, and displayed as unavailable
 fileprivate struct EpisodeNavigationView: View {
+    @Environment(SettingsModel.self) var settings: SettingsModel
+
+    /// App navigation, used to push the player
+    @Binding var navigation: NavigationPath
+
     /// Show the episode belongs to
     let media: any MediaMetadataProtocol
     /// Source to play. `nil` for episodes that can't be played (missing or unaired)
@@ -554,11 +561,6 @@ fileprivate struct EpisodeNavigationView: View {
     let seasons: [any TVSeasonProtocol]
     /// Episode being represented
     let episode: any TVEpisodeProtocol
-
-    /// App navigation, used to push the player
-    @Binding var navigation: NavigationPath
-
-    @Environment(SettingsModel.self) var settings: SettingsModel
 
     var body: some View {
         Button {
@@ -644,9 +646,9 @@ fileprivate enum ButtonType: Hashable {
     VStack(spacing: 20) {
         ForEach(statuses.indices, id: \.self) { index in
             PlayNavigationView(
+                navigation: $navigation,
                 media: PreviewTVShow(seasons: statuses[index]),
-                streamingService: PreviewStreamingService(),
-                navigation: $navigation
+                streamingService: PreviewStreamingService()
             )
         }
     }
@@ -659,7 +661,7 @@ fileprivate enum ButtonType: Hashable {
         HStack(spacing: 5) {
             Text("Season Picker Idle")
                 .frame(width: 275)
-            PreviewFocusHost { focus, _ in
+            PreviewFocusHostView { focus, _ in
                 ScrollViewReader { proxy in
                     ScrollView(.horizontal) {
                         HStack {
@@ -674,7 +676,7 @@ fileprivate enum ButtonType: Hashable {
         HStack(spacing: 5) {
             Text("Season Picker Active")
                 .frame(width: 275)
-            PreviewFocusHost { focus, _ in
+            PreviewFocusHostView { focus, _ in
                 ScrollViewReader { proxy in
                     ScrollView(.horizontal) {
                         HStack {
@@ -712,22 +714,22 @@ fileprivate enum ButtonType: Hashable {
             )
         ])
     ]
-    PreviewFocusHost { focus, navigation in
+    PreviewFocusHostView { focus, navigation in
         ScrollView(.horizontal) {
             LazyHStack {
                 EpisodeSelectorView(
+                    focus: focus,
+                    navigation: navigation,
                     media: previewShow(),
                     seasons: artSeasons,
-                    streamingService: PreviewStreamingService(),
-                    focus: focus,
-                    navigation: navigation
+                    streamingService: PreviewStreamingService()
                 )
                 EpisodeSelectorView(
+                    focus: focus,
+                    navigation: navigation,
                     media: previewShow(),
                     seasons: titleOnlySeasons,
-                    streamingService: PreviewStreamingService(),
-                    focus: focus,
-                    navigation: navigation
+                    streamingService: PreviewStreamingService()
                 )
                 .previewEnvironment(loadThumbnailArt: false)
             }
@@ -740,8 +742,10 @@ fileprivate enum ButtonType: Hashable {
 
 /// Owns the focus and navigation state that sub-views bind to. `@Previewable @FocusState` can't be used here since `ButtonType`'s
 /// `Hashable` conformance is main actor-isolated
-fileprivate struct PreviewFocusHost<Content: View>: View {
+fileprivate struct PreviewFocusHostView<Content: View>: View {
+    /// Focus state handed to the previewed view
     @FocusState private var focus: ButtonType?
+    /// Navigation path handed to the previewed view
     @State private var navigation = NavigationPath()
     /// Builds the previewed view from the focus and navigation bindings
     let content: (FocusState<ButtonType?>.Binding, Binding<NavigationPath>) -> Content

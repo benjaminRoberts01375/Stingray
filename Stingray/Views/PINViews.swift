@@ -8,19 +8,26 @@
 import SwiftUI
 
 /// Creates a PIN for a profile, requiring it to be typed twice.
-public struct PINSetup: View {
+public struct PINSetupView: View {
+    @Environment(SettingsModel.self) private var settings
+    @Environment(\.dismiss) private var dismiss
+
     /// First entry
     @State private var desiredPIN: String = ""
     /// Second entry, which must match
     @State private var pinConfirmation: String = ""
     @State private var contentIsFilled: Bool = false // Both the desired and confirmation fields have data
+    /// Message shown when the two entries don't match
     @State private var error: String = ""
 
     /// User the PIN is being created for
     public let user: any UserProtocol
-    /// Written to so that the new PIN reaches permanent storage
-    @Environment(SettingsModel.self) private var settings
-    @Environment(\.dismiss) private var dismiss
+
+    /// Check the provided info, show an error if there's an issue
+    public func checkPIN() {
+        if desiredPIN != pinConfirmation { self.error = "PINs do not match." }
+        else { self.error = "" }
+    }
 
     public var body: some View {
         VStack {
@@ -51,12 +58,6 @@ public struct PINSetup: View {
                 .opacity(self.error.isEmpty ? 0 : 1)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-    }
-
-    /// Check the provided info, show an error if there's an issue
-    public func checkPIN() {
-        if desiredPIN != pinConfirmation { self.error = "PINs do not match." }
-        else { self.error = "" }
     }
 }
 
@@ -107,7 +108,7 @@ public final class PINModel {
 /// Prompts for a profile's PIN and reports the outcome back through its `PINModel`.
 /// Reports `.canceled` on disappear so a backing out doesn't leave the awaiting caller suspended forever, and short-circuits to `.success`
 /// when the user has no PIN set.
-public struct PINEntry: View {
+public struct PINEntryView: View {
     @Environment(SettingsModel.self) private var settings
 
     /// PIN attempt
@@ -150,16 +151,17 @@ public struct PINEntry: View {
 }
 
 /// Removes a profile's PIN, requiring the current PIN plus a confirmation menu first.
-public struct PINDelete: View {
+public struct PINDeleteView: View {
     @Environment(\.dismiss) private var dismiss
-    /// User the PIN is being removed from
-    public let user: any UserProtocol
-    /// Written to so that removing the PIN reaches permanent storage
     @Environment(SettingsModel.self) private var settings
+
     /// PIN attempt
     @State private var pinEntry: String = ""
     /// Reason to not allow sign-in
     @State private var error: String = ""
+
+    /// User the PIN is being removed from
+    public let user: any UserProtocol
 
     public var body: some View {
         VStack {

@@ -1,5 +1,5 @@
 //
-//  Metadata.swift
+//  MetadataView.swift
 //  Stingray
 //
 //  Created by Ben Roberts on 6/15/26.
@@ -8,8 +8,10 @@
 import SwiftUI
 
 /// Displays a synopsis of the provided media
-public struct MediaOverview: View {
+public struct MediaOverviewView: View {
     @Environment(ThemeModel.self) private var theme
+
+    /// Whether the overview currently has focus
     @FocusState private var isFocused: Bool
 
     /// What to read the synopsis from
@@ -38,8 +40,10 @@ public struct MediaOverview: View {
 }
 
 /// Displays data about the provided media
-public struct MediaMetadata: View {
+public struct MediaMetadataView: View {
     @Environment(ThemeModel.self) private var theme
+
+    /// Whether the metadata currently has focus
     @FocusState private var isFocused: Bool
 
     /// What to read metadata for
@@ -96,11 +100,11 @@ public struct MediaMetadata: View {
     HStack(alignment: .top, spacing: 40) {
         VStack {
             Text("Available Description")
-            MediaOverview(media: PreviewMedia())
+            MediaOverviewView(media: PreviewMedia())
         }
         VStack {
             Text("No Description")
-            MediaOverview(media: PreviewMedia(description: ""))
+            MediaOverviewView(media: PreviewMedia(description: ""))
         }
     }
     .frame(height: 400)
@@ -112,11 +116,11 @@ public struct MediaMetadata: View {
     HStack(alignment: .top, spacing: 40) {
         VStack {
             Text("Available Metadata")
-            MediaMetadata(media: PreviewMedia())
+            MediaMetadataView(media: PreviewMedia())
         }
         VStack {
             Text("No Metadata")
-            MediaMetadata(media: PreviewMedia(genres: [], maturity: nil, releaseDate: nil))
+            MediaMetadataView(media: PreviewMedia(genres: [], maturity: nil, releaseDate: nil))
         }
     }
     .frame(height: 400)

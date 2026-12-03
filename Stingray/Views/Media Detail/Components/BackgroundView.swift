@@ -1,5 +1,5 @@
 //
-//  Background.swift
+//  BackgroundView.swift
 //  Stingray
 //
 //  Created by Ben Roberts on 6/15/26.
@@ -35,7 +35,7 @@ public struct MediaBackgroundView: View {
 
     public var body: some View {
         ZStack {
-            AsyncBlurImage(
+            AsyncBlurImageView(
                 blurHash: self.media.imageBlurHashes?.thumbnail,
                 blurSize: CGSize(width: 32, height: 18),
                 imageURL: backgroundImageURL

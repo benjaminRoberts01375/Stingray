@@ -1,5 +1,5 @@
 //
-//  ScrollableText.swift
+//  ScrollableTextView.swift
 //  Stingray
 //
 //  Created by Ben Roberts on 11/29/26.
@@ -9,7 +9,8 @@ import SwiftUI
 import UIKit
 
 /// A read-only block of long text, scrollable with the Siri Remote.
-public struct ScrollableText: UIViewRepresentable {
+public struct ScrollableTextView: UIViewRepresentable {
+    /// Text to display in the scrollable block
     public let text: String
 
     public func makeUIView(context: Context) -> RemoteScrollTextView {

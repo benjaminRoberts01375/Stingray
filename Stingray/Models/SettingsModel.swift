@@ -20,6 +20,8 @@ public final class SettingsModel {
 
     /// Type for when Stingray will ask the user about switching profiles.
     public enum ProfileSwitching: CaseIterable, RawRepresentable {
+        /// Create a ProfileSwitching from a string
+        /// - Parameter rawValue: `String`
         public init?(rawValue: String) {
             if rawValue == ProfileSwitching.askOnLaunch.rawValue { self = .askOnLaunch }
             else if rawValue == ProfileSwitching.askOnResume.rawValue { self = .askOnResume }

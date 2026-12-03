@@ -89,11 +89,34 @@ custom_rules:
     regex: '\bprint\s*\(\s*' # Matches `print(`
     match_kinds: # Help against comments and such
       - identifier
+  missing_init_docs:
+    name: "Missing Init Docs"
+    # AI Generated
+    # missing_docs skips members of types with an inheritance clause (Views, NSObject subclasses, etc.), so this catches them.
+    # Matches an init declaration whose preceding line isn't a doc comment. Regular comments also satisfy it, since local_doc_comment requires them for inits in local types.
+    regex: '^(?![^\n]*(///|\*/)|[ \t]*@)[^\n]*\n(?:[ \t]*@[^\n]*\n)*([ \t]*(?:(?:public|private|fileprivate|open|internal|package|convenience|required|override|nonisolated)[ \t]+)*init[?!]?[ \t]*[(<])'
+    capture_group: 2
+    message: "Initializers should be documented."
+    severity: warning
+    excluded_match_kinds:
+      - comment
+      - string
   theme_class_naming:
     name: "Theme Class Naming"
     regex: 'class\s+(?!Theme)\w+\s*:\s*[^{]*\bThemeProtocol\b'
     message: "Themes must be prefixed with 'Theme'."
     severity: error
+  view_struct_naming:
+    name: "View Struct Naming"
+    # AI Generated
+    # If a struct is a view, the suffix must be "View"
+    # Generic clauses are skipped so a constraint like `<Content: View>` isn't mistaken for the type's own conformance.
+    regex: 'struct\s+(?!\w*View\b)\w+\s*(?:<[^>]*>)?\s*:\s*[^{]*\b(?:View|UIViewRepresentable|UIViewControllerRepresentable)\b'
+    message: "Views must be suffixed with 'View'."
+    severity: error
+    excluded_match_kinds:
+      - comment
+      - string
   no_internal_acl:
     name: "No Internal ACL"
     regex: "\\binternal\\b"

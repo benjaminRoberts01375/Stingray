@@ -62,7 +62,12 @@ public struct StingrayFormButtonStyle: ButtonStyle {
 }
 
 /// A button designed for a `Form` view that shows a label on the left, and some status or information on the right
-public struct DoubleButton: View {
+public struct DoubleButtonView: View {
+    @Environment(ThemeModel.self) private var theme
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    @FocusState private var isFocused: Bool
+
     /// Primary label to show on left-hand side of button
     public let label: LocalizedStringKey
     /// Secondary label to show on right-hand side of button
@@ -72,11 +77,12 @@ public struct DoubleButton: View {
     /// Code to run when the button's pressed
     public let action: () -> Void
     
-    @Environment(ThemeModel.self) private var theme
-    @Environment(\.colorSchemeContrast) private var contrast
-    
-    @FocusState private var isFocused: Bool
-    
+    /// Create a `DoubleButtonView` to perform some action when clicked
+    /// - Parameters:
+    ///   - label: Leading label
+    ///   - sublabel: Trailing label
+    ///   - role: Additional coloring / purpose
+    ///   - action: Action to take when clicked
     public init(label: LocalizedStringKey, sublabel: LocalizedStringKey, role: ButtonRole? = nil, action: @escaping () -> Void) {
         self.label = label
         self.sublabel = sublabel
@@ -112,19 +118,20 @@ public struct DoubleButton: View {
 }
 
 /// A menu designed for a `Form` view that shows a label on the left, and some status or information on the right
-public struct DoubleMenu<Content: View>: View {
+public struct DoubleMenuView<Content: View>: View {
+    @Environment(ThemeModel.self) private var theme
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    /// Whether the menu currently has focus
+    @FocusState private var isFocused: Bool
+
     /// Primary label to show on left-hand side of button
     public let label: LocalizedStringKey
     /// Secondary label to show on right-hand side of button
     public let sublabel: LocalizedStringKey
     /// Content to show in the menu
     @ViewBuilder public let content: () -> Content
-    
-    @Environment(ThemeModel.self) private var theme
-    @Environment(\.colorSchemeContrast) private var contrast
-    
-    @FocusState private var isFocused: Bool
-    
+
     public var body: some View {
         Menu { content() }
         label: {
@@ -183,11 +190,12 @@ public extension View {
 }
 
 /// Makes text taste the rainbow
-public struct RainbowText: View {
-    /// Text to rainbow-ify
-    public let text: String
+public struct RainbowTextView: View {
     /// Animation phase
     @State private var phase: Double = 0
+
+    /// Text to rainbow-ify
+    public let text: String
     /// Colors of the rainbow starting with red
     private static let colors: [RGB] = [
         RGB(red: 1.0, green: 0.0, blue: 0.0), // Red
@@ -198,19 +206,14 @@ public struct RainbowText: View {
         RGB(red: 0.0, green: 0.0, blue: 1.0), // Blue
         RGB(red: 0.5, green: 0.0, blue: 0.5)  // Purple
     ]
-    
-    public var body: some View {
-        TimelineView(.animation) { timeline in
-            HStack(spacing: 0) {
-                ForEach(Array(self.text.enumerated()), id: \.offset) { index, character in
-                    Text(String(character))
-                        .foregroundStyle(self.colorForIndex(index, at: timeline.date))
-                        .saturation(0.75)
-                }
-            }
-        }
+
+    /// RGB color components.
+    private struct RGB {
+        let red: Double
+        let green: Double
+        let blue: Double
     }
-    
+
     /// Calculate the interpolated rainbow color for a character at a specific index and time.
     /// - Parameters:
     ///   - index: The position of the character in the text string.
@@ -261,11 +264,16 @@ public struct RainbowText: View {
     private func linearInterpolation(from: Double, to: Double, i interpolation: Double) -> Double {
         return from + (to - from) * interpolation
     }
-    
-    /// RGB color components.
-    private struct RGB {
-        let red: Double
-        let green: Double
-        let blue: Double
+
+    public var body: some View {
+        TimelineView(.animation) { timeline in
+            HStack(spacing: 0) {
+                ForEach(Array(self.text.enumerated()), id: \.offset) { index, character in
+                    Text(String(character))
+                        .foregroundStyle(self.colorForIndex(index, at: timeline.date))
+                        .saturation(0.75)
+                }
+            }
+        }
     }
 }

@@ -24,6 +24,10 @@ public enum LoginState {
 
 /// The root view, owning every app-wide model and driving the logged-out / picking-user / logged-in state machine.
 public struct ContentView: View {
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.locale) private var locale
+
     /// Which phase of sign-in the app is in
     @State private var loginState: LoginState = .loggedOut
     /// A pending deep link, forwarded to `DashboardView` once signed in
@@ -40,10 +44,6 @@ public struct ContentView: View {
     @State private var purchases: PurchasesModel
     /// Gates cold-boot auto sign-in behind a PIN when the resumed user has one set
     @State private var pinModel: PINModel?
-
-    @Environment(\.scenePhase) private var scenePhase
-    @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.locale) private var locale
 
     /// Opens permanent storage and builds every app-wide model from it.
     /// Throwing here rather than degrading is deliberate: if storage can't be opened, continuing risks writing over the user's existing
@@ -70,6 +70,40 @@ public struct ContentView: View {
         self.settings = SettingsModel(user: userModel.activeUser, storage: settingStorage, theme: themeModel)
     }
 
+    /// Parses a `stingray://media?id=…&parentID=…` URL into a `DeepLinkRequest`.
+    /// Malformed links are logged and dropped rather than surfaced, since they arrive from outside the app.
+    /// - Parameter url: URL the system opened Stingray with
+    private func handleDeepLink(url: URL) {
+        Log.info("Deep link received: \(url.absoluteString)")
+
+        // Make sure URL scheme is good
+        guard url.scheme == "stingray",
+              url.host == "media" else {
+            Log.warning("Invalid deep link scheme or host")
+            return
+        }
+
+        // Parse query parameters
+        guard let components = URLComponents(url: url, resolvingAgainstBaseURL: false),
+              let queryItems = components.queryItems else {
+            Log.warning("Failed to parse URL components")
+            return
+        }
+
+        // Get mediaID and its parent for lookup later
+        let mediaID = queryItems.first(where: { $0.name == "id" })?.value
+        let parentID = queryItems.first(where: { $0.name == "parentID" })?.value
+        guard let mediaID = mediaID, let parentID = parentID else {
+            Log.warning("Missing required parameters: mediaID or parentID")
+            return
+        }
+
+        Log.info("Parsed deep link - mediaID: \(mediaID), parentID: \(parentID)")
+
+        // Create deep link request
+        deepLinkRequest = DeepLinkRequest(mediaID: mediaID, parentID: parentID)
+    }
+
     public var body: some View {
         NavigationStack(path: $navigationPath) {
             switch loginState {
@@ -87,10 +121,10 @@ public struct ContentView: View {
 
             case .loggedIn(let streamingService, let user):
                 DashboardView(
-                    streamingService: streamingService,
                     navigationPath: $navigationPath,
                     deepLinkRequest: $deepLinkRequest,
                     loggedIn: $loginState,
+                    streamingService: streamingService,
                     user: user,
                     userModel: self.userModel
                 )
@@ -115,7 +149,7 @@ public struct ContentView: View {
             set: { newValue in self.pinModel?.isPresented = newValue }
         )) {
             if let pinModel = self.pinModel {
-                PINEntry(model: pinModel)
+                PINEntryView(model: pinModel)
                     .padding(64)
                     .stingrayBackground()
                     .ignoresSafeArea()
@@ -211,40 +245,6 @@ public struct ContentView: View {
             Log.info("Accounts arrived from iCloud, switching to the profile picker")
             self.loginState = .pickingUser
         }
-    }
-
-    /// Parses a `stingray://media?id=…&parentID=…` URL into a `DeepLinkRequest`.
-    /// Malformed links are logged and dropped rather than surfaced, since they arrive from outside the app.
-    /// - Parameter url: URL the system opened Stingray with
-    private func handleDeepLink(url: URL) {
-        Log.info("Deep link received: \(url.absoluteString)")
-
-        // Make sure URL scheme is good
-        guard url.scheme == "stingray",
-              url.host == "media" else {
-            Log.warning("Invalid deep link scheme or host")
-            return
-        }
-
-        // Parse query parameters
-        guard let components = URLComponents(url: url, resolvingAgainstBaseURL: false),
-              let queryItems = components.queryItems else {
-            Log.warning("Failed to parse URL components")
-            return
-        }
-
-        // Get mediaID and its parent for lookup later
-        let mediaID = queryItems.first(where: { $0.name == "id" })?.value
-        let parentID = queryItems.first(where: { $0.name == "parentID" })?.value
-        guard let mediaID = mediaID, let parentID = parentID else {
-            Log.warning("Missing required parameters: mediaID or parentID")
-            return
-        }
-
-        Log.info("Parsed deep link - mediaID: \(mediaID), parentID: \(parentID)")
-
-        // Create deep link request
-        deepLinkRequest = DeepLinkRequest(mediaID: mediaID, parentID: parentID)
     }
 }
 

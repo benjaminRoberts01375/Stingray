@@ -44,7 +44,9 @@ public final class CollectionModel: CollectionProtocol, Decodable {
         case people = "People"
         case userData = "UserData"
     }
-
+    
+    /// Creates a `CollectionModel` from JSON
+    /// - Parameter decoder: JSON decoder
     public init(from decoder: any Decoder) throws(JSONError) {
         let container: KeyedDecodingContainer<CollectionModel.CodingKeys>
         do { container = try decoder.container(keyedBy: CodingKeys.self) }

@@ -817,7 +817,19 @@ public final class JellyfinPlayerProgress: PlayerProtocol {
     private let userSessionID: String
     /// API access token.
     private let accessToken: String
-
+    
+    /// Coordinates video playback with the Jellyfin server
+    /// - Parameters:
+    ///   - player: Player playing media
+    ///   - network: Network connection to the Jellyfin server
+    ///   - mediaSource: Media source playing
+    ///   - videoID: Video source playing
+    ///   - audioID: Audio source playing
+    ///   - subtitleID: Subtitles being used (if at all)
+    ///   - bitrate: Playback bitrate
+    ///   - playbackSessionID: Unique ID for the current stream
+    ///   - userSessionID: Unique user ID
+    ///   - accessToken: Jellyfin access token
     public init(
         player: AVPlayer,
         network: any AdvancedNetworkProtocol,

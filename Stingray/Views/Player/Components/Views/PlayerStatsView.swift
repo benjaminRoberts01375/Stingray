@@ -1,5 +1,5 @@
 //
-//  PlayerStats.swift
+//  PlayerStatsView.swift
 //  Stingray
 //
 //  Created by Ben Roberts on 7/4/26.
@@ -9,21 +9,7 @@ import AVFoundation
 import SwiftUI
 
 /// The player's "Stats" info tab: fixed stream metadata alongside live playback numbers refreshed once a second.
-public struct PlayerStreamingStats: View {
-    /// All data regarding current playback
-    public var vm: AVPlayerViewModelProtocol
-
-    /// Snapshots the stream IDs at init, since `playerProgress` is cleared when the stream is torn down.
-    /// - Parameter vm: View model containing the playing content
-    public init(vm: AVPlayerViewModelProtocol) {
-        self.mediaSourceID = vm.playerProgress?.mediaSource.id ?? "Unknown"
-        self.mediaSourceTitle = vm.playerProgress?.mediaSource.name ?? "Untitled"
-        self.videoStreamID = vm.playerProgress?.videoID ?? "Unknown"
-        self.audioStreamID = vm.playerProgress?.audioID ?? "Unknown"
-        self.subtitleStreamID = vm.playerProgress?.subtitleID
-        self.vm = vm
-    }
-
+public struct PlayerStreamingStatsView: View {
     /// Network usage
     @State private var networkThroughput: Int = 0
     /// Video bitrate of the playing content
@@ -36,6 +22,9 @@ public struct PlayerStreamingStats: View {
     @State private var bufferDuration: Int = 0
     /// Video codec and profile
     @State private var videoCodec = "Unknown"
+
+    /// All data regarding current playback
+    public var vm: AVPlayerViewModelProtocol
     /// ID of the media source given by the server
     private let mediaSourceID: String
     /// Name of the current media source
@@ -49,56 +38,15 @@ public struct PlayerStreamingStats: View {
     /// Screen resolution
     private let screenResolution: CGSize = UIScreen.main.nativeBounds.size
 
-    public var body: some View {
-        HStack {
-            VStack {
-                VStack(alignment: .leading) {
-                    Text("Metadata")
-                        .font(.title3.bold())
-                        .padding(.bottom)
-                    (Text("Media Source Name" + ": ").bold() + Text(self.mediaSourceTitle))
-                        .lineLimit(2)
-                        .fixedSize(horizontal: false, vertical: true)
-                    (Text("Media Source ID" + ": ").bold() + Text(self.mediaSourceID))
-                        .lineLimit(2)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Text("Video Stream" + ": ").bold() + Text(self.videoStreamID)
-                    Text("Audio Stream" + ": ").bold() + Text(self.audioStreamID)
-                    Text("Subtitle Stream" + ": ").bold() + Text(self.subtitleStreamID ?? "None")
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                .availableGlass()
-                .padding(.bottom)
-                VStack(alignment: .leading) {
-                    Text("Live Data")
-                        .font(.title3.bold())
-                        .padding(.bottom)
-                    Text("Typical Network Usage" + ": ").bold() + Text("\(self.networkThroughput) bits per second")
-                    Text("Video Bitrate" + ": ").bold() + Text("\(self.bitrate) bits per second")
-                    Text("Buffer Duration" + ": ").bold() + Text("\(bufferDuration) seconds")
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                .availableGlass()
-                .padding(.top)
-            }
-            VStack(alignment: .leading) {
-                Text("Playback Metadata")
-                    .font(.title3.bold())
-                    .padding(.bottom)
-                Text("Screen Resolution" + ": ").bold() + Text("\(Int(screenResolution.width)) × \(Int(screenResolution.height))px")
-                Text("Playback Resolution" + ": ").bold() + Text("\(Int(resolution.width)) × \(Int(resolution.height))px")
-                Text("Framerate" + ": ").bold() + Text("\(String(format: "%.2f", frameRate)) fps")
-                Text("Video Codec" + ": ").bold() + Text(videoCodec)
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .availableGlass()
-        }
-        .task { // Update stats periodically
-            while !Task.isCancelled {
-                await updateStats()
-                try? await Task.sleep(for: .seconds(1))
-            }
-        }
+    /// Snapshots the stream IDs at init, since `playerProgress` is cleared when the stream is torn down.
+    /// - Parameter vm: View model containing the playing content
+    public init(vm: AVPlayerViewModelProtocol) {
+        self.mediaSourceID = vm.playerProgress?.mediaSource.id ?? "Unknown"
+        self.mediaSourceTitle = vm.playerProgress?.mediaSource.name ?? "Untitled"
+        self.videoStreamID = vm.playerProgress?.videoID ?? "Unknown"
+        self.audioStreamID = vm.playerProgress?.audioID ?? "Unknown"
+        self.subtitleStreamID = vm.playerProgress?.subtitleID
+        self.vm = vm
     }
 
     /// Updates the real-time stats
@@ -178,5 +126,57 @@ public struct PlayerStreamingStats: View {
         else { return nil }
 
         return hvcC[1] == 2 ? "HEVC Main10" : "HEVC Main"
+    }
+
+    public var body: some View {
+        HStack {
+            VStack {
+                VStack(alignment: .leading) {
+                    Text("Metadata")
+                        .font(.title3.bold())
+                        .padding(.bottom)
+                    (Text("Media Source Name" + ": ").bold() + Text(self.mediaSourceTitle))
+                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
+                    (Text("Media Source ID" + ": ").bold() + Text(self.mediaSourceID))
+                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text("Video Stream" + ": ").bold() + Text(self.videoStreamID)
+                    Text("Audio Stream" + ": ").bold() + Text(self.audioStreamID)
+                    Text("Subtitle Stream" + ": ").bold() + Text(self.subtitleStreamID ?? "None")
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                .availableGlass()
+                .padding(.bottom)
+                VStack(alignment: .leading) {
+                    Text("Live Data")
+                        .font(.title3.bold())
+                        .padding(.bottom)
+                    Text("Typical Network Usage" + ": ").bold() + Text("\(self.networkThroughput) bits per second")
+                    Text("Video Bitrate" + ": ").bold() + Text("\(self.bitrate) bits per second")
+                    Text("Buffer Duration" + ": ").bold() + Text("\(bufferDuration) seconds")
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                .availableGlass()
+                .padding(.top)
+            }
+            VStack(alignment: .leading) {
+                Text("Playback Metadata")
+                    .font(.title3.bold())
+                    .padding(.bottom)
+                Text("Screen Resolution" + ": ").bold() + Text("\(Int(screenResolution.width)) × \(Int(screenResolution.height))px")
+                Text("Playback Resolution" + ": ").bold() + Text("\(Int(resolution.width)) × \(Int(resolution.height))px")
+                Text("Framerate" + ": ").bold() + Text("\(String(format: "%.2f", frameRate)) fps")
+                Text("Video Codec" + ": ").bold() + Text(videoCodec)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .availableGlass()
+        }
+        .task { // Update stats periodically
+            while !Task.isCancelled {
+                await updateStats()
+                try? await Task.sleep(for: .seconds(1))
+            }
+        }
     }
 }

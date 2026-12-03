@@ -1,5 +1,5 @@
 //
-//  Previews.swift
+//  PreviewsView.swift
 //  Stingray
 //
 //  Created by Ben Roberts on 12/1/26.

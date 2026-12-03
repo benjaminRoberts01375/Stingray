@@ -22,10 +22,13 @@ public final class AppendableIterator<Element>: IteratorProtocol, Sequence {
         return self.storage[self.head]
     }
 
+    /// Create an `AppendableIterator` from some sequence, like an array
+    /// - Parameters: initial: Sequence to build from
     public init<S: Sequence>(_ initial: S) where S.Element == Element {
         self.storage = Array(initial)
     }
-
+    
+    /// Create a blank `AppendableIterator`
     public convenience init() { self.init([]) }
 
     /// `true` when there's nothing left to return right now

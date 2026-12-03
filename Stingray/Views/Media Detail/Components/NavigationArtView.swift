@@ -1,5 +1,5 @@
 //
-//  NavigationArt.swift
+//  NavigationArtView.swift
 //  Stingray
 //
 //  Created by Ben Roberts on 6/15/26.
@@ -11,15 +11,15 @@ import SwiftUI
 // MARK: Episode Art
 /// Thumbnail art for an episode or special feature, falling back to a large title when poster art is turned off.
 public struct MediaArtView: View {
+    @Environment(ThemeModel.self) private var theme
+    @Environment(SettingsModel.self) private var settings
+
     /// Content to draw artwork for
     private let media: any Displayable
     /// Title shown when artwork is disabled
     private let title: String
     /// Artwork URL, resolved once at init
     private let imageURL: URL?
-
-    @Environment(ThemeModel.self) private var theme
-    @Environment(SettingsModel.self) private var settings
 
     /// Episode artwork
     /// - Parameters:
@@ -34,7 +34,7 @@ public struct MediaArtView: View {
 
     public var body: some View {
         if self.settings.loadThumbnailArt {
-            AsyncBlurImage(
+            AsyncBlurImageView(
                 blurHash: self.media.imageBlurHashes?.primary,
                 blurSize: CGSize(width: 48, height: 27),
                 imageURL: self.imageURL,

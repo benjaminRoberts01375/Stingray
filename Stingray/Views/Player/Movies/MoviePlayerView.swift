@@ -11,6 +11,7 @@ import SwiftUI
 /// Hosts the movie player, keeping playback alive across a Picture in Picture handoff.
 public struct MoviePlayerView: View {
     @Environment(\.dismiss) private var dismiss
+
     /// Playback state for this movie
     @State public var vm: MoviePlayerViewModel
     /// App navigation. Stashed on the view model when entering PiP and restored on the way back
@@ -18,7 +19,7 @@ public struct MoviePlayerView: View {
 
     public var body: some View {
         VStack {
-            PlayerViewControllerRepresentable(vm: self.vm) {
+            PlayerViewControllerRepresentableView(vm: self.vm) {
                 self.vm.navigationPath = self.navigation
                 dismiss()
             }
@@ -48,19 +49,21 @@ public struct MoviePlayerView: View {
 
 // MARK: Launcher
 /// Since we don't have a nice detail view for launching home videos, this is just a little wrapper around the movie player.
-public struct HomeVideoPlayerLauncher: View {
+public struct HomeVideoPlayerLauncherView: View {
+    @Environment(SettingsModel.self) private var settings
+
+    /// Guards against swapping the path more than once if the view reappears mid-transition
+    @State private var hasLaunched = false
+
+    /// App navigation. This view's entry is replaced with the player's view model
+    @Binding public var navigation: NavigationPath
+
     /// Media the home video belongs to
     public let media: any MediaMetadataProtocol
     /// Source to play
     public let mediaSource: any MediaSourceProtocol
     /// Server to stream from
     public let streamingService: PlayerProviding & MediaImageProviding
-    /// App navigation. This view's entry is replaced with the player's view model
-    @Binding public var navigation: NavigationPath
-
-    @Environment(SettingsModel.self) private var settings
-    /// Guards against swapping the path more than once if the view reappears mid-transition
-    @State private var hasLaunched = false
 
     public var body: some View {
         LoadingView()
@@ -83,7 +86,8 @@ public struct HomeVideoPlayerLauncher: View {
 
 /// Wraps `AVPlayerViewController` for the movie player, wiring up the transport bar and the Description, People, and Stats tabs.
 /// An existing PiP stream for different content is killed on creation, so only one movie plays at a time.
-fileprivate struct PlayerViewControllerRepresentable: UIViewControllerRepresentable {
+fileprivate struct PlayerViewControllerRepresentableView: UIViewControllerRepresentable {
+    @Environment(ThemeModel.self) private var theme
 
     /// Playback state for this movie
     public let vm: MoviePlayerViewModel
@@ -95,8 +99,6 @@ fileprivate struct PlayerViewControllerRepresentable: UIViewControllerRepresenta
     public let onRestoreFromPiP: () -> Void
     /// Called when PiP ends without being restored
     public let onStopFromPiP: () -> Void
-
-    @Environment(ThemeModel.self) private var theme
 
     public func makeCoordinator() -> AVPlayerCoordinator {
         let coordinator = AVPlayerCoordinator(
@@ -143,9 +145,9 @@ fileprivate struct PlayerViewControllerRepresentable: UIViewControllerRepresenta
         if !self.vm.media.people.isEmpty {
             let peopleTab = UIHostingController(
                 rootView: PlayerPeopleView(
+                    navigation: .constant(NavigationPath()),
                     people: self.vm.media.people,
-                    streamingService: self.vm.streamingService,
-                    navigation: .constant(NavigationPath())
+                    streamingService: self.vm.streamingService
                 )
                     .environment(self.theme)
             )
@@ -154,7 +156,7 @@ fileprivate struct PlayerViewControllerRepresentable: UIViewControllerRepresenta
             playerTabs.append(peopleTab)
         }
 
-        let streamingStatsTab = UIHostingController(rootView: PlayerStreamingStats(vm: self.vm))
+        let streamingStatsTab = UIHostingController(rootView: PlayerStreamingStatsView(vm: self.vm))
         streamingStatsTab.title = "Stats"
         playerTabs.append(streamingStatsTab)
 

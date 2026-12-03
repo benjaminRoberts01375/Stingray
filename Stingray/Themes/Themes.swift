@@ -112,7 +112,9 @@ public final class ThemeFrostyLight: ThemeProtocol {
 
     /// Circles that slowly fade in and fade out with subtle movements
     public struct SlidingBubblesView: View {
+        /// Bubbles currently on screen
         @State private var bubbles: [BubbleModel] = []
+        /// Spawns new bubbles on an interval
         @State private var spawnTimer: Timer?
 
         public var body: some View {
@@ -337,31 +339,6 @@ public final class ThemeSpaceVampiresDark: ThemeProtocol {
         /// Fades the streak in and out around each pass
         @State private var opacity: CGFloat = .zero
 
-        public var body: some View {
-            GeometryReader { geo in
-                Capsule()
-                    .fill(
-                        LinearGradient(
-                            colors: [
-                                .clear,
-                                .white.opacity(0.5),
-                                .white.opacity(0.9)
-                            ],
-                            startPoint: .leading,
-                            endPoint: .trailing
-                        )
-                    )
-                    .frame(width: 200, height: 5)
-                    .rotationEffect(self.angle)
-                    .position(self.position)
-                    .opacity(self.opacity)
-                    .onAppear {
-                        // Start the shooting star animation timer with random intervals
-                        self.scheduleNextShootingStar(screenSize: geo.size)
-                    }
-            }
-        }
-
         /// Schedules the next pass 5-30 seconds out, rescheduling itself each time so streaks keep appearing.
         /// - Parameter screenSize: Size to pick the streak's starting point within
         public func scheduleNextShootingStar(screenSize: CGSize) {
@@ -416,10 +393,66 @@ public final class ThemeSpaceVampiresDark: ThemeProtocol {
                 self.opacity = 0
             }
         }
+
+        public var body: some View {
+            GeometryReader { geo in
+                Capsule()
+                    .fill(
+                        LinearGradient(
+                            colors: [
+                                .clear,
+                                .white.opacity(0.5),
+                                .white.opacity(0.9)
+                            ],
+                            startPoint: .leading,
+                            endPoint: .trailing
+                        )
+                    )
+                    .frame(width: 200, height: 5)
+                    .rotationEffect(self.angle)
+                    .position(self.position)
+                    .opacity(self.opacity)
+                    .onAppear {
+                        // Start the shooting star animation timer with random intervals
+                        self.scheduleNextShootingStar(screenSize: geo.size)
+                    }
+            }
+        }
     }
 
     /// Three layered sine-wave hills along the bottom of the screen, lightest at the front.
     public struct RollingHillsView: View {
+        /// Creates a single wave pattern
+        /// - Parameters:
+        ///   - size: Available width and height
+        ///   - yOffset: Vertical shift downwards
+        ///   - amplitude: How high waves can move up on their own
+        ///   - frequency: Waviness
+        ///   - seed: Random number
+        /// - Returns: Generated wave pattern
+        private func createHillPath(size: CGSize, yOffset: CGFloat, amplitude: CGFloat, frequency: CGFloat, seed: Int) -> Path {
+            Path { path in
+                path.move(to: CGPoint(x: 0, y: size.height))
+
+                // Create smooth rolling hills using sine waves
+                let steps = 100
+                for step in 0...steps {
+                    let x = (CGFloat(step) / CGFloat(steps)) * size.width
+                    let normalizedX = x / size.width
+
+                    // Use seeded random-like behavior with sine combination
+                    let wave = sin(normalizedX * .pi * 2 * frequency + CGFloat(seed) * 0.1)
+                    let y = yOffset + wave * amplitude
+
+                    path.addLine(to: CGPoint(x: x, y: y))
+                }
+
+                // Close the path at bottom right
+                path.addLine(to: CGPoint(x: size.width, y: size.height))
+                path.closeSubpath()
+            }
+        }
+
         public var body: some View {
             Canvas { context, size in
                 // Back hill (darkest purple)
@@ -462,37 +495,6 @@ public final class ThemeSpaceVampiresDark: ThemeProtocol {
                 )
             }
         }
-
-        /// Creates a single wave pattern
-        /// - Parameters:
-        ///   - size: Available width and height
-        ///   - yOffset: Vertical shift downwards
-        ///   - amplitude: How high waves can move up on their own
-        ///   - frequency: Waviness
-        ///   - seed: Random number
-        /// - Returns: Generated wave pattern
-        private func createHillPath(size: CGSize, yOffset: CGFloat, amplitude: CGFloat, frequency: CGFloat, seed: Int) -> Path {
-            Path { path in
-                path.move(to: CGPoint(x: 0, y: size.height))
-
-                // Create smooth rolling hills using sine waves
-                let steps = 100
-                for step in 0...steps {
-                    let x = (CGFloat(step) / CGFloat(steps)) * size.width
-                    let normalizedX = x / size.width
-
-                    // Use seeded random-like behavior with sine combination
-                    let wave = sin(normalizedX * .pi * 2 * frequency + CGFloat(seed) * 0.1)
-                    let y = yOffset + wave * amplitude
-
-                    path.addLine(to: CGPoint(x: x, y: y))
-                }
-
-                // Close the path at bottom right
-                path.addLine(to: CGPoint(x: size.width, y: size.height))
-                path.closeSubpath()
-            }
-        }
     }
 }
 
@@ -502,13 +504,13 @@ public final class ThemeRetroMid: ThemeProtocol {
 
     public let representation: Themes = .retro
     public let colorScheme: ColorScheme = .dark
-    public let appBackground: AnyView = AnyView(RetroVibes())
+    public let appBackground: AnyView = AnyView(RetroVibesView())
     public let buttonBackground: AnyShapeStyle = AnyShapeStyle(.regularMaterial)
     public let labelPrimary: AnyShapeStyle = AnyShapeStyle(Color.white)
     public let labelSecondary: AnyShapeStyle = AnyShapeStyle(Color.gray)
-    public let activeColor: Color = RetroVibes.deepYellow.opacity(0.75)
-    public let defaultProfileImage: AnyShapeStyle = AnyShapeStyle(RetroVibes.deepPurple)
-    public let header1: AnyShapeStyle = AnyShapeStyle(RetroVibes.deepYellow)
+    public let activeColor: Color = RetroVibesView.deepYellow.opacity(0.75)
+    public let defaultProfileImage: AnyShapeStyle = AnyShapeStyle(RetroVibesView.deepPurple)
+    public let header1: AnyShapeStyle = AnyShapeStyle(RetroVibesView.deepYellow)
     public let header2: AnyShapeStyle = AnyShapeStyle(
         Color.white
             .shadow(.drop(radius: 5))
@@ -517,7 +519,7 @@ public final class ThemeRetroMid: ThemeProtocol {
     public var addProfileStyle: AnyShapeStyle { self.defaultProfileImage }
 
     /// A sunset over layered mountains and a grid floor scrolling toward the viewer.
-    public struct RetroVibes: View {
+    public struct RetroVibesView: View {
         /// Darkest purple, used for the sky base and the mountain bases
         public static let deepPurple = Color(red: 0.11764705882352941, green: 0.011764705882352941, blue: 0.23529411764705882)
         /// Mid-tone pink of the sky gradient
@@ -533,6 +535,52 @@ public final class ThemeRetroMid: ThemeProtocol {
         public let vanishingPointX: CGFloat = 0.5
         /// Seconds for one row's worth of grid travel toward the camera
         public let cycleDuration: Double = 60.0
+
+        /// Generates a grid floor
+        /// - Parameters:
+        ///   - size: Available size to draw the floor
+        ///   - phase: Offset of the horizontal lines for animation
+        /// - Returns: The planned floor
+        public func floorGenerator(in size: CGSize, phase: CGFloat = 0) -> Path {
+            var path = Path()
+
+            // Vanishing point sits above the canvas; horizonOffset controls perspective steepness
+            let horizonOffset = size.height * 0.5
+            let vanishingPoint = CGPoint(
+                x: size.width * vanishingPointX,
+                y: -horizonOffset
+            )
+
+            // Bottom extension factor — how far past the canvas bottom edge the lines reach
+            let s = 1 + size.height / horizonOffset
+
+            // Column lines: top spans 0...size.width, bottom fans past the canvas edges
+            for col in 0...columns {
+                let t = CGFloat(col) / CGFloat(columns)
+                let topX = t * size.width
+                let bottomX = vanishingPoint.x + s * (topX - vanishingPoint.x)
+
+                path.move(to: CGPoint(x: topX, y: 0))
+                path.addLine(to: CGPoint(x: bottomX, y: size.height))
+            }
+
+            // Horizontal rows: phase shifts each row toward the camera, wrapping at the horizon
+            for row in 0...rows {
+                var raw = CGFloat(row) / CGFloat(rows) + phase
+                raw -= floor(raw)
+                let curved = raw * raw
+                let y = curved * size.height
+
+                let rowS = (y + horizonOffset) / horizonOffset
+                let leftX = vanishingPoint.x + rowS * (0 - vanishingPoint.x)
+                let rightX = vanishingPoint.x + rowS * (size.width - vanishingPoint.x)
+
+                path.move(to: CGPoint(x: leftX, y: y))
+                path.addLine(to: CGPoint(x: rightX, y: y))
+            }
+
+            return path
+        }
 
         public var body: some View {
             GeometryReader { geo in
@@ -671,52 +719,6 @@ public final class ThemeRetroMid: ThemeProtocol {
                     )
                 )
             }
-        }
-
-        /// Generates a grid floor
-        /// - Parameters:
-        ///   - size: Available size to draw the floor
-        ///   - phase: Offset of the horizontal lines for animation
-        /// - Returns: The planned floor
-        public func floorGenerator(in size: CGSize, phase: CGFloat = 0) -> Path {
-            var path = Path()
-
-            // Vanishing point sits above the canvas; horizonOffset controls perspective steepness
-            let horizonOffset = size.height * 0.5
-            let vanishingPoint = CGPoint(
-                x: size.width * vanishingPointX,
-                y: -horizonOffset
-            )
-
-            // Bottom extension factor — how far past the canvas bottom edge the lines reach
-            let s = 1 + size.height / horizonOffset
-
-            // Column lines: top spans 0...size.width, bottom fans past the canvas edges
-            for col in 0...columns {
-                let t = CGFloat(col) / CGFloat(columns)
-                let topX = t * size.width
-                let bottomX = vanishingPoint.x + s * (topX - vanishingPoint.x)
-
-                path.move(to: CGPoint(x: topX, y: 0))
-                path.addLine(to: CGPoint(x: bottomX, y: size.height))
-            }
-
-            // Horizontal rows: phase shifts each row toward the camera, wrapping at the horizon
-            for row in 0...rows {
-                var raw = CGFloat(row) / CGFloat(rows) + phase
-                raw -= floor(raw)
-                let curved = raw * raw
-                let y = curved * size.height
-
-                let rowS = (y + horizonOffset) / horizonOffset
-                let leftX = vanishingPoint.x + rowS * (0 - vanishingPoint.x)
-                let rightX = vanishingPoint.x + rowS * (size.width - vanishingPoint.x)
-
-                path.move(to: CGPoint(x: leftX, y: y))
-                path.addLine(to: CGPoint(x: rightX, y: y))
-            }
-
-            return path
         }
     }
 }

@@ -8,7 +8,7 @@
 import BlurHashKit
 import SwiftUI
 
-public struct MediaCard: View {
+public struct MediaCardView: View {
     @Environment(SettingsModel.self) private var settings
     @Environment(ThemeModel.self) private var theme
 
@@ -22,6 +22,12 @@ public struct MediaCard: View {
     public let url: URL?
     public let reserveTextSpace: Bool
     public let size: CGSize
+
+    /// Dictates the desired scale of the MediaCard
+    public enum Scale {
+        case full, shelf
+    }
+
     private var blurSize: CGSize { self.size / 10 }
 
     /// Creates a button based on the media's available art. This button navigates to the media's detail view
@@ -50,11 +56,6 @@ public struct MediaCard: View {
         }
         else { self.url = nil }
     }
-    
-    /// Dictates the desired scale of the MediaCard
-    public enum Scale {
-        case full, shelf
-    }
 
     /// Get the size for any media type
     /// - Parameter mediaType: Media type to get the size for
@@ -80,7 +81,7 @@ public struct MediaCard: View {
             VStack(alignment: .center, spacing: 0) {
                 if self.settings.loadThumbnailArt {
                     if media.imageTags?.primary != nil {
-                        AsyncBlurImage(
+                        AsyncBlurImageView(
                             blurHash: self.media.imageBlurHashes?.primary,
                             blurSize: self.blurSize,
                             imageURL: self.url,
@@ -89,14 +90,14 @@ public struct MediaCard: View {
                         .frame(width: self.size.width, height: self.size.height)
                     }
                     else {
-                        MediaCardNoImage()
+                        MediaCardNoImageView()
                             .frame(width: self.size.width, height: self.size.height)
                     }
-                    MediaCardTitleText(title: self.media.title, reserveTextSpace: self.reserveTextSpace)
+                    MediaCardTitleTextView(title: self.media.title, reserveTextSpace: self.reserveTextSpace)
                         .frame(width: self.size.width)
                 }
                 else {
-                    MediaCardAccessibleText(title: self.media.title)
+                    MediaCardAccessibleTextView(title: self.media.title)
                         .frame(width: self.size.width, height: self.size.height)
                 }
             }
@@ -106,7 +107,7 @@ public struct MediaCard: View {
     }
 }
 
-fileprivate struct MediaCardTitleText: View {
+fileprivate struct MediaCardTitleTextView: View {
     @Environment(ThemeModel.self) private var theme
 
     /// Title of the media being presented
@@ -128,7 +129,7 @@ fileprivate struct MediaCardTitleText: View {
 }
 
 /// Large text used in the place of media art
-fileprivate struct MediaCardAccessibleText: View {
+fileprivate struct MediaCardAccessibleTextView: View {
     @Environment(ThemeModel.self) private var theme
 
     /// Title of the media being presented
@@ -148,7 +149,7 @@ fileprivate struct MediaCardAccessibleText: View {
 }
 
 /// Stand-in artwork for media the server has no poster for.
-public struct MediaCardNoImage: View {
+public struct MediaCardNoImageView: View {
     public var body: some View {
         ZStack {
             Color.gray.opacity(0.15)

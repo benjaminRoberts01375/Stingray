@@ -12,8 +12,8 @@ import SwiftUI
 /// Also used to refresh an existing user's credentials, in which case the new tokens land on the existing user rather than creating a
 /// second one. While connected, Quick Connect is polled every five seconds until the user enters the code or the view disappears.
 public struct AddServerView: View {
-    /// Login state, set once authentication succeeds
-    @Binding public var loggedIn: LoginState
+    @Environment(SettingsModel.self) public var settings: SettingsModel
+    @Environment(\.dismiss) public var dismiss
 
     /// Transport the user picked. Also selects which address fields are shown
     @State private var httpProcol: HttpProtocol = .http
@@ -40,10 +40,11 @@ public struct AddServerView: View {
     /// Validated base URL of the server
     @State private var jellyfinURL: URL?
 
+    /// Login state, set once authentication succeeds
+    @Binding public var loggedIn: LoginState
+
     /// Location where all users are stored
     public var userModel: UserModelProtocol
-    @Environment(SettingsModel.self) public var settings: SettingsModel
-    @Environment(\.dismiss) public var dismiss
 
     /// Creates the sign-in form
     /// - Parameters:
@@ -54,103 +55,17 @@ public struct AddServerView: View {
         self.userModel = userModel
     }
 
-    public var body: some View {
-        VStack {
-            Text("Sign into Jellyfin")
-                .font(.title)
-                .fontWeight(.bold)
-            Spacer()
-            HStack {
-                Picker("Protocol", selection: $httpProcol) {
-                    ForEach(HttpProtocol.allCases, id: \.self) { availableProtocol in
-                        Text(availableProtocol.rawValue).tag(availableProtocol)
-                    }
-                }
-                .pickerStyle(.menu)
-                .disabled(self.connected || self.loading)
-                switch httpProcol {
-                case .http:
-                    TextField("Hostname", text: $httpHostname)
-                        .disabled(self.connected)
-                        .opacity(self.connected ? 0.5 : 1)
-                    TextField("Port", text: $httpPort)
-                        .keyboardType(.numberPad)
-                        .disabled(self.connected || self.loading)
-                        .opacity(self.connected ? 0.5 : 1)
-                case .https:
-                    TextField("URL", text: $httpHostname)
-                        .disabled(self.connected || self.loading)
-                        .opacity(self.connected ? 0.5 : 1)
-                }
-            }
-            .focusSection()
-            if !self.connected {
-                Spacer()
-                HStack {
-                    Button("Connect") { self.connectToServer() }
-                        .disabled(self.loading)
-                        .focusSection()
-                }
-                .frame(maxWidth: .infinity)
-                .focusSection()
-            }
-            else { Button("Disconnect") { self.connected = false } }
-            if self.connected {
-                Divider()
-                HStack {
-                    VStack {
-                        Text("Enter Credentials").font(.title3)
-                        TextField("Username", text: $username)
-                        SecureField("Password", text: $password)
-                        HStack {
-                            LoadingView()
-                                .opacity(0)
-                            Button("Login") { self.setupConnection(quickConnectSecret: nil) }
-                                .disabled(self.loading)
-                        }
-                        .buttonStyle(.borderedProminent)
-                    }
-                    // make the login 50% the size of the horizontal space
-                    .frame(maxWidth: .infinity)
-                    HStack {
-                        VStack {
-                            HStack { Divider() }
-                            Text("or").font(.title2)
-                            HStack { Divider() }
-                        }
-                    }
-                    VStack {
-                        Text("Quick Connect")
-                            .font(.title3)
-                        if let quickConnectCode { Text("Enter code \(quickConnectCode) to login") }
-                        else { Text("Quick Connect not available") }
-                        if let url = self.jellyfinURL?.buildURL(path: "web/#/quickconnect", urlParams: nil),
-                           let qrCode = Self.generateQRCode(from: url) {
-                            Image(uiImage: qrCode)
-                                .interpolation(.none)
-                                .resizable()
-                                .accessibilityLabel("QR Code to \(url.absoluteString)")
-                                .frame(width: 300, height: 300)
-                                .shadow(radius: 10)
-                                .padding(.horizontal)
-                            Text(url.absoluteString)
-                        }
-                    }
-                    // make the quick connect view 50% the size of the horizontal space
-                    .frame(maxWidth: .infinity)
-                }
-                Spacer()
-            }
-            LoadingView()
-                .opacity(self.loading ? 1 : 0)
-            if let error = self.error {
-                ErrorView(error: error, summary: self.errorSummary)
-                    .padding(.vertical)
-            }
-        }
-        // Done separately so we can ue the @Environment, also helps against reloads
-        .onAppear { self.loadExistingServerInfo() }
-        .onDisappear { self.connected = false } // A small hacky fix to stop checking QuickConnect
+    /// Generate a QR Code from a URL
+    /// - Parameter url: URL to encode
+    /// - Returns: QR Code if available
+    public static func generateQRCode(from url: URL) -> UIImage? {
+        let filter = CIFilter.qrCodeGenerator()
+        filter.message = Data(url.absoluteString.utf8)
+
+        guard let outputImage = filter.outputImage,
+              let cgImage = CIContext().createCGImage(outputImage, from: outputImage.extent)
+        else { return nil }
+        return UIImage(cgImage: cgImage)
     }
 
     /// Autofills connection info, prefers the current user's login info
@@ -297,17 +212,103 @@ public struct AddServerView: View {
         }
     }
 
-    /// Generate a QR Code from a URL
-    /// - Parameter url: URL to encode
-    /// - Returns: QR Code if available
-    public static func generateQRCode(from url: URL) -> UIImage? {
-        let filter = CIFilter.qrCodeGenerator()
-        filter.message = Data(url.absoluteString.utf8)
-
-        guard let outputImage = filter.outputImage,
-              let cgImage = CIContext().createCGImage(outputImage, from: outputImage.extent)
-        else { return nil }
-        return UIImage(cgImage: cgImage)
+    public var body: some View {
+        VStack {
+            Text("Sign into Jellyfin")
+                .font(.title)
+                .fontWeight(.bold)
+            Spacer()
+            HStack {
+                Picker("Protocol", selection: $httpProcol) {
+                    ForEach(HttpProtocol.allCases, id: \.self) { availableProtocol in
+                        Text(availableProtocol.rawValue).tag(availableProtocol)
+                    }
+                }
+                .pickerStyle(.menu)
+                .disabled(self.connected || self.loading)
+                switch httpProcol {
+                case .http:
+                    TextField("Hostname", text: $httpHostname)
+                        .disabled(self.connected)
+                        .opacity(self.connected ? 0.5 : 1)
+                    TextField("Port", text: $httpPort)
+                        .keyboardType(.numberPad)
+                        .disabled(self.connected || self.loading)
+                        .opacity(self.connected ? 0.5 : 1)
+                case .https:
+                    TextField("URL", text: $httpHostname)
+                        .disabled(self.connected || self.loading)
+                        .opacity(self.connected ? 0.5 : 1)
+                }
+            }
+            .focusSection()
+            if !self.connected {
+                Spacer()
+                HStack {
+                    Button("Connect") { self.connectToServer() }
+                        .disabled(self.loading)
+                        .focusSection()
+                }
+                .frame(maxWidth: .infinity)
+                .focusSection()
+            }
+            else { Button("Disconnect") { self.connected = false } }
+            if self.connected {
+                Divider()
+                HStack {
+                    VStack {
+                        Text("Enter Credentials").font(.title3)
+                        TextField("Username", text: $username)
+                        SecureField("Password", text: $password)
+                        HStack {
+                            LoadingView()
+                                .opacity(0)
+                            Button("Login") { self.setupConnection(quickConnectSecret: nil) }
+                                .disabled(self.loading)
+                        }
+                        .buttonStyle(.borderedProminent)
+                    }
+                    // make the login 50% the size of the horizontal space
+                    .frame(maxWidth: .infinity)
+                    HStack {
+                        VStack {
+                            HStack { Divider() }
+                            Text("or").font(.title2)
+                            HStack { Divider() }
+                        }
+                    }
+                    VStack {
+                        Text("Quick Connect")
+                            .font(.title3)
+                        if let quickConnectCode { Text("Enter code \(quickConnectCode) to login") }
+                        else { Text("Quick Connect not available") }
+                        if let url = self.jellyfinURL?.buildURL(path: "web/#/quickconnect", urlParams: nil),
+                           let qrCode = Self.generateQRCode(from: url) {
+                            Image(uiImage: qrCode)
+                                .interpolation(.none)
+                                .resizable()
+                                .accessibilityLabel("QR Code to \(url.absoluteString)")
+                                .frame(width: 300, height: 300)
+                                .shadow(radius: 10)
+                                .padding(.horizontal)
+                            Text(url.absoluteString)
+                        }
+                    }
+                    // make the quick connect view 50% the size of the horizontal space
+                    .frame(maxWidth: .infinity)
+                }
+                Spacer()
+            }
+            LoadingView()
+                .opacity(self.loading ? 1 : 0)
+            if let error = self.error {
+                ErrorView(error: error, summary: self.errorSummary)
+                    .padding(.vertical)
+            }
+        }
+        // Done separately so we can ue the @Environment, also helps against reloads
+        .onAppear { self.loadExistingServerInfo() }
+        .onDisappear { self.connected = false } // A small hacky fix to stop checking QuickConnect
     }
 }
 

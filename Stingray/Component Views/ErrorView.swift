@@ -9,14 +9,15 @@ import SwiftUI
 
 /// Shows a simple error and can expand into a full verbose error log.
 public struct ErrorView: View {
-    /// Unloaded description for each of the errors
-    public let errorDescriptions: [() -> String]
-    /// User-facing error to show before expanding
-    public let summary: LocalizedStringKey
     /// Tracks whether or not the error has been expanded
     @State private var isExpanded: Bool
 
     @FocusState private var isFocused: Bool
+
+    /// Unloaded description for each of the errors
+    public let errorDescriptions: [() -> String]
+    /// User-facing error to show before expanding
+    public let summary: LocalizedStringKey
 
     /// Shows a large red banner error
     /// - Parameters:
@@ -66,12 +67,13 @@ public struct ErrorView: View {
 
 /// A red button variant of the `ErrorView`
 public struct ErrorButtonView: View {
+    /// Tracks whether or not the errors have been expanded
+    @State private var isExpanded: Bool
+
     /// Lazily load descriptions for each of the errors
     private let errorDescriptions: [() -> String]
     /// User-facing warning shown on the button
     private let summary: LocalizedStringKey
-    /// Tracks whether or not the errors have been expanded
-    @State private var isExpanded: Bool
 
     /// Create a `ErrorButtonView` to display multiple errors
     /// - Parameters:

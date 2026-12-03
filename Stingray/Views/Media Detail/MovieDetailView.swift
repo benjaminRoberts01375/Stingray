@@ -12,13 +12,8 @@ import SwiftUI
 // MARK: Main view
 /// A movie's detail screen: logo over backdrop art, with a bottom shelf of metadata, special features, and cast that slides up on focus.
 public struct MovieDetailView: View {
-    /// Movie that contains content to play
-    public let media: any MovieProtocol
-    /// Streaming service the user is using
-    public let streamingService: MediaImageProviding & PlayerProviding & MediaProviding
-
-    /// App navigation, used to push the player
-    @Binding public var navigation: NavigationPath
+    @Environment(SettingsModel.self) private var settings
+    @Environment(ThemeModel.self) private var theme
 
     /// Blurs the backdrop once focus leaves the play button
     @State private var shouldBackgroundBlur: Bool = false
@@ -27,8 +22,13 @@ public struct MovieDetailView: View {
     /// Which element has focus. Drives both the blur and the shelf
     @FocusState private var focus: ButtonType?
 
-    @Environment(SettingsModel.self) private var settings
-    @Environment(ThemeModel.self) private var theme
+    /// App navigation, used to push the player
+    @Binding public var navigation: NavigationPath
+
+    /// Movie that contains content to play
+    public let media: any MovieProtocol
+    /// Streaming service the user is using
+    public let streamingService: MediaImageProviding & PlayerProviding & MediaProviding
 
     public var body: some View {
         ZStack(alignment: .bottom) {
@@ -72,15 +72,15 @@ public struct MovieDetailView: View {
                 .frame(height: 350)
 
                 // Play buttons
-                PlayNavigationView(media: self.media, streamingService: self.streamingService, navigation: $navigation)
+                PlayNavigationView(navigation: $navigation, media: self.media, streamingService: self.streamingService)
                     .id("Play-button-view")
                     .focused($focus, equals: .play)
 
                 // Metadata
                 HStack(alignment: .top) {
-                    MediaOverview(media: self.media)
+                    MediaOverviewView(media: self.media)
                         .focused($focus, equals: .overview)
-                    MediaMetadata(media: self.media)
+                    MediaMetadataView(media: self.media)
                         .focused($focus, equals: .metadata)
                 }
 
@@ -126,15 +126,31 @@ public struct MovieDetailView: View {
 /// Button for beginning playback. Renders a plain button for a single unwatched version, and a menu otherwise, splitting into Resume and
 /// Restart sections once any version has progress.
 fileprivate struct PlayNavigationView: View {
+    @Environment(SettingsModel.self) var settings: SettingsModel
+
+    /// App navigation, used to push the player
+    @Binding var navigation: NavigationPath
+
     /// Movie being played
     public let media: any MovieProtocol
     /// Streaming service used to start playback
     public let streamingService: PlayerProviding & MediaImageProviding
 
-    /// App navigation, used to push the player
-    @Binding var navigation: NavigationPath
-
-    @Environment(SettingsModel.self) var settings: SettingsModel
+    /// Pushes the movie player for one version at a given position.
+    /// - Parameters:
+    ///   - mediaSource: Version to play
+    ///   - startPoint: Where to begin, in seconds. Pass `.zero` to restart
+    func navigateToPlayer(for mediaSource: any MediaSourceProtocol, startPoint: TimeInterval) {
+        self.navigation.append(
+            MoviePlayerViewModel(
+                settingsModel: self.settings,
+                streamingService: self.streamingService,
+                media: media,
+                mediaSource: mediaSource,
+                startTime: CMTimeMakeWithSeconds(startPoint, preferredTimescale: 1)
+            )
+        )
+    }
 
     private func navigate(mediaSource: any MediaSourceProtocol, restart: Bool) {
         self.navigation.append(
@@ -204,22 +220,6 @@ fileprivate struct PlayNavigationView: View {
 
         }
     }
-
-    /// Pushes the movie player for one version at a given position.
-    /// - Parameters:
-    ///   - mediaSource: Version to play
-    ///   - startPoint: Where to begin, in seconds. Pass `.zero` to restart
-    func navigateToPlayer(for mediaSource: any MediaSourceProtocol, startPoint: TimeInterval) {
-        self.navigation.append(
-            MoviePlayerViewModel(
-                settingsModel: self.settings,
-                streamingService: self.streamingService,
-                media: media,
-                mediaSource: mediaSource,
-                startTime: CMTimeMakeWithSeconds(startPoint, preferredTimescale: 1)
-            )
-        )
-    }
 }
 
 /// Types of buttons available on the `MovieDetailView`
@@ -252,9 +252,9 @@ fileprivate enum ButtonType: Hashable {
     VStack(spacing: 20) {
         ForEach(sourceSets.indices, id: \.self) { index in
             PlayNavigationView(
+                navigation: $navigation,
                 media: PreviewMovie(mediaSources: sourceSets[index]),
-                streamingService: PreviewStreamingService(),
-                navigation: $navigation
+                streamingService: PreviewStreamingService()
             )
         }
     }

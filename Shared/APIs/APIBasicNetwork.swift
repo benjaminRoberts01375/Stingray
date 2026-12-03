@@ -108,7 +108,9 @@ public final class JellyfinBasicNetwork: BasicNetworkProtocol {
     private static let jsonEncoder = JSONEncoder()
     /// Reused JSON decoder. Allocating a fresh coder per request is still wasteful
     private static let jsonDecoder = JSONDecoder()
-
+    
+    /// Create a network that connects to a single Jellyfin address
+    /// - Parameter address: URL of the Jellyfin server
     public init(address: URL) {
         self.address = address
         self.appVersion = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0.0"
