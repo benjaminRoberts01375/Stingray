@@ -82,7 +82,7 @@ public struct PersonImageView: View {
                             .accessibilityLabel("Missing person icon")
                             .accessibilityHidden(true)
                             .font(.title)
-                        Text("No image available")
+                        Text("No Image Available")
                             .font(.headline)
                             .multilineTextAlignment(.center)
                     }

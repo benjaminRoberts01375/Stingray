@@ -158,7 +158,7 @@ public struct MediaCardNoImageView: View {
                     .font(.system(size: 48))
                     .foregroundStyle(.secondary)
                     .accessibilityHint("Temporary placeholder for missing image", isEnabled: false)
-                Text("No image available")
+                Text("No Image Available")
                     .multilineTextAlignment(.center)
                     .font(.caption)
                     .foregroundStyle(.secondary)
