@@ -20,6 +20,10 @@ public struct AppleTVCapabilities {
     public let supportsHDR10Plus: Bool
     /// Whether the hardware decodes Dolby Vision
     public let supportsDolbyVision: Bool
+    /// Whether the hardware has an AV1 decoder
+    public let supportsAV1: Bool
+    /// The highest Jellyfin `av1-level` value (AV1 `seq_level_idx`) the hardware decoder handles. 0 when AV1 isn't supported
+    public let maxAV1Level: Int
     /// Apple TV generation id
     public let hardwareModel: String
 
@@ -32,35 +36,53 @@ public struct AppleTVCapabilities {
 
         switch hardwareModel {
         case "AppleTV5,3": // Apple TV HD (4th gen, 2015, A8): no HEVC hardware decoder
-            supportsHEVC = false
-            maxHEVCLevel = 0
-            supportsHDR10 = false
-            supportsHDR10Plus = false
-            supportsDolbyVision = false
+            self.supportsHEVC = false
+            self.maxHEVCLevel = 0
+            self.supportsAV1 = false
+            self.maxAV1Level = 0
+            self.supportsHDR10 = false
+            self.supportsHDR10Plus = false
+            self.supportsDolbyVision = false
         case "AppleTV6,2": // Apple TV 4K (1st gen, 2017, A10X)
-            supportsHEVC = true
-            maxHEVCLevel = 150
-            supportsHDR10 = true
-            supportsHDR10Plus = false
-            supportsDolbyVision = true
+            self.supportsHEVC = true
+            self.maxHEVCLevel = 150
+            self.supportsAV1 = false
+            self.maxAV1Level = 0
+            self.supportsHDR10 = true
+            self.supportsHDR10Plus = false
+            self.supportsDolbyVision = true
         case "AppleTV11,1": // Apple TV 4K (2nd gen, 2021, A12)
-            supportsHEVC = true
-            maxHEVCLevel = 153
-            supportsHDR10 = true
-            supportsHDR10Plus = false
-            supportsDolbyVision = true
+            self.supportsHEVC = true
+            self.maxHEVCLevel = 153
+            self.supportsAV1 = false
+            self.maxAV1Level = 0
+            self.supportsHDR10 = true
+            self.supportsHDR10Plus = false
+            self.supportsDolbyVision = true
         case "AppleTV14,1": // Apple TV 4K (3rd gen, 2022, A15): first Apple TV with HDR10+ decode. Woo!
-            supportsHEVC = true
-            maxHEVCLevel = 153
-            supportsHDR10 = true
-            supportsHDR10Plus = true
-            supportsDolbyVision = true
+            self.supportsHEVC = true
+            self.maxHEVCLevel = 153
+            self.supportsAV1 = false
+            self.maxAV1Level = 0
+            self.supportsHDR10 = true
+            self.supportsHDR10Plus = true
+            self.supportsDolbyVision = true
+        case "AppleTV18,1": // Apple TV 4K (4th gen, 2026, A19): first Apple TV with AV1 decode
+            self.supportsHEVC = true
+            self.maxHEVCLevel = 153
+            self.supportsAV1 = false
+            self.maxAV1Level = 13
+            self.supportsHDR10 = true
+            self.supportsHDR10Plus = true
+            self.supportsDolbyVision = true
         default: // Unreleased hardware, or the Simulator: assume the newest known capability set
-            supportsHEVC = true
-            maxHEVCLevel = 153
-            supportsHDR10 = true
-            supportsHDR10Plus = true
-            supportsDolbyVision = true
+            self.supportsHEVC = true
+            self.maxHEVCLevel = 153
+            self.maxAV1Level = 13
+            self.supportsAV1 = true
+            self.supportsHDR10 = true
+            self.supportsHDR10Plus = true
+            self.supportsDolbyVision = true
         }
         self.hardwareModel = hardwareModel
     }

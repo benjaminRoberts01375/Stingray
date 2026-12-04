@@ -772,8 +772,20 @@ public final class JellyfinAdvancedNetwork: AdvancedNetworkProtocol {
                 if capabilities.supportsHDR10Plus { rangeTypes.append("DOVIWithHDR10Plus") }
             }
 
+            if capabilities.supportsAV1 {
+                var av1RangeTypes = ["SDR"]
+                if capabilities.supportsHDR10 { av1RangeTypes.append("HDR10") }
+                if capabilities.supportsHDR10Plus { av1RangeTypes.append("HDR10Plus") }
+                videoParams.append(contentsOf: [
+                    URLQueryItem(name: "av1-videobitdepth", value: "10"),
+                    URLQueryItem(name: "av1-rangetype", value: av1RangeTypes.joined(separator: ",")),
+                    URLQueryItem(name: "av1-level", value: String(capabilities.maxAV1Level)),
+                    URLQueryItem(name: "av1-profile", value: "main")
+                ])
+            }
+
             videoParams.append(contentsOf: [
-                URLQueryItem(name: "videoCodec", value: "hevc,h264"),
+                URLQueryItem(name: "videoCodec", value: capabilities.supportsAV1 ? "av1,hevc,h264" : "hevc,h264"),
                 URLQueryItem(name: "hevc-videobitdepth", value: "10"),
                 URLQueryItem(name: "hevc-rangetype", value: rangeTypes.joined(separator: ",")),
                 URLQueryItem(name: "hevc-level", value: String(capabilities.maxHEVCLevel)),

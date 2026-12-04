@@ -209,11 +209,11 @@ public struct MediaStreamTests {
         #expect(!stream.isDefault)
     }
 
-    /// Test that AV1 streams ask for a higher bitrate, since they'll be transcoded
+    /// Test that AV1 streams ask for a higher bitrate when the Apple TV can't decode AV1, since they'll be transcoded
     @Test
     public func av1BoostsBitrate() throws {
         let stream = try decode(MediaStream.self, from: #"{"Type": "Video", "BitRate": 1000, "Codec": "av1"}"#)
-        #expect(stream.bitrate == 1750)
+        #expect(stream.bitrate == (AppleTVCapabilities.current.supportsAV1 ? 1000 : 1750))
     }
 }
 

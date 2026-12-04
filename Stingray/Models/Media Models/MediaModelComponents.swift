@@ -500,8 +500,8 @@ public final class MediaStream: Decodable, Equatable, MediaStreamProtocol {
             codec = try container.decodeIfPresent(String.self, forKey: .codec) ?? ""
             isDefault = try container.decodeIfPresent(Bool.self, forKey: .isDefault) ?? false
             bitrate = try container.decodeIfPresent(Int.self, forKey: .bitrate) ?? 10000
-            if codec == "av1" {
-                bitrate = Int(Double(bitrate) * 1.75) // AV1 isn't supported, but it's so good that we need way more bits
+            if codec == "av1" && !AppleTVCapabilities.current.supportsAV1 {
+                bitrate = Int(Double(bitrate) * 1.75) // AV1 isn't broadly supported, but it's so good that we need way more bits
             }
         }
         catch DecodingError.keyNotFound(let key, _) { throw JSONError.missingKey(key.stringValue, "MediaStream") }

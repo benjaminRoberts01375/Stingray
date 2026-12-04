@@ -63,6 +63,7 @@ Configure Stingray to look and feel how you want it.
 - Features
   - Playback
     - Home video support
+    - Apple TV 4k (4th gen) AV1 support
   - Settings
     - Optionally maintain media's sub-folder layout, or flatten sub-folders
     - Show and hide libraries from the UI
