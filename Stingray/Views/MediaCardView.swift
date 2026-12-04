@@ -154,7 +154,7 @@ public struct MediaCardNoImageView: View {
         ZStack {
             Color.gray.opacity(0.15)
             VStack(spacing: 8) {
-                Image(systemName: "photo")
+                Image(systemName: "photo.slash")
                     .font(.system(size: 48))
                     .foregroundStyle(.secondary)
                     .accessibilityHint("Temporary placeholder for missing image", isEnabled: false)
