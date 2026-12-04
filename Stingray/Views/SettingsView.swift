@@ -262,6 +262,7 @@ public struct SettingsView: View {
                                         .frame(maxWidth: .infinity)
                                 }
                                 .buttonStyle(StingrayFormButtonStyle())
+                                .background(.ultraThinMaterial)
                                 .padding(.horizontal, 20) // We're kinda working around a minor StingrayFormButtonStyle limitation
                                 .opacity(isHidden ? 0.4 : 1)
                                 .accessibilityValue(isHidden ? Text("Hidden") : Text("Visible"))
