@@ -136,15 +136,17 @@ fileprivate struct MediaCardAccessibleTextView: View {
     let title: String
 
     var body: some View {
-        Spacer(minLength: 0)
-        Text(self.title)
-            .font(.system(size: 30))
-            .bold()
-            .multilineTextAlignment(.center)
-            .truncationMode(.tail)
-            .foregroundStyle(self.theme.currentTheme.header2)
-            .padding(.horizontal)
-        Spacer(minLength: 0)
+        VStack(spacing: 0) {
+            Spacer(minLength: 0)
+            Text(self.title)
+                .font(.system(size: 30))
+                .bold()
+                .multilineTextAlignment(.center)
+                .truncationMode(.tail)
+                .foregroundStyle(self.theme.currentTheme.header2)
+                .padding(.horizontal)
+            Spacer(minLength: 0)
+        }
     }
 }
 
