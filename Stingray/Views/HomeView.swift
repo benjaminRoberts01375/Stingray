@@ -398,7 +398,7 @@ public struct PersonLoaderView: View {
                                 .contentTransition(.opacity)
                         }
                         .menuStyle(.button)
-                        .buttonStyle(RoleButtonStyle(shapeStyle: self.theme.currentTheme.header2))
+                        .buttonStyle(SecretButtonStyle(shapeStyle: self.theme.currentTheme.header2))
                         if let description = self.person.description {
                             ScrollableTextView(text: description)
                                 .offset(x: -15)

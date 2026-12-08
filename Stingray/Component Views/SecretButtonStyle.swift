@@ -9,7 +9,7 @@ import SwiftUI
 
 /// Shows only the label at rest, and a highlight platter when focused.
 /// The platter extends outside the label so the text stays aligned with its surroundings.
-public struct RoleButtonStyle: ButtonStyle {
+public struct SecretButtonStyle: ButtonStyle {
     @Environment(\.isFocused) private var isFocused
     
     /// Basic SwiftUI button styling
