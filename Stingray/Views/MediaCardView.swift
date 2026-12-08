@@ -168,3 +168,100 @@ public struct MediaCardNoImageView: View {
         }
     }
 }
+
+// MARK: Previews
+// AI Generated
+#if DEBUG
+
+#Preview {
+    let longTitle = "The Extremely Long and Winding Title of a Very Adventurous Film"
+    let padding: CGFloat = 20
+    HStack(alignment: .center, spacing: 40) {
+        VStack(spacing: padding) {
+            MediaCardView(media: .movie(PreviewCardMovie(title: "Sintel")), streamingService: PreviewStreamingService())
+                .fixedSize()
+            Text("Normal Movie")
+        }
+        VStack(spacing: padding) {
+            MediaCardView(media: .movie(PreviewCardMovie(title: longTitle)), streamingService: PreviewStreamingService())
+                .fixedSize()
+            Text("Long Movie Title")
+        }
+        VStack(spacing: padding) {
+            MediaCardView(
+                media: .movie(PreviewCardMovie(title: "Sintel", hasImage: false)),
+                streamingService: PreviewStreamingService()
+            )
+            .fixedSize()
+            Text("Missing Image")
+        }
+        VStack(spacing: padding) {
+            MediaCardView(media: .movie(PreviewCardMovie(title: "Sintel")), streamingService: PreviewStreamingService(), scale: .shelf)
+                .fixedSize()
+            Text("Shelf")
+        }
+        VStack(spacing: padding) {
+            MediaCardView(media: .error(MediaError.unknownMediaType("Preview")), streamingService: PreviewStreamingService())
+                .fixedSize()
+            Text("Error")
+        }
+    }
+    .previewEnvironment()
+    .background(.gray.opacity(0.2)) // For alignment checking
+}
+
+#Preview("Poster Art Disabled") {
+    let longTitle = "The Extremely Long and Winding Title of a Very Adventurous Film"
+    let padding: CGFloat = 20
+    HStack(alignment: .center, spacing: 40) {
+        VStack(spacing: padding) {
+            MediaCardView(media: .movie(PreviewCardMovie(title: "Sintel")), streamingService: PreviewStreamingService())
+            Text("Normal Movie")
+        }
+        VStack(spacing: padding) {
+            MediaCardView(media: .movie(PreviewCardMovie(title: longTitle)), streamingService: PreviewStreamingService())
+            Text("Long Movie Title")
+        }
+    }
+    .fixedSize(horizontal: false, vertical: true)
+    .padding(40)
+    .previewEnvironment(loadThumbnailArt: false)
+}
+
+/// A placeholder movie that can pretend the server has no poster, forwarding its metadata to `PreviewMedia`
+fileprivate final class PreviewCardMovie: MovieProtocol {
+    private let base: PreviewMedia
+    private let hasImage: Bool
+    let mediaSources: [any MediaSourceProtocol] = []
+
+    var id: String { self.base.id }
+    var parentID: String { self.base.parentID }
+    var title: String { self.base.title }
+    var sortTitle: String { self.base.sortTitle }
+    var genres: Set<String> {
+        get { self.base.genres }
+        set { self.base.genres = newValue }
+    }
+    var maturity: String? { self.base.maturity }
+    var releaseDate: Date? { self.base.releaseDate }
+    var duration: Duration? { self.base.duration }
+    var description: String { self.base.description }
+    var people: [any MediaPersonProtocol] { self.base.people }
+    var tagline: String? { self.base.tagline }
+    var imageBlurHashes: (any MediaImagesProtocol)? { self.hasImage ? self.base.imageBlurHashes : nil }
+    var imageTags: (any MediaImagesProtocol)? { self.hasImage ? self.base.imageTags : nil }
+    var specialFeatures: SpecialFeaturesStatus {
+        get { self.base.specialFeatures }
+        set { self.base.specialFeatures = newValue }
+    }
+
+    /// Creates a placeholder movie
+    /// - Parameters:
+    ///   - title: Title of the movie
+    ///   - hasImage: Whether the server has a poster for this movie
+    init(title: String, hasImage: Bool = true) {
+        self.base = PreviewMedia(title: title)
+        self.hasImage = hasImage
+    }
+}
+#endif

@@ -531,6 +531,92 @@ private struct MediaGridView: View {
     }
 }
 
+#if DEBUG
+#Preview("Movies") {
+    ScrollView {
+        FilteredMediaGridView(
+            availableGenres: ["Action", "Adventure", "Comedy", "Drama"],
+            availableMaturityRatings: ["PG", "PG-13", "R"],
+            streamingService: PreviewPosterService(),
+            allMedia: [
+                .movie(PreviewGridMovie(title: "Sintel", poster: "Sintel-poster", genres: ["Adventure"], maturity: "PG")),
+                .movie(PreviewGridMovie(title: "Big Buck Bunny", poster: "BBB-poster", genres: ["Comedy"], maturity: "PG")),
+                .movie(PreviewGridMovie(title: "Tears of Steel", poster: "TOS-poster", genres: ["Action", "Drama"], maturity: "PG-13")),
+                .movie(PreviewGridMovie(title: "Cosmos Laundromat", poster: "Cosmos-poster", genres: ["Drama"], maturity: "R")),
+                .movie(PreviewGridMovie(title: "Spring", poster: "Spring-poster", genres: ["Adventure", "Drama"], maturity: "PG")),
+                .movie(PreviewGridMovie(title: "Agent 327", poster: "Agent-poster", genres: ["Action", "Comedy"], maturity: "PG-13"))
+            ],
+            navigation: .constant(NavigationPath())
+        ) {
+            Button { } label: { Text("Refresh") }
+        }
+    }
+    .previewEnvironment()
+}
+
+#Preview("With Error Card") {
+    ScrollView {
+        FilteredMediaGridView(
+            availableGenres: ["Action"],
+            availableMaturityRatings: ["PG-13"],
+            streamingService: PreviewPosterService(),
+            allMedia: [
+                .movie(PreviewGridMovie(title: "Sintel", poster: "Sintel-poster", genres: ["Action"], maturity: "PG-13")),
+                .error(MediaError.unknownMediaType("Preview"))
+            ],
+            navigation: .constant(NavigationPath())
+        )
+    }
+    .previewEnvironment()
+}
+
+/// Serves a bundled poster by name. `PreviewGridMovie` uses its poster's file name as its ID, so each card gets its own art.
+fileprivate final class PreviewPosterService: MediaImageProviding {
+    public func getImageURL(imageType: MediaImageType, mediaID: String, width: Int) -> URL? {
+        Bundle.main.url(forResource: mediaID, withExtension: "jpg")
+    }
+}
+
+/// A placeholder movie with configurable genres and maturity, forwarding the rest of its metadata to `PreviewMedia`
+fileprivate final class PreviewGridMovie: MovieProtocol {
+    private let base: PreviewMedia
+    /// Bundled poster file name, doubling as the ID so `PreviewPosterService` can find the art
+    let id: String
+    let mediaSources: [any MediaSourceProtocol] = []
+
+    var parentID: String { self.base.parentID }
+    var title: String { self.base.title }
+    var sortTitle: String { self.base.sortTitle }
+    var genres: Set<String> {
+        get { self.base.genres }
+        set { self.base.genres = newValue }
+    }
+    var maturity: String? { self.base.maturity }
+    var releaseDate: Date? { self.base.releaseDate }
+    var duration: Duration? { self.base.duration }
+    var description: String { self.base.description }
+    var people: [any MediaPersonProtocol] { self.base.people }
+    var tagline: String? { self.base.tagline }
+    var imageBlurHashes: (any MediaImagesProtocol)? { self.base.imageBlurHashes }
+    var imageTags: (any MediaImagesProtocol)? { self.base.imageTags }
+    var specialFeatures: SpecialFeaturesStatus {
+        get { self.base.specialFeatures }
+        set { self.base.specialFeatures = newValue }
+    }
+
+    /// Creates a placeholder movie
+    /// - Parameters:
+    ///   - title: Title of the movie
+    ///   - poster: File name of the bundled poster, without extension
+    ///   - genres: Genres the movie belongs to
+    ///   - maturity: Maturity rating of the movie
+    init(title: String, poster: String, genres: Set<String>, maturity: String) {
+        self.id = poster
+        self.base = PreviewMedia(title: title, genres: genres, maturity: maturity)
+    }
+}
+#endif
+
 /// Displays some high-level info about libraries.
 public struct LibraryInfoView: View {
     /// Library to display info for.
