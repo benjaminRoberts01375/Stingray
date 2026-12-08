@@ -86,6 +86,38 @@ public struct AsyncBlurImageView: View {
     }
 }
 
+#Preview {
+    let posterURL = Bundle.main.url(forResource: "Sintel-poster", withExtension: "jpg")
+    let blurHash = "LEHV6nWB2yk8pyo0adR*.7kCMdnj"
+    let blurSize = CGSize(width: 32, height: 48)
+    let frame = CGSize(width: 300, height: 600)
+    let spacing: CGFloat = 120
+
+    HStack(spacing: spacing) {
+        VStack {
+            AsyncBlurImageView(blurHash: blurHash, blurSize: blurSize, imageURL: posterURL)
+                .frame(width: frame.width, height: frame.height)
+                .clipped()
+                .background(.gray.opacity(1))
+            Text("Blur hash + image")
+        }
+        VStack {
+            AsyncBlurImageView(blurHash: blurHash, blurSize: blurSize, imageURL: nil)
+                .frame(width: frame.width, height: frame.height)
+                .clipped()
+                .background(.gray.opacity(1))
+            Text("Blur hash only")
+        }
+        VStack {
+            AsyncBlurImageView(blurHash: nil, blurSize: blurSize, imageURL: posterURL, scaleType: .fit)
+                .frame(width: frame.width, height: frame.height)
+                .clipped()
+                .background(.gray.opacity(1))
+            Text("Image only (fit)")
+        }
+    }
+}
+
 /// Caches decoded blur hash placeholder images and performs the expensive decode off the main actor.
 ///
 /// Blur hash decoding is CPU-heavy. This actor moves the work off the main

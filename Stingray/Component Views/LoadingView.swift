@@ -25,3 +25,10 @@ public struct LoadingView: View {
         else { ProgressView() }
     }
 }
+
+#Preview {
+    VStack {
+        LoadingView("Loading Stuff...")
+        LoadingView()
+    }
+}

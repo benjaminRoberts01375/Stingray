@@ -106,3 +106,18 @@ public struct MarqueeTextView: View {
         .clipped()
     }
 }
+
+#Preview {
+    MarqueeTextView(text: "Some long text that does fit", animate: true, font: .body)
+        .frame(width: 360)
+    MarqueeTextView(text: "Some long text that doesn't fit", animate: false, font: .body)
+        .frame(width: 360)
+    MarqueeTextView(text: "Some long text that scrolls from right to left", animate: true, font: .body)
+        .frame(width: 360)
+    MarqueeTextView(
+        text: "Some super long text that has no business fitting so it needs to scroll really fast to look right-ish kinda. It kinda works",
+        animate: true,
+        font: .body
+    )
+        .frame(width: 360)
+}
