@@ -114,3 +114,38 @@ fileprivate final class ExampleStreamingService: MediaImageProviding {
         return Bundle.main.url(forResource: poster, withExtension: "jpg")
     }
 }
+
+#if DEBUG
+#Preview("Deep Sea") {
+    ThemeExamplePreviewView(theme: ThemeModel(darkTheme: .deepSea, lightTheme: .deepSea, colorScheme: .dark))
+        .previewEnvironment()
+}
+
+#Preview("Beach") {
+    ThemeExamplePreviewView(theme: ThemeModel(darkTheme: .beach, lightTheme: .beach, colorScheme: .light))
+        .previewEnvironment()
+}
+
+#Preview("Synth") {
+    ThemeExamplePreviewView(theme: ThemeModel(darkTheme: .retro, lightTheme: .retro, colorScheme: .dark))
+        .previewEnvironment()
+}
+
+/// Frames a `ThemeExampleView` the way `SupportStingrayView` does, so the preview matches what the user sees
+fileprivate struct ThemeExamplePreviewView: View {
+    /// Theme to show
+    let theme: ThemeModel
+
+    var body: some View {
+        ThemeExampleView()
+            .padding(.vertical)
+            .stingrayBackground()
+            .colorScheme(self.theme.currentTheme.colorScheme)
+            .environment(self.theme)
+            .clipShape(RoundedRectangle(cornerRadius: 20))
+            .shadow(radius: 15)
+            .frame(width: 850, height: 280) // Roughly one of the three stacked examples on the support screen
+            .padding(64)
+    }
+}
+#endif

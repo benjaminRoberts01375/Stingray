@@ -225,3 +225,25 @@ public struct MediaScore {
     /// Title the score is based on
     public let sortTitle: String
 }
+
+#if DEBUG
+// The search text is private state, so these show the screen before anything has been typed
+// I had these made by AI, but they're kinda crap because that's the next update's problem :)
+#Preview("Libraries Loaded") {
+    NavigationStack {
+        SearchView(streamingService: PreviewLibraryService(), navigation: .constant(NavigationPath()))
+    }
+    .stingrayBackground()
+    .ignoresSafeArea()
+    .previewEnvironment()
+}
+
+#Preview("Libraries Loading") {
+    NavigationStack {
+        SearchView(streamingService: PreviewLibraryService(libraryStatus: .loading), navigation: .constant(NavigationPath()))
+    }
+    .stingrayBackground()
+    .ignoresSafeArea()
+    .previewEnvironment()
+}
+#endif

@@ -142,3 +142,63 @@ public struct DashboardView: View {
         }
     }
 }
+
+#if DEBUG
+#Preview("Loaded") {
+    let user = previewUser()
+    let service = PreviewLibraryService(userID: user.id)
+    NavigationStack {
+        DashboardView(
+            navigationPath: .constant(NavigationPath()),
+            deepLinkRequest: .constant(nil),
+            loggedIn: .constant(.loggedIn(service, user)),
+            streamingService: service,
+            user: user,
+            userModel: PreviewUserModel(users: [user])
+        )
+    }
+    .stingrayBackground()
+    .ignoresSafeArea()
+    .previewEnvironment()
+    .environment(PurchasesModel())
+}
+
+#Preview("Loading") {
+    let user = previewUser()
+    NavigationStack {
+        DashboardView(
+            navigationPath: .constant(NavigationPath()),
+            deepLinkRequest: .constant(nil),
+            loggedIn: .constant(.pickingUser),
+            streamingService: PreviewLibraryService(userID: user.id, libraryStatus: .loading),
+            user: user,
+            userModel: PreviewUserModel(users: [user])
+        )
+    }
+    .stingrayBackground()
+    .ignoresSafeArea()
+    .previewEnvironment()
+    .environment(PurchasesModel())
+}
+
+#Preview("Failed to Load Libraries") {
+    let user = previewUser()
+    NavigationStack {
+        DashboardView(
+            navigationPath: .constant(NavigationPath()),
+            deepLinkRequest: .constant(nil),
+            loggedIn: .constant(.pickingUser),
+            streamingService: PreviewLibraryService(
+                userID: user.id,
+                libraryStatus: .complete([], [NetworkError.decodeJSONFailed(nil, url: nil)])
+            ),
+            user: user,
+            userModel: PreviewUserModel(users: [user])
+        )
+    }
+    .stingrayBackground()
+    .ignoresSafeArea()
+    .previewEnvironment()
+    .environment(PurchasesModel())
+}
+#endif

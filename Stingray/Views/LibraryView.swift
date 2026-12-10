@@ -571,35 +571,35 @@ private struct MediaGridView: View {
 }
 
 /// Serves a bundled poster by name. `PreviewGridMovie` uses its poster's file name as its ID, so each card gets its own art.
-fileprivate final class PreviewPosterService: MediaImageProviding {
+public final class PreviewPosterService: MediaImageProviding {
     public func getImageURL(imageType: MediaImageType, mediaID: String, width: Int) -> URL? {
         Bundle.main.url(forResource: mediaID, withExtension: "jpg")
     }
 }
 
 /// A placeholder movie with configurable genres and maturity, forwarding the rest of its metadata to `PreviewMedia`
-fileprivate final class PreviewGridMovie: MovieProtocol {
+public final class PreviewGridMovie: MovieProtocol {
     private let base: PreviewMedia
     /// Bundled poster file name, doubling as the ID so `PreviewPosterService` can find the art
-    let id: String
-    let mediaSources: [any MediaSourceProtocol] = []
+    public let id: String
+    public let mediaSources: [any MediaSourceProtocol] = []
 
-    var parentID: String { self.base.parentID }
-    var title: String { self.base.title }
-    var sortTitle: String { self.base.sortTitle }
-    var genres: Set<String> {
+    public var parentID: String { self.base.parentID }
+    public var title: String { self.base.title }
+    public var sortTitle: String { self.base.sortTitle }
+    public var genres: Set<String> {
         get { self.base.genres }
         set { self.base.genres = newValue }
     }
-    var maturity: String? { self.base.maturity }
-    var releaseDate: Date? { self.base.releaseDate }
-    var duration: Duration? { self.base.duration }
-    var description: String { self.base.description }
-    var people: [any MediaPersonProtocol] { self.base.people }
-    var tagline: String? { self.base.tagline }
-    var imageBlurHashes: (any MediaImagesProtocol)? { self.base.imageBlurHashes }
-    var imageTags: (any MediaImagesProtocol)? { self.base.imageTags }
-    var specialFeatures: SpecialFeaturesStatus {
+    public var maturity: String? { self.base.maturity }
+    public var releaseDate: Date? { self.base.releaseDate }
+    public var duration: Duration? { self.base.duration }
+    public var description: String { self.base.description }
+    public var people: [any MediaPersonProtocol] { self.base.people }
+    public var tagline: String? { self.base.tagline }
+    public var imageBlurHashes: (any MediaImagesProtocol)? { self.base.imageBlurHashes }
+    public var imageTags: (any MediaImagesProtocol)? { self.base.imageTags }
+    public var specialFeatures: SpecialFeaturesStatus {
         get { self.base.specialFeatures }
         set { self.base.specialFeatures = newValue }
     }
@@ -610,7 +610,7 @@ fileprivate final class PreviewGridMovie: MovieProtocol {
     ///   - poster: File name of the bundled poster, without extension
     ///   - genres: Genres the movie belongs to
     ///   - maturity: Maturity rating of the movie
-    init(title: String, poster: String, genres: Set<String>, maturity: String) {
+    public init(title: String, poster: String, genres: Set<String>, maturity: String) {
         self.id = poster
         self.base = PreviewMedia(title: title, genres: genres, maturity: maturity)
     }

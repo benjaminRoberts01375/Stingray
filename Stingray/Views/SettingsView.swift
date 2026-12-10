@@ -432,3 +432,22 @@ public enum SupportedLanguages: CaseIterable {
     /// A locale object from this language
     public var locale: Locale { Locale(identifier: self.languageCode) }
 }
+
+#if DEBUG
+#Preview("Settings") {
+    let user = previewUser()
+    let service = PreviewLibraryService(userID: user.id)
+    NavigationStack {
+        SettingsView(
+            loginState: .constant(.loggedIn(service, user)),
+            userModel: PreviewUserModel(users: [user]),
+            user: user,
+            streamingService: service
+        )
+    }
+    .stingrayBackground()
+    .ignoresSafeArea()
+    .previewEnvironment()
+    .environment(PurchasesModel())
+}
+#endif

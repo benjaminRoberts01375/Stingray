@@ -112,7 +112,7 @@ public struct PersonImageView: View {
 }
 
 /// Cast and crew covering a long, marquee-worthy name and a missing photo
-fileprivate let previewPeople: [any MediaPersonProtocol] = [
+public let previewPeople: [any MediaPersonProtocol] = [
     PreviewPerson(name: "Jane Doe", role: "Captain", hasImage: true),
     PreviewPerson(name: "John Smith", role: "First Mate", hasImage: false),
     PreviewPerson(name: "Maximilian Bartholomew Montgomery-Fitzgerald III", role: "Ship's Navigator and Cartographer", hasImage: true),
@@ -120,26 +120,26 @@ fileprivate let previewPeople: [any MediaPersonProtocol] = [
 ]
 
 /// A placeholder cast or crew member
-fileprivate final class PreviewPerson: MediaPersonProtocol {
-    let id = UUID().uuidString
-    let name: String
-    let role: String
-    let imageHashes: (any MediaImagesProtocol)?
-    let description: String? = nil
+public final class PreviewPerson: MediaPersonProtocol {
+    public let id = UUID().uuidString
+    public let name: String
+    public let role: String
+    public let imageHashes: (any MediaImagesProtocol)?
+    public let description: String? = nil
     
     /// Used to create a preview for a person in a Canvas
     /// - Parameters:
     ///   - name: Name of the person
     ///   - role: Role the person played
     ///   - hasImage: Controls if the person has an image saved
-    init(name: String, role: String, hasImage: Bool) {
+    public init(name: String, role: String, hasImage: Bool) {
         self.name = name
         self.role = role
         self.imageHashes = hasImage ? MediaImages(thumbnail: nil, logo: nil, primary: previewBlurHash) : nil
     }
 
     // Hashable conformance
-    func hash(into hasher: inout Hasher) { hasher.combine(id) }
-    static func == (lhs: PreviewPerson, rhs: PreviewPerson) -> Bool { lhs.id == rhs.id }
+    public func hash(into hasher: inout Hasher) { hasher.combine(id) }
+    public static func == (lhs: PreviewPerson, rhs: PreviewPerson) -> Bool { lhs.id == rhs.id }
 }
 #endif

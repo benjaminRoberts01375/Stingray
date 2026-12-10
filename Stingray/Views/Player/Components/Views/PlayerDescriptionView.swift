@@ -84,3 +84,60 @@ fileprivate struct PlayerDescriptionView: View {
         .availableGlass()
     }
 }
+
+#if DEBUG
+#Preview("Movie") {
+    MoviePlayerDescriptionView(media: PreviewMedia())
+        .frame(height: 350) // Matches the player tab's content size
+        .padding(64)
+        .stingrayBackground()
+        .previewEnvironment()
+}
+
+#Preview("TV Show") {
+    let source = PreviewMediaSource(name: "Episode 2")
+    let episode = PreviewEpisode(
+        title: "The Search Continues",
+        episodeNumber: 2,
+        mediaSources: [source],
+        overview: "With the map in tatters, the crew has to trust a stranger to find the way."
+    )
+    TVPlayerDescriptionView(
+        media: PreviewMedia(title: "Preview Show"),
+        mediaSourceID: source.id,
+        seasons: [PreviewSeason(title: "Season 1", episodes: [episode])]
+    )
+    .frame(height: 350)
+    .padding(64)
+    .stingrayBackground()
+    .previewEnvironment()
+}
+
+#Preview("TV Show - No Episode Description") {
+    TVPlayerDescriptionView(media: PreviewMedia(title: "Preview Show"), mediaSourceID: "missing", seasons: [])
+        .frame(height: 350)
+        .padding(64)
+        .stingrayBackground()
+        .previewEnvironment()
+}
+
+/// A placeholder episode
+fileprivate struct PreviewEpisode: TVEpisodeProtocol {
+    let id = UUID().uuidString
+    let title: String
+    let episodeNumber: Int
+    let mediaSources: [any MediaSourceProtocol]
+    var lastPlayed: Date?
+    let overview: String?
+    let people: [any MediaPersonProtocol] = []
+    let imageBlurHashes: (any MediaImagesProtocol)? = nil
+    let imageTags: (any MediaImagesProtocol)? = nil
+}
+
+/// A placeholder season
+fileprivate struct PreviewSeason: TVSeasonProtocol {
+    let id = UUID().uuidString
+    let title: String
+    var episodes: [any TVEpisodeProtocol]
+}
+#endif

@@ -277,3 +277,38 @@ public struct RainbowTextView: View {
         }
     }
 }
+
+#if DEBUG
+#Preview("Background") {
+    Text("Themed background")
+        .stingrayBackground()
+        .previewEnvironment()
+}
+
+#Preview("Form Buttons") {
+    Form {
+        DoubleButtonView(label: "Normal Double Button", sublabel: "Enabled") { }
+        DoubleButtonView(label: "Destructive Button", sublabel: "", role: .destructive) { }
+        DoubleMenuView(label: "Double Menu", sublabel: "1x") {
+            Button("1x") { }
+            Button("2x") { }
+        }
+    }
+    .stingrayBackground()
+    .previewEnvironment()
+}
+
+#Preview("Available Glass") {
+    Text("Liquid Glass, or a material on older tvOS")
+        .availableGlass()
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background { LinearGradient(colors: [.purple, .orange], startPoint: .topLeading, endPoint: .bottomTrailing) }
+}
+
+#Preview("Rainbow Text") {
+    RainbowTextView(text: "Thanks!")
+        .font(.largeTitle.bold())
+    RainbowTextView(text: "A Really Long Thank You For Your Support As A Developer!")
+        .font(.largeTitle.bold())
+}
+#endif

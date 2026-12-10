@@ -284,3 +284,61 @@ fileprivate struct ProfilePickerUserView: View {
         }
     }
 }
+
+#if DEBUG
+#Preview("Several Profiles") {
+    let users = [
+        previewUser(id: "1", displayName: "Ben"),
+        previewUser(id: "2", displayName: "Emily"),
+        previewUser(id: "3", displayName: "Kai"),
+        previewUser(id: "4", displayName: "Austin")
+    ]
+    NavigationStack {
+        ProfilePickerView(loginState: .constant(.pickingUser), userModel: PreviewUserModel(users: users))
+    }
+    .stingrayBackground()
+    .ignoresSafeArea()
+    .previewEnvironment()
+}
+
+#Preview("No Profiles") {
+    NavigationStack {
+        ProfilePickerView(loginState: .constant(.pickingUser), userModel: PreviewUserModel(users: []))
+    }
+    .stingrayBackground()
+    .ignoresSafeArea()
+    .previewEnvironment()
+}
+
+#Preview("Add Profile Tile") {
+    NavigationStack {
+        AddProfileView(loginState: .constant(.pickingUser), userModel: PreviewUserModel(users: []))
+            .frame(width: ProfilePickerView.optionSize.width, height: ProfilePickerView.optionSize.height)
+    }
+    .stingrayBackground()
+    .ignoresSafeArea()
+    .previewEnvironment()
+}
+
+#Preview("Profile Tile") {
+    let user = previewUser(displayName: "Ben")
+    ProfilePickerUserView(loginState: .constant(.pickingUser), userModel: PreviewUserModel(users: [user]), user: user)
+        .frame(width: ProfilePickerView.optionSize.width, height: ProfilePickerView.optionSize.height)
+        .stingrayBackground()
+        .ignoresSafeArea()
+        .previewEnvironment()
+}
+
+#Preview("Active Profile Tile") {
+    let user = previewUser(displayName: "Ben")
+    ProfilePickerUserView(
+        loginState: .constant(.loggedIn(PreviewLibraryService(userID: user.id), user)),
+        userModel: PreviewUserModel(users: [user]),
+        user: user
+    )
+    .frame(width: ProfilePickerView.optionSize.width, height: ProfilePickerView.optionSize.height)
+    .stingrayBackground()
+    .ignoresSafeArea()
+    .previewEnvironment()
+}
+#endif

@@ -25,3 +25,13 @@ public struct PlayerPeopleView: View {
             .availableGlass()
     }
 }
+
+#if DEBUG
+#Preview("People") {
+    PlayerPeopleView(navigation: .constant(NavigationPath()), people: previewPeople, streamingService: PreviewStreamingService())
+        .frame(height: 800)
+        .padding(64)
+        .stingrayBackground()
+        .previewEnvironment()
+}
+#endif

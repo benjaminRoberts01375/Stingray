@@ -68,7 +68,7 @@ public struct SupportStingrayView: View {
                     else if let error = error { ErrorView(error: error, summary: "Failed to Purchase") }
                     else {
                         switch self.purchases.products {
-                        case .waiting, .fetching: LoadingView()
+                        case .waiting, .fetching: LoadingView("Checking if you're a supporter...")
                         case .ready(let products):
                             if let product = (products.first { $0.id == PurchasesModel.ProductID.supporter.rawValue }) {
                                 VStack {
@@ -108,3 +108,29 @@ public struct SupportStingrayView: View {
         }
     }
 }
+
+#if DEBUG
+// Products can't be faked since StoreKit's `Product` has no public initializer, so only the states that don't need one are previewed
+#Preview("Loading Products") {
+    SupportStingrayView()
+        .stingrayBackground()
+        .ignoresSafeArea()
+        .previewEnvironment()
+        .environment(PurchasesModel())
+}
+
+#Preview("Already a Supporter") {
+    SupportStingrayView()
+        .stingrayBackground()
+        .ignoresSafeArea()
+        .previewEnvironment()
+        .environment(supporterPurchases())
+}
+
+/// Purchases for someone who has already bought the supporter tier
+fileprivate func supporterPurchases() -> PurchasesModel {
+    let purchases = PurchasesModel()
+    purchases.boughtSupporter = true
+    return purchases
+}
+#endif

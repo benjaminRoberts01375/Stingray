@@ -180,3 +180,54 @@ public struct PlayerStreamingStatsView: View {
         }
     }
 }
+
+#if DEBUG
+// There's no real stream to read, so the live numbers stay at zero
+#Preview("Stats") {
+    PlayerStreamingStatsView(vm: PreviewPlayerViewModel())
+        .frame(height: 600)
+        .padding(64)
+        .stingrayBackground()
+        .previewEnvironment()
+}
+
+/// A view model that is playing nothing, but reports stream IDs
+fileprivate final class PreviewPlayerViewModel: AVPlayerViewModelProtocol {
+    let player = AVPlayer()
+    let playerProgress: PlayerProtocol?
+    let mediaSource: any MediaSourceProtocol
+
+    /// Creates a view model with a placeholder media source
+    init() {
+        let source = PreviewMediaSource(name: "Sintel 4K HEVC")
+        self.mediaSource = source
+        self.playerProgress = PreviewPlayerProgress(mediaSource: source)
+    }
+
+    func newPlayer(
+        startTime: CMTime,
+        videoID: StreamTransitionType,
+        audioID: StreamTransitionType,
+        subtitleID: StreamTransitionType,
+        bitrate: Int?
+    ) { }
+    func changeSpeed(_ speed: PlaybackSpeed) { }
+}
+
+/// Placeholder playback progress with fixed stream IDs
+fileprivate final class PreviewPlayerProgress: PlayerProtocol {
+    let player = AVPlayer()
+    let subtitleID: String? = "4"
+    let audioID = "2"
+    let videoID = "1"
+    let bitrate = 20_000_000
+    let mediaSource: any MediaSourceProtocol
+
+    /// Creates progress for a media source
+    /// - Parameter mediaSource: Source that is pretending to play
+    init(mediaSource: any MediaSourceProtocol) { self.mediaSource = mediaSource }
+
+    func start() { }
+    func stop() { }
+}
+#endif

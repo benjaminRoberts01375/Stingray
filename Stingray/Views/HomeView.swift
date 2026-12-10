@@ -136,8 +136,7 @@ fileprivate struct DashboardRowView: View {
     var body: some View {
         VStack(alignment: .leading) {
             switch status {
-            case .empty:
-                EmptyView()
+            case .empty: EmptyView()
             default:
                 Text(self.rowType.name)
                     .font(.title2.bold())
@@ -157,12 +156,10 @@ fileprivate struct DashboardRowView: View {
             }
 
             switch self.status {
-            case .waiting, .retrieving:
-                MediaNavigationLoadingPickerView()
+            case .waiting, .retrieving: MediaNavigationLoadingPickerView()
             case .complete(let newMedia):
                 MediaPickerView(navigation: $navigation, streamingService: self.streamingService, pickerMedia: newMedia)
-            case .empty:
-                EmptyView()
+            case .empty: EmptyView()
             }
         }
         .padding(.vertical)
@@ -559,3 +556,94 @@ public struct LibrariesInfoView: View {
         }
     }
 }
+
+#if DEBUG
+#Preview("Populated") {
+    ScrollView {
+        HomeView(navigation: .constant(NavigationPath()), streamingService: PreviewHomeService(rowsEmpty: false))
+    }
+    .previewEnvironment()
+}
+
+#Preview("Empty Rows") {
+    ScrollView {
+        HomeView(navigation: .constant(NavigationPath()), streamingService: PreviewHomeService(rowsEmpty: true))
+    }
+    .previewEnvironment()
+}
+
+/// Serves bundled posters for every recommendation row, and reports libraries as still loading
+fileprivate final class PreviewHomeService: RecommendationProviding, MediaImageProviding, SystemInfoProviding, LibraryProviding {
+    let serverName: String? = "Preview Server"
+    let serverVersion: String? = "10.10.0"
+    let serviceURL = URL(filePath: "/")
+    let libraryStatus: LibraryStatus = .loading
+    let peopleStatus: PeopleStatus = .unloaded
+
+    /// Whether every row comes back with no media, hiding the rows entirely
+    private let rowsEmpty: Bool
+    private let posters = PreviewPosterService()
+
+    /// Creates a placeholder home service
+    /// - Parameter rowsEmpty: Whether every row should return no media
+    init(rowsEmpty: Bool) { self.rowsEmpty = rowsEmpty }
+
+    /// Builds placeholder movies from the bundled posters
+    private func media(_ posters: [(title: String, poster: String)]) -> [MediaStorage] {
+        if self.rowsEmpty { return [] }
+        return posters.map { .movie(PreviewGridMovie(title: $0.title, poster: $0.poster, genres: ["Adventure"], maturity: "PG")) }
+    }
+
+    func retrieveUpNext() async -> [MediaStorage] {
+        self.media([("Sintel", "Sintel-poster"), ("Big Buck Bunny", "BBB-poster")])
+    }
+
+    func retrieveRecentlyAdded(_ contentType: RecentlyAddedMediaType) async -> [MediaStorage] {
+        self.media([
+            ("Tears of Steel", "TOS-poster"),
+            ("Cosmos Laundromat", "Cosmos-poster"),
+            ("Spring", "Spring-poster"),
+            ("Agent 327", "Agent-poster"),
+            ("Hero", "Hero-poster")
+        ])
+    }
+
+    func getImageURL(imageType: MediaImageType, mediaID: String, width: Int) -> URL? {
+        self.posters.getImageURL(imageType: imageType, mediaID: mediaID, width: width)
+    }
+
+    func resync(library: any LibraryProtocol, flatten: Bool) async { }
+    func retrieveLibraries(flatten: Bool, hiddenLibraryIDs: [String]) async { }
+    func retrievePeople() async { }
+    func lookup(personID: String) -> PersonLookupStatus { .notFound }
+}
+
+#Preview("Row - Populated") {
+    let service = PreviewHomeService(rowsEmpty: false)
+    ScrollView {
+        DashboardRowView(
+            cache: .constant([:]),
+            navigation: .constant(NavigationPath()),
+            rowType: .recentlyAdded,
+            streamingService: service
+        ) {
+            await service.retrieveRecentlyAdded(.all)
+        }
+    }
+    .previewEnvironment()
+}
+
+#Preview("Row - Loading") {
+    DashboardRowView(
+        cache: .constant([:]),
+        navigation: .constant(NavigationPath()),
+        rowType: .nextUp,
+        streamingService: PreviewHomeService(rowsEmpty: false)
+    ) {
+        // Never finishes, so the placeholder cards stay on screen
+        try? await Task.sleep(for: .seconds(3600))
+        return []
+    }
+    .previewEnvironment()
+}
+#endif

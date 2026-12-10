@@ -28,7 +28,7 @@ public struct LogsView: View {
             if let logEntries {
                 if logEntries.isEmpty {
                     Spacer()
-                    Text("No logs available")
+                    Text("No Logs Available")
                     Spacer()
                 }
                 else {
@@ -82,3 +82,29 @@ public struct LogsView: View {
         .padding([.horizontal, .top], 64)
     }
 }
+
+#if DEBUG
+/// Writes an entry at every severity the first time it's read, so the list has something to filter. Logs live for the whole process, so
+/// reading this again doesn't add duplicates
+fileprivate let seededPreviewLogs: Void = {
+    Log.debug("Requested image at /Items/1234/Images/Primary")
+    Log.info("Signing in as Preview User")
+    Log.info("Loaded 2 libraries")
+    Log.warning("Missing key \"Taglines\" in Movie, defaulting to nil")
+    Log.error("Failed to load library \"Shorts\": the server returned an unexpected response")
+    Log.critical("User has purchased the support tier")
+}()
+
+/// Makes sure the sample logs exist before the view reads them
+fileprivate func logsViewWithSeededLogs() -> LogsView {
+    _ = seededPreviewLogs
+    return LogsView()
+}
+
+#Preview("With Logs") {
+    logsViewWithSeededLogs()
+        .stingrayBackground()
+        .ignoresSafeArea()
+        .previewEnvironment()
+}
+#endif

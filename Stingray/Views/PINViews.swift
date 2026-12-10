@@ -192,3 +192,29 @@ public struct PINDeleteView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
+
+#if DEBUG
+#Preview("Setup") {
+    PINSetupView(user: previewUser())
+        .padding(64)
+        .stingrayBackground()
+        .ignoresSafeArea()
+        .previewEnvironment()
+}
+
+#Preview("Entry") {
+    PINEntryView(model: PINModel(for: previewUser(pin: "1234")))
+        .padding(64)
+        .stingrayBackground()
+        .ignoresSafeArea()
+        .previewEnvironment()
+}
+
+#Preview("Delete") {
+    PINDeleteView(user: previewUser(pin: "1234"))
+        .padding(64)
+        .stingrayBackground()
+        .ignoresSafeArea()
+        .previewEnvironment()
+}
+#endif
