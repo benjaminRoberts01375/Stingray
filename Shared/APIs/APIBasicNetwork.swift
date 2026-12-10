@@ -46,8 +46,8 @@ public protocol BasicNetworkProtocol {
 /// Extend to support existing network requests that don't specify a priority. This is put in an extension so that all
 /// `BasicNetworkProtocol`s get the benefit
 public extension BasicNetworkProtocol {
-    /// Convenience wrapper around the priority request function that uses the `.standard` priority. Keeps existing callers working by
-    /// skipping the `priority` param.
+    /// Convenience wrapper around the priority request function that uses the `.standard` priority. Keeps existing callers
+    /// working by skipping the `priority` param.
     func request<T: Decodable>(
         verb: NetworkRequestType,
         path: String,
@@ -119,7 +119,8 @@ public final class JellyfinBasicNetwork: BasicNetworkProtocol {
     }
 
     public func buildAuthHeader(accessToken: String?) -> String {
-        var headerValue = "MediaBrowser Client=\"Stingray\", Device=\"\(deviceName)\", DeviceId=\"\(deviceId)\", Version=\"\(appVersion)\""
+        var headerValue = "MediaBrowser Client=\"Stingray\", Device=\"\(deviceName)\", DeviceId=\"\(deviceId)\"," +
+        "Version=\"\(appVersion)\""
         if let token = accessToken {
             headerValue += ", Token=\"\(token)\""
         }
@@ -136,7 +137,9 @@ public final class JellyfinBasicNetwork: BasicNetworkProtocol {
     ) async throws(NetworkError) -> T {
         // Setup URL with path
         guard let url = self.buildURL(path: path, urlParams: urlParams) else {
-            throw NetworkError.invalidURL("\(self.address.absoluteString) + \(path) + \(urlParams?.debugDescription ?? "No params")")
+            throw NetworkError.invalidURL(
+                "\(self.address.absoluteString) + \(path) + \(urlParams?.debugDescription ?? "No params")"
+            )
         }
 
         Log.debug("Reaching out to \(url.absoluteString)")

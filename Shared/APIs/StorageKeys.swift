@@ -7,8 +7,8 @@
 
 import Foundation
 
-// Where and under which names Stingray keeps its data. Shared with extensions (ex. TopShelf) so they read exactly what the app writes,
-// without depending on the app's models.
+// Where and under which names Stingray keeps its data. Shared with extensions (ex. TopShelf) so they read exactly what the
+// app writes, without depending on the app's models.
 
 /// Available keys for interacting with the permanent storage.
 public enum StorageKeys: RawRepresentable {

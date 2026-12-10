@@ -142,7 +142,7 @@ Configure Stingray to look and feel how you want it.
   - Centralize maximum number of requests in-flight
   - Unify the status types to all use a single type with `typealias`es
   - Set the default build config to Debug instead of Release
-  - Standardize view code layout
+  - Standardize view code layout. Optimized for a 27" display
   - Indentation fixes
 - Testing
   - It begins
