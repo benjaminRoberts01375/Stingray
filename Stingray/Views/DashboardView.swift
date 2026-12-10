@@ -66,7 +66,7 @@ public struct DashboardView: View {
                                     )
                                 }
                             }
-                                label: { Text("Retry") }
+                            label: { Text("Retry") }
                         }
                     }
                     .padding(.vertical)
@@ -97,7 +97,11 @@ public struct DashboardView: View {
                     ForEach(libraries.indices, id: \.self) { index in
                         if !self.settings.hiddenLibraryIDs.contains(libraries[index].id) {
                             Tab(value: libraries[index].id) {
-                                LibraryView(navigation: $navigationPath, library: libraries[index], streamingService: self.streamingService)
+                                LibraryView(
+                                    navigation: $navigationPath,
+                                    library: libraries[index],
+                                    streamingService: self.streamingService
+                                )
                             }
                             label: { Text(libraries[index].title) }
                         }

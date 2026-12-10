@@ -39,7 +39,8 @@ public protocol MediaMetadataProtocol: Identifiable, MetadataProtocol {
 
 /// Media that can have special features. Ex. movies and TV shows, but not home videos.
 public protocol SpecialFeaturesProtocol: AnyObject {
-    /// Tracks if the special features have been fetched. If they have been successfully fetched, they'll available through this variable.
+    /// Tracks if the special features have been fetched. If they have been successfully fetched, they'll available through this
+    /// variable.
     var specialFeatures: SpecialFeaturesStatus { get set }
 }
 
@@ -85,8 +86,8 @@ public protocol SpecialFeatureProtocol: Displayable {
     var mediaSources: [any MediaSourceProtocol] { get }
 }
 
-/// Media contains at least one media source, like different versions of the same movie. Each version of the movie needs their own video,
-/// audio, and subtitle streams, among other information.
+/// Media contains at least one media source, like different versions of the same movie. Each version of the movie needs their own
+/// video, audio, and subtitle streams, among other information.
 public protocol MediaSourceProtocol: Identifiable {
     /// ID provided by the server
     var id: String { get }
@@ -106,8 +107,8 @@ public protocol MediaSourceProtocol: Identifiable {
 
 /// Extend the MediaSourceProtocol to allow for getting similar streams
 extension MediaSourceProtocol {
-    /// Gets a streams based on stream type and title. This is good for having an existing stream for an episode, and finding a similar one
-    /// for the next episode.
+    /// Gets a streams based on stream type and title. This is good for having an existing stream for an episode, and finding a
+    /// similar one for the next episode.
     /// - Parameters:
     ///   - baseStream: Initial stream to pull metadata from.
     ///   - streamType: Desired type of stream.

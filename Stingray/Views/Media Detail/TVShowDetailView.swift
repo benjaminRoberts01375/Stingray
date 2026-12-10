@@ -207,8 +207,8 @@ public struct TVShowDetailView: View {
 }
 
 // MARK: Play button
-/// The play control, targeting whichever episode is up next. Shows a spinner until seasons finish downloading, since the next episode
-/// isn't known before then. Resolves "next up" once at init.
+/// The play control, targeting whichever episode is up next. Shows a spinner until seasons finish downloading, since the next
+/// episode isn't known before then. Resolves "next up" once at init.
 fileprivate struct PlayNavigationView: View {
     @Environment(SettingsModel.self) var settings: SettingsModel
 
@@ -250,7 +250,8 @@ fileprivate struct PlayNavigationView: View {
                         Button { }
                         label: { Label("No Media Sources Available", systemImage: "photo.slash.fill") }
                     }
-                    else if nextUp.mediaSources.count == 1, let mediaSource = nextUp.mediaSources.first { // One source for this episode
+                    // One source for this episode
+                    else if nextUp.mediaSources.count == 1, let mediaSource = nextUp.mediaSources.first {
                         if mediaSource.startPoint == .zero { // Start one media source from the beginning
                             Button { self.navigate(mediaSource: mediaSource, seasons: seasons, restart: true) }
                             label: { Label(nextUp.title, systemImage: "play.fill") }
@@ -311,8 +312,8 @@ fileprivate struct PlayNavigationView: View {
 }
 
 // MARK: Season selector
-/// The season tabs above the episode strip. Selecting a season scrolls the episode strip to its first episode and hands focus over. Only
-/// the active season stays focusable, so left/right movement walks episodes rather than jumping between season tabs.
+/// The season tabs above the episode strip. Selecting a season scrolls the episode strip to its first episode and hands focus
+/// over. Only the active season stays focusable, so left/right movement walks episodes rather than jumping between season tabs.
 fileprivate struct SeasonSelectorView: View {
     /// Season containing the most recently focused episode, used to highlight the active tab
     @State private var lastFocusedSeasonID: String?
@@ -483,7 +484,8 @@ fileprivate struct EpisodeView: View {
             .offset(y: self.isFocused ? -16 : 0)
             .animation(.easeOut(duration: 0.5), value: self.isFocused)
             .onMoveCommand { direction in
-                if direction == .up, let seasonID = (self.seasons.first { $0.episodes.contains { $0.id == self.episode.id } }?.id) {
+                if direction == .up,
+                   let seasonID = (self.seasons.first { $0.episodes.contains { $0.id == self.episode.id } }?.id) {
                     self.focus = .season(seasonID)
                 }
             }
@@ -543,8 +545,8 @@ fileprivate struct EpisodeView: View {
 }
 
 // MARK: Episode thumbnail navigator
-/// An episode's thumbnail as a card button that starts playback from its saved resume point. Episodes without a source do nothing, but
-/// remain focusable so any auto-selections still work, and displayed as unavailable
+/// An episode's thumbnail as a card button that starts playback from its saved resume point. Episodes without a source do
+/// nothing, but remain focusable so any auto-selections still work, and displayed as unavailable
 fileprivate struct EpisodeNavigationView: View {
     @Environment(SettingsModel.self) var settings: SettingsModel
 
@@ -609,8 +611,8 @@ fileprivate struct EpisodeNavigationView: View {
 
 /// Types of buttons available on the `TVShowDetailView`
 ///
-/// Focus on `.play` keeps the bottom shelf hidden and the background sharp; focus on anything else reveals the shelf and blurs the
-/// background. The associated IDs let focus move to one specific season or episode rather than the row as a whole.
+/// Focus on `.play` keeps the bottom shelf hidden and the background sharp; focus on anything else reveals the shelf and
+/// blurs the background. The associated IDs let focus move to one specific season or episode rather than the row as a whole.
 fileprivate enum ButtonType: Hashable {
     /// The play button or play menu
     case play
@@ -665,7 +667,12 @@ fileprivate enum ButtonType: Hashable {
                 ScrollViewReader { proxy in
                     ScrollView(.horizontal) {
                         HStack {
-                            SeasonSelectorView(seasons: seasons, focus: focus, scrollProxy: proxy, highlightedSeasonID: seasons[1].id)
+                            SeasonSelectorView(
+                                seasons: seasons,
+                                focus: focus,
+                                scrollProxy: proxy,
+                                highlightedSeasonID: seasons[1].id
+                            )
                         }
                     }
                     .scrollClipDisabled()
@@ -753,8 +760,8 @@ fileprivate struct PreviewFocusHostView<Content: View>: View {
     var body: some View { self.content($focus, $navigation) }
 }
 
-/// Two seasons of two episodes covering each combination of media sources and overview. Season 1's episodes are playable, season 2's
-/// aren't. Each season's first episode has an overview, its second doesn't.
+/// Two seasons of two episodes covering each combination of media sources and overview. Season 1's episodes are playable,
+/// season 2's aren't. Each season's first episode has an overview, its second doesn't.
 /// - Parameters:
 ///   - startPoint: Resume point of every source, in seconds
 ///   - sourcesPerEpisode: Number of media sources on each playable episode

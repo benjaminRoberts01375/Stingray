@@ -188,8 +188,8 @@ fileprivate struct MediaPickerView: View {
     }
 }
 
-/// Resolves a media ID into the matching detail view. Because libraries stream in over time, a lookup that fails now may succeed later, so
-/// a miss shows a spinner until every library has finished downloading.
+/// Resolves a media ID into the matching detail view. Because libraries stream in over time, a lookup that fails now may
+/// succeed later, so a miss shows a spinner until every library has finished downloading.
 public struct MediaDetailLoaderView: View {
     /// App navigation, forwarded to the resolved detail view
     @Binding public var navigation: NavigationPath

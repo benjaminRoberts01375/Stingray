@@ -53,8 +53,9 @@ public struct SupportStingrayView: View {
                                 .font(.title3)
                                 .bold()
                             Text("""
-                            This really means a lot, and helps keep development and updates free for everyone else. Free and Open Source \
-                            Software (FOSS) is some of the most important software made, and you just did your part to keep it possible.
+                            This really means a lot, and helps keep development and updates free for everyone else. \
+                            Free and Open Source Software (FOSS) is some of the most important software made, \
+                            and you just did your part to keep it possible.
                             """)
                             .multilineTextAlignment(.center)
                             .padding(.vertical)
@@ -110,7 +111,8 @@ public struct SupportStingrayView: View {
 }
 
 #if DEBUG
-// Products can't be faked since StoreKit's `Product` has no public initializer, so only the states that don't need one are previewed
+// Products can't be faked since StoreKit's `Product` has no public initializer, so only the states that don't need one
+// are previewed
 #Preview("Loading Products") {
     SupportStingrayView()
         .stingrayBackground()

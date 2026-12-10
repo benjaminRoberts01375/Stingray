@@ -143,6 +143,7 @@ Configure Stingray to look and feel how you want it.
   - Unify the status types to all use a single type with `typealias`es
   - Set the default build config to Debug instead of Release
   - Standardize view code layout
+  - Indentation fixes
 - Testing
   - It begins
   - SwiftLint support with a couple fewer rules
@@ -164,6 +165,7 @@ Configure Stingray to look and feel how you want it.
 - Tooling
   - It begins
   - Record/replay API tool to capture requests and responses, useful for offline development
+  - All the previews
 
 ## TO-DO List
 

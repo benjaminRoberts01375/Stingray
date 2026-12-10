@@ -57,7 +57,8 @@ public struct ProfilePickerView: View {
 
         // If we're already logged in as this user, reuse the existing streaming service instance
         if case .loggedIn(let existingService, _) = currentLoginState {
-            if existingService.userID == user.id { return currentLoginState } // Return the same state to avoid recreating the service
+            // Return the same state to avoid recreating the service
+            if existingService.userID == user.id { return currentLoginState }
             else if user.pin != nil {  // May require a PIN when switching users
                 pinModel.isPresented = true
                 switch await pinModel.status {

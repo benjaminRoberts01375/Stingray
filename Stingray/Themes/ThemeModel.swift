@@ -45,8 +45,8 @@ public final class ThemeModel: Identifiable {
 }
 
 /// Available themes to choose from.
-/// A light-weight stand-in for the `ThemeProtocol` implementations, so a user's choice can be persisted and compared without building the
-/// theme itself. Cases are `Codable` and saved per user, so they must not be renamed.
+/// A light-weight stand-in for the `ThemeProtocol` implementations, so a user's choice can be persisted and compared without
+/// building the theme itself. Cases are `Codable` and saved per user, so they must not be renamed.
 public enum Themes: Codable, CaseIterable {
     /// Light grayscale, no gradients
     case notesApp

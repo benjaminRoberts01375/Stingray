@@ -49,7 +49,7 @@ public struct TVShowModelTests {
         #expect(show.imageTags?.primary == "p")
         #expect(show.imageBlurHashes?.primary == "hashP")
         guard case .unloaded = show.seasons, case .unloaded = show.specialFeatures
-        else {
+                else {
             Issue.record("Expected seasons and special features to start as .unloaded")
             return
         }
@@ -105,7 +105,7 @@ public struct TVShowModelTests {
     public func nonObjectThrows() {
         let error = #expect(throws: JSONError.self) { try decode(TVShowModel.self, from: "[]") }
         guard case .missingContainer(let key, let object)? = error
-        else {
+                else {
             Issue.record("Expected .missingContainer, got \(String(describing: error))")
             return
         }
@@ -250,7 +250,8 @@ public struct TVSeasonTests {
     @Test
     public func playbackPositionWithoutSources() throws {
         let seasons = try self.seasons(
-            #"{"Id": "1", "Name": "Unaired", "SeasonName": "Season 1", "SeasonId": "s1", "UserData": {"PlaybackPositionTicks": 600000000}}"#
+            #"{"Id": "1", "Name": "Unaired", "SeasonName": "Season 1", "SeasonId": "s1", "# +
+            #""UserData": {"PlaybackPositionTicks": 600000000}}"#
         )
         let episode = try #require(seasons.first?.episodes.first)
 
@@ -298,7 +299,7 @@ public struct TVSeasonTests {
 
         let error = #expect(throws: JSONError.self) { try self.seasons("{\(fields.joined(separator: ", "))}") }
         guard case .missingKey(let missing, let object)? = error
-        else {
+                else {
             Issue.record("Expected .missingKey when \(key) is absent, got \(String(describing: error))")
             return
         }

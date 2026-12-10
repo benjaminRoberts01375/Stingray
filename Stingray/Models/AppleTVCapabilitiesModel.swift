@@ -7,8 +7,8 @@
 
 import Foundation
 
-/// HEVC/HDR decode capabilities for a specific Apple TV hardware generation, used to avoid requesting a codec/profile combination the
-/// Apple TV can't actually play (ex. older Apple TVs lacking Dolby Vision or HDR10+ decode)
+/// HEVC/HDR decode capabilities for a specific Apple TV hardware generation, used to avoid requesting a codec/profile
+/// combination the Apple TV can't actually play (ex. older Apple TVs lacking Dolby Vision or HDR10+ decode)
 public struct AppleTVCapabilities {
     /// Whether the hardware has a HEVC/H.265 decoder at all
     public let supportsHEVC: Bool

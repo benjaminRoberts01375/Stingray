@@ -24,7 +24,7 @@ public protocol RecommendationProviding {
     /// - Parameter contentType: The type of media to retrieve
     /// - Returns: All media found. These are slim versions that lack details like media sources and seasons
     func retrieveRecentlyAdded(_ contentType: RecentlyAddedMediaType) async -> [MediaStorage]
-    
+
     /// Retrieves a list of the media slated for up next
     /// - Returns: All media found. These are slim versions that lack details like media sources and seasons
     func retrieveUpNext() async -> [MediaStorage]
@@ -42,7 +42,8 @@ public protocol SystemInfoProviding {
 
 /// Holds information about the available libraries
 public protocol LibraryProviding {
-    /// Denote the current fetching status of this library. If (partially) complete this holds library data, otherwise may hold an error.
+    /// Denote the current fetching status of this library. If (partially) complete this holds library data,
+    /// otherwise may hold an error.
     var libraryStatus: LibraryStatus { get }
     /// Resync a given library with the server
     /// - Parameters:
@@ -55,13 +56,13 @@ public protocol LibraryProviding {
     ///   - flatten: Should media in sub-folders remain in sub-folders
     ///   - hiddenLibraryIDs: Libraries the user has hidden, which are loaded after the rest
     func retrieveLibraries(flatten: Bool, hiddenLibraryIDs: [String]) async
-    
+
     /// Fetch all the people a server has references to
     func retrievePeople() async
-    
+
     /// Sync status that contains underlying values
     var peopleStatus: PeopleStatus { get }
-    
+
     /// Looks up a person for this server
     /// - Parameter personID: ID of the person
     /// - Returns: Found person if available

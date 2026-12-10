@@ -9,17 +9,17 @@ import Foundation
 
 /// Extend the String type to create a neatly formatted string from Ticks
 extension String {
-     /// Creates a neatly formatted timecode from a time interval.
-     /// The most significant component is never zero-padded, and the hours component is omitted entirely for durations under an hour. Any
-     /// fractional seconds are truncated
-     /// ```swift
-     /// String(duration: 10)   // "0:10"  (10 seconds)
-     /// String(duration: 70)   // "1:10"  (1 minute, 10 seconds)
-     /// String(duration: 600)  // "10:00" (10 minutes)
-     /// String(duration: 3900) // "1:05:00" (1 hour, 5 minutes)
-     /// ```
-     /// - Parameter duration: The length of time to format, in seconds. Negative values are prefixed with a minus sign ("-0:10"). NaN
-     /// and infinite values produce "0:00"
+    /// Creates a neatly formatted timecode from a time interval.
+    /// The most significant component is never zero-padded, and the hours component is omitted entirely for durations under an
+    /// hour. Any fractional seconds are truncated
+    /// ```swift
+    /// String(duration: 10)   // "0:10"  (10 seconds)
+    /// String(duration: 70)   // "1:10"  (1 minute, 10 seconds)
+    /// String(duration: 600)  // "10:00" (10 minutes)
+    /// String(duration: 3900) // "1:05:00" (1 hour, 5 minutes)
+    /// ```
+    /// - Parameter duration: The length of time to format, in seconds. Negative values are prefixed with a minus sign ("-0:10").
+    /// NaN and infinite values produce "0:00"
     public init(from interval: TimeInterval) {
         if !interval.isFinite { // Int(:) can't handle weird cases
             self = "0:00"
@@ -60,7 +60,7 @@ extension String {
     public func pascalCaseToSpaces() -> String {
         // Handle empty strings
         if self.isEmpty { return self }
-        
+
         let characters = Array(self)
         var result = ""
         for (index, character) in characters.enumerated() {
@@ -72,11 +72,11 @@ extension String {
                 let previousIsSpace = characters[index - 1].isWhitespace
                 if !previousIsSpace && (!previousIsUppercase || nextIsLowercase) { result.append(" ") }
             }
-            
+
             // Add to string. Shouldn't be *too* bad since arrays grow by doubling the capacity
             result.append(character)
         }
-        
+
         return result
     }
 }
@@ -90,10 +90,12 @@ extension String {
         let hours = totalSeconds / 3600
         let minutes = (totalSeconds % 3600) / 60
         let sign = duration < .zero && (hours > 0 || minutes > 0) ? "-" : "" // Handle negatives
-        if hours > 0 { self = "\(sign)\(hours)\(hours != 1 ? " hours" : " hour") \(minutes)\(minutes != 1 ? " minutes" : " minute")" }
+        if hours > 0 {
+            self = "\(sign)\(hours)\(hours != 1 ? " hours" : " hour") \(minutes)\(minutes != 1 ? " minutes" : " minute")"
+        }
         else { self = "\(sign)\(minutes)\(minutes != 1 ? " minutes" : " minute")" }
     }
-    
+
     /// A wrapper around the init(duration:) to support nils. Formats a duration into a worded format
     /// - Parameter duration: Duration to convert
     public init?(from duration: Duration?) {
@@ -111,7 +113,7 @@ extension String {
         let formatted = mbps.formatted(.number.precision(.fractionLength(0...6)).grouping(.never)) // Avoids scientific notation
         self = "\(formatted) Mbps"
     }
-    
+
     /// A wrapper around the init(bitrate:) to support nils. Convert bits to megabits per second (printed as Mbps)
     /// - Parameter bitrate: Individual bits. Not megabits
     public init?(bitrate: Int?) {

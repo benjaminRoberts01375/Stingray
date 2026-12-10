@@ -69,7 +69,7 @@ public final class PINModel {
 
     /// Resumed by `finish(_:)`; `nil` whenever nobody is waiting
     private var continuation: CheckedContinuation<Status, Never>?
-    
+
     /// User to test against
     fileprivate var user: UserProtocol
 
@@ -80,7 +80,7 @@ public final class PINModel {
         /// The user did not enter the correct PIN
         case canceled
     }
-    
+
     /// Create a model for storing PIN entry information
     public init(for user: UserProtocol) {
         self.user = user
@@ -106,8 +106,8 @@ public final class PINModel {
 }
 
 /// Prompts for a profile's PIN and reports the outcome back through its `PINModel`.
-/// Reports `.canceled` on disappear so a backing out doesn't leave the awaiting caller suspended forever, and short-circuits to `.success`
-/// when the user has no PIN set.
+/// Reports `.canceled` on disappear so a backing out doesn't leave the awaiting caller suspended forever, and short-circuits to
+/// `.success` when the user has no PIN set.
 public struct PINEntryView: View {
     @Environment(SettingsModel.self) private var settings
 

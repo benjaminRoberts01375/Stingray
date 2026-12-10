@@ -69,7 +69,7 @@ public struct HomeVideoPlayerLauncherView: View {
         LoadingView()
             .onAppear {
                 guard !self.hasLaunched
-                else { return }
+                        else { return }
                 self.hasLaunched = true
                 let vm = MoviePlayerViewModel(
                     settingsModel: self.settings,
@@ -109,7 +109,8 @@ fileprivate struct PlayerViewControllerRepresentableView: UIViewControllerRepres
         )
 
         // Should we kill the current PiP stream because the user is now watching something new?
-        if AVPlayerCoordinator.activePiPCoordinator?.id != nil && self.vm.mediaSource.id != AVPlayerCoordinator.activePiPCoordinator?.id {
+        if AVPlayerCoordinator.activePiPCoordinator?.id != nil &&
+            self.vm.mediaSource.id != AVPlayerCoordinator.activePiPCoordinator?.id {
             Log.info("Killing PiP Coordinator")
             // Stop the previous player to kill PiP
             AVPlayerCoordinator.activePiPCoordinator?.stopPlayer()
@@ -149,7 +150,7 @@ fileprivate struct PlayerViewControllerRepresentableView: UIViewControllerRepres
                     people: self.vm.media.people,
                     streamingService: self.vm.streamingService
                 )
-                    .environment(self.theme)
+                .environment(self.theme)
             )
             peopleTab.title = "People"
             peopleTab.preferredContentSize = CGSize(width: 0, height: 350)

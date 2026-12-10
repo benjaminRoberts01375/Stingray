@@ -191,7 +191,13 @@ public final class JellyfinModel: SystemInfoProviding, LibraryProviding, PlayerP
         do { response = try await networkAPI.login(username: username, password: password) }
         catch { throw AccountErrors.loginFailed(error) }
 
-        return Self.baseLogin(userModel: userModel, settingsModel: settingsModel, response: response, url: url, network: networkAPI)
+        return Self.baseLogin(
+            userModel: userModel,
+            settingsModel: settingsModel,
+            response: response,
+            url: url,
+            network: networkAPI
+        )
     }
 
     /// Log into a Jellyfin server using the quick connect feature
@@ -213,7 +219,13 @@ public final class JellyfinModel: SystemInfoProviding, LibraryProviding, PlayerP
         do { response = try await networkAPI.login(quickConnectSecret: quickConnectSecret) }
         catch { throw QuickConnectErrors.loginFailed(error) }
 
-        return Self.baseLogin(userModel: userModel, settingsModel: settingsModel, response: response, url: url, network: networkAPI)
+        return Self.baseLogin(
+            userModel: userModel,
+            settingsModel: settingsModel,
+            response: response,
+            url: url,
+            network: networkAPI
+        )
     }
 
     /// Handles the business logic of setting up new/existing users
@@ -338,7 +350,8 @@ public final class JellyfinModel: SystemInfoProviding, LibraryProviding, PlayerP
 
             // Start queued requests until all are in flight
             @MainActor func startRequests() {
-                let mediaTypes: [MediaStorage.MediaType] = [.movie, .tvShow, .homeVideo, .collection] + (flatten ? [] : [.subFolder])
+                let mediaTypes: [MediaStorage.MediaType] =
+                [.movie, .tvShow, .homeVideo, .collection] + (flatten ? [] : [.subFolder])
                 while requestsInFlight < self.networkAPI.maxNetworkConnections, let request = requests.next() {
                     let parentID = request.group.id
                     requestsInFlight += 1
@@ -376,7 +389,8 @@ public final class JellyfinModel: SystemInfoProviding, LibraryProviding, PlayerP
                 case .error(let error) where request.retries < maxRetries:
                     // A dropped request usually recovers, so try the page again before showing an error
                     Log.warning(
-                        "Failed to get page \(request.page) of group \(group.id), retry \(request.retries + 1) of \(maxRetries): " +
+                        "Failed to get page \(request.page) of group \(group.id), " +
+                        "retry \(request.retries + 1) of \(maxRetries): " +
                         error.rDescription()
                     )
                     var retry = request
@@ -386,7 +400,8 @@ public final class JellyfinModel: SystemInfoProviding, LibraryProviding, PlayerP
                     Log.warning("Failed to get page \(request.page) of group \(group.id): \(error.rDescription())")
                     // Keep whatever media already arrived, and note what's missing
                     switch group.media {
-                    case .unloaded, .loading: group.media = .complete([], [error]) // Only used on page 1 where we figure out the lib size
+                    case .unloaded, .loading:
+                        group.media = .complete([], [error]) // Only used on page 1 where we figure out the lib size
                     case .partial(let items, let errors): group.media = .partial(items, errors + [error])
                     case .complete(let items, let errors): group.media = .complete(items, errors + [error])
                     }
@@ -400,10 +415,12 @@ public final class JellyfinModel: SystemInfoProviding, LibraryProviding, PlayerP
                             requests.append(PageRequest(group: group, page: remainingPage))
                         }
                     }
-                    // Sub-folders and collections hold media of their own. Track them so they're also completed once everything's in
+                    // Sub-folders and collections hold media of their own. Track them so they're also completed once
+                    // everything's in
                     for media in page.items {
                         switch media {
-                        case .subFolder(let subGroup as any GroupMetadataProtocol), .collection(let subGroup as any GroupMetadataProtocol):
+                        case .subFolder(let subGroup as any GroupMetadataProtocol),
+                                .collection(let subGroup as any GroupMetadataProtocol):
                             groups.append(subGroup)
                             requests.append(PageRequest(group: subGroup, page: 0))
                         case .error, .example, .homeVideo, .movie, .tvShow: break
@@ -452,7 +469,7 @@ public final class JellyfinModel: SystemInfoProviding, LibraryProviding, PlayerP
             }
             return Set(maturity.map { maturity in
                 guard let maturity, maturity != "NR", maturity != "Unknown"
-                else { return "Not Rated" }
+                        else { return "Not Rated" }
                 return maturity
             })
         })
@@ -606,13 +623,15 @@ public final class JellyfinModel: SystemInfoProviding, LibraryProviding, PlayerP
                         self.peopleStatus = failSafe ?
                             .complete(existingPeople, errors + [error]) :
                             .partial(existingPeople, errors + [error])
-                    case .complete(let existingPeople, let errors): self.peopleStatus = .complete(existingPeople, errors + [error])
+                    case .complete(let existingPeople, let errors):
+                        self.peopleStatus = .complete(existingPeople, errors + [error])
                     }
                 case .success(let people):
                     consecutiveFailures = 0
                     switch self.peopleStatus {
                     case .unloaded, .loading:
-                        self.peopleStatus = people.count < groupSize ? .complete(Array(Set(people)), []) : .partial(Array(Set(people)), [])
+                        self.peopleStatus = people.count < groupSize ?
+                            .complete(Array(Set(people)), []) : .partial(Array(Set(people)), [])
                     case .partial(let existingPeople, let errors):
                         // Pages can overlap, so merge through a set to keep each person once
                         let merged = Array(Set(existingPeople).union(people))
@@ -698,8 +717,9 @@ public final class JellyfinModel: SystemInfoProviding, LibraryProviding, PlayerP
                 catch let error as RError {
                     media.specialFeatures = .error(error)
                     Log.warning(
-                            "Failed to load special features: \(LibraryErrors.specialFeaturesFailed(error, media.title).rDescription())"
-                        )
+                        "Failed to load special features: " +
+                        LibraryErrors.specialFeaturesFailed(error, media.title).rDescription()
+                    )
                 }
                 catch {
                     Log.warning(
@@ -727,7 +747,7 @@ public final class JellyfinModel: SystemInfoProviding, LibraryProviding, PlayerP
 
         let sessionID = UUID().uuidString
         guard let videoStream = mediaSource.videoStreams.first(where: { $0.id == videoID })
-        else {
+                else {
             Log.error("No video streams available for \(mediaSource.name) - \(mediaSource.id)")
             return
         }
@@ -744,7 +764,7 @@ public final class JellyfinModel: SystemInfoProviding, LibraryProviding, PlayerP
             title: title,
             subtitle: subtitle
         )
-        else {
+                else {
             Log.error("Failed to generate a player item for \(mediaSource.name) - \(mediaSource.id)")
             return
         }
@@ -817,7 +837,7 @@ public final class JellyfinPlayerProgress: PlayerProtocol {
     private let userSessionID: String
     /// API access token.
     private let accessToken: String
-    
+
     /// Coordinates video playback with the Jellyfin server
     /// - Parameters:
     ///   - player: Player playing media
@@ -875,7 +895,7 @@ public final class JellyfinPlayerProgress: PlayerProtocol {
         self.playerProgressTask = Task { [weak self] in
             while !Task.isCancelled {
                 guard let self = self
-                else { return }
+                        else { return }
 
                 let playbackStatus: PlaybackStatus
                 switch self.player.timeControlStatus {

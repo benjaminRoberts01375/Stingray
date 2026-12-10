@@ -201,7 +201,8 @@ public final class ThemeFrostyLight: ThemeProtocol {
         /// 1/2 the size of the bubble
         public let radius: CGFloat = CGFloat.random(in: 100...500)
         /// Color of the bubble
-        public let color: Color = [.red, .blue, .green, .yellow, .orange, .cyan, .indigo, .mint, .pink, .teal].randomElement() ?? .red
+        public let color: Color = [.red, .blue, .green, .yellow, .orange, .cyan, .indigo, .mint, .pink, .teal]
+            .randomElement() ?? .red
         /// How long the bubble should be shown for
         public let duration: TimeInterval
 

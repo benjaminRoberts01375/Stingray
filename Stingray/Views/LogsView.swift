@@ -84,8 +84,8 @@ public struct LogsView: View {
 }
 
 #if DEBUG
-/// Writes an entry at every severity the first time it's read, so the list has something to filter. Logs live for the whole process, so
-/// reading this again doesn't add duplicates
+/// Writes an entry at every severity the first time it's read, so the list has something to filter. Logs live for the whole
+/// process, so reading this again doesn't add duplicates
 fileprivate let seededPreviewLogs: Void = {
     Log.debug("Requested image at /Items/1234/Images/Primary")
     Log.info("Signing in as Preview User")

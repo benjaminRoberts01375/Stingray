@@ -55,7 +55,7 @@ public struct PlayerStreamingStatsView: View {
               let track = currentItem.tracks.first,
               let accessLog = currentItem.accessLog(),
               let lastEvent = accessLog.events.last
-        else { return }
+                else { return }
 
         // Bits per second
         self.networkThroughput = Int(lastEvent.observedBitrate) // Represents network usage
@@ -73,7 +73,9 @@ public struct PlayerStreamingStatsView: View {
            let formatDescription = try? await assetTrack.load(.formatDescriptions).first {
             let codecType = CMFormatDescriptionGetMediaSubType(formatDescription)
             let fourCC = withUnsafeBytes(of: codecType.bigEndian) { String(bytes: $0, encoding: .ascii) ?? "????" }
-            if fourCC.hasPrefix("hvc") || fourCC.hasPrefix("hev") { self.videoCodec = getHEVCProfile(from: formatDescription) ?? "HEVC" }
+            if fourCC.hasPrefix("hvc") || fourCC.hasPrefix("hev") {
+                self.videoCodec = getHEVCProfile(from: formatDescription) ?? "HEVC"
+            }
             else if fourCC.hasPrefix("avc") { self.videoCodec = getH264Profile(from: formatDescription) ?? "H.264" }
             else { self.videoCodec = fourCC }
         }
@@ -93,8 +95,8 @@ public struct PlayerStreamingStatsView: View {
 
     /// Reads the H.264 profile out of the track's `avcC` configuration atom.
     ///
-    /// AVFoundation exposes no profile API, so the raw atom is read directly. Byte 1 of `avcC` is `AVCProfileIndication`, where the
-    /// values below are the profile numbers from the H.264 spec.
+    /// AVFoundation exposes no profile API, so the raw atom is read directly. Byte 1 of `avcC` is `AVCProfileIndication`,
+    /// where the values below are the profile numbers from the H.264 spec.
     /// - Parameter formatDescription: Format description of the playing video track
     /// - Returns: A display name for the profile, or `nil` if the atom is missing or truncated
     private func getH264Profile(from formatDescription: CMFormatDescription) -> String? {
@@ -102,7 +104,7 @@ public struct PlayerStreamingStatsView: View {
               let atoms = extensions["SampleDescriptionExtensionAtoms"] as? [String: Any],
               let avcC = atoms["avcC"] as? Data,
               avcC.count > 1
-        else { return nil }
+                else { return nil }
 
         switch avcC[1] {
         case 66:  return "H.264 Baseline"
@@ -114,8 +116,8 @@ public struct PlayerStreamingStatsView: View {
 
     /// Reads the HEVC profile out of the track's `hvcC` configuration atom.
     ///
-    /// Byte 1 of `hvcC` packs the general profile space and IDC; a value of `2` is Main 10, which is all Stingray needs to distinguish
-    /// since it only ever requests Main or Main 10.
+    /// Byte 1 of `hvcC` packs the general profile space and IDC; a value of `2` is Main 10, which is all Stingray needs to
+    /// distinguish since it only ever requests Main or Main 10.
     /// - Parameter formatDescription: Format description of the playing video track
     /// - Returns: A display name for the profile, or `nil` if the atom is missing or truncated
     private func getHEVCProfile(from formatDescription: CMFormatDescription) -> String? {
@@ -123,7 +125,7 @@ public struct PlayerStreamingStatsView: View {
               let atoms = extensions["SampleDescriptionExtensionAtoms"] as? [String: Any],
               let hvcC = atoms["hvcC"] as? Data,
               hvcC.count > 1
-        else { return nil }
+                else { return nil }
 
         return hvcC[1] == 2 ? "HEVC Main10" : "HEVC Main"
     }
@@ -164,7 +166,8 @@ public struct PlayerStreamingStatsView: View {
                 Text("Playback Metadata")
                     .font(.title3.bold())
                     .padding(.bottom)
-                Text("Screen Resolution" + ": ").bold() + Text("\(Int(screenResolution.width)) × \(Int(screenResolution.height))px")
+                Text("Screen Resolution" + ": ").bold() +
+                Text("\(Int(screenResolution.width)) × \(Int(screenResolution.height))px")
                 Text("Playback Resolution" + ": ").bold() + Text("\(Int(resolution.width)) × \(Int(resolution.height))px")
                 Text("Framerate" + ": ").bold() + Text("\(String(format: "%.2f", frameRate)) fps")
                 Text("Video Codec" + ": ").bold() + Text(videoCodec)

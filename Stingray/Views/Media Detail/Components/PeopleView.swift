@@ -71,7 +71,11 @@ public struct PersonImageView: View {
                 AsyncBlurImageView(
                     blurHash: blurHash,
                     blurSize: geo.size / 10,
-                    imageURL: self.streamingService.getImageURL(imageType: .primary, mediaID: self.person.id, width: Int(geo.size.width))
+                    imageURL: self.streamingService.getImageURL(
+                        imageType: .primary,
+                        mediaID: self.person.id,
+                        width: Int(geo.size.width)
+                    )
                 )
             }
             else {
@@ -115,7 +119,11 @@ public struct PersonImageView: View {
 public let previewPeople: [any MediaPersonProtocol] = [
     PreviewPerson(name: "Jane Doe", role: "Captain", hasImage: true),
     PreviewPerson(name: "John Smith", role: "First Mate", hasImage: false),
-    PreviewPerson(name: "Maximilian Bartholomew Montgomery-Fitzgerald III", role: "Ship's Navigator and Cartographer", hasImage: true),
+    PreviewPerson(
+        name: "Maximilian Bartholomew Montgomery-Fitzgerald III",
+        role: "Ship's Navigator and Cartographer",
+        hasImage: true
+    ),
     PreviewPerson(name: "Alex Rivera", role: "Director", hasImage: true)
 ]
 
@@ -126,7 +134,7 @@ public final class PreviewPerson: MediaPersonProtocol {
     public let role: String
     public let imageHashes: (any MediaImagesProtocol)?
     public let description: String? = nil
-    
+
     /// Used to create a preview for a person in a Canvas
     /// - Parameters:
     ///   - name: Name of the person

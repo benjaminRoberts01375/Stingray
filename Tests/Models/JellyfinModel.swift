@@ -93,7 +93,8 @@ private final class FakeNetwork: AdvancedNetworkProtocol {
         peopleRequestsInFlight -= 1
 
         // Wrapped the same way the real network does
-        guard let people, !failingPeopleIndices.contains(index) else { throw .gettingPeopleIndex(LibraryErrors.unknown("Dropped"), index) }
+        guard let people, !failingPeopleIndices.contains(index)
+                else { throw .gettingPeopleIndex(LibraryErrors.unknown("Dropped"), index) }
         return Array(people.dropFirst(index).prefix(count))
     }
 
@@ -232,7 +233,13 @@ public struct JellyfinModelTests {
     /// - Returns: A model whose library status is either `.complete` or `.error`
     public func makeModel(flatten: Bool = false) async throws -> JellyfinModel {
         let url = try #require(URL(string: "https://jellyfin.test"))
-        let model = JellyfinModel(response: self.login, serviceURL: url, flattenFolders: flatten, hiddenLibraryIDs: [], network: network)
+        let model = JellyfinModel(
+            response: self.login,
+            serviceURL: url,
+            flattenFolders: flatten,
+            hiddenLibraryIDs: [],
+            network: network
+        )
         while true {
             switch model.libraryStatus {
             case .unloaded, .loading, .partial: await Task.yield()
@@ -265,7 +272,7 @@ public struct JellyfinModelTests {
         let model = try await self.makeModel()
 
         guard case .complete(let libraries, let errors) = model.libraryStatus
-        else {
+                else {
             Issue.record("Expected .complete, got \(model.libraryStatus)")
             return
         }
@@ -280,7 +287,7 @@ public struct JellyfinModelTests {
         let model = try await self.makeModel()
 
         guard model.libraryStatus.failed
-        else {
+                else {
             Issue.record("Expected .complete with no libraries and an error, got \(model.libraryStatus)")
             return
         }
@@ -320,13 +327,13 @@ public struct JellyfinModelTests {
         let model = try await self.makeModel()
 
         guard broken.media.failed
-        else {
+                else {
             Issue.record("Expected the broken library to error, got \(broken.media)")
             return
         }
         #expect(mediaIDs(movies.media) == ["m1"])
         guard case .complete = model.libraryStatus
-        else {
+                else {
             Issue.record("Expected .complete, got \(model.libraryStatus)")
             return
         }
@@ -352,7 +359,8 @@ public struct JellyfinModelTests {
         let movies = try library("movies")
         self.network.libraries = [movies]
         self.network.media = [
-            "movies": try (1...250).map { try movie("m\($0)") } + [try subFolder("empty"), try subFolder("small"), try subFolder("large")],
+            "movies": try (1...250).map { try movie("m\($0)") } +
+            [try subFolder("empty"), try subFolder("small"), try subFolder("large")],
             "empty": [],
             "small": [try movie("s1")],
             "large": try (1...150).map { try movie("l\($0)") }
@@ -401,7 +409,7 @@ public struct JellyfinModelTests {
         _ = try await self.makeModel()
 
         guard case .complete(let items, let errors) = movies.media
-        else {
+                else {
             Issue.record("Expected .complete, got \(movies.media)")
             return
         }
@@ -419,7 +427,7 @@ public struct JellyfinModelTests {
         _ = try await self.makeModel()
 
         guard movies.media.failed
-        else {
+                else {
             Issue.record("Expected .complete with only errors, got \(movies.media)")
             return
         }
@@ -436,7 +444,7 @@ public struct JellyfinModelTests {
         let model = try await self.makeModel()
 
         guard case .found = model.lookup(mediaID: "m1", parentID: "movies")
-        else {
+                else {
             Issue.record("Expected to find m1 in the partly loaded library")
             return
         }
@@ -471,7 +479,7 @@ public struct JellyfinModelTests {
         _ = try await self.makeModel(flatten: false)
 
         guard case .complete(let media, _) = movies.media, case .subFolder(let folder)? = media.first
-        else {
+                else {
             Issue.record("Expected the library to hold a sub-folder, got \(movies.media)")
             return
         }
@@ -484,11 +492,13 @@ public struct JellyfinModelTests {
     public func emptyNestedGroupsBecomeAvailable(flatten: Bool) async throws {
         let movies = try library("movies")
         self.network.libraries = [movies]
-        self.network.media = ["movies": [try subFolder("folder1"), try collection("collection1")], "folder1": [], "collection1": []]
+        self.network.media = [
+            "movies": [try subFolder("folder1"), try collection("collection1")], "folder1": [], "collection1": []
+        ]
         _ = try await self.makeModel(flatten: flatten)
 
         guard case .complete(let media, _) = movies.media
-        else {
+                else {
             Issue.record("Expected the library to be available, got \(movies.media)")
             return
         }
@@ -513,7 +523,7 @@ public struct JellyfinModelTests {
 
         for library in [movies, shows] {
             guard case .complete(let media, _) = library.media, case .collection(let boxSet)? = media.first
-            else {
+                    else {
                 Issue.record("Expected \(library.id) to hold the collection, got \(library.media)")
                 continue
             }
@@ -534,7 +544,7 @@ public struct JellyfinModelTests {
         await model.resync(library: movies, flatten: false)
 
         guard case .complete(let media, _) = movies.media, case .subFolder(let folder)? = media.first
-        else {
+                else {
             Issue.record("Expected the library to hold a sub-folder, got \(movies.media)")
             return
         }
@@ -565,14 +575,14 @@ public struct JellyfinModelTests {
         let resync = Task { await model.resync(library: movies, flatten: false) }
         while self.network.mediaRequestCounts["movies"] != 2 { await Task.yield() } // Wait for the resync's request to start
         guard case .partial = model.libraryStatus
-        else {
+                else {
             Issue.record("Expected .partial while resyncing, got \(model.libraryStatus)")
             return
         }
 
         await resync.value
         guard case .complete = model.libraryStatus
-        else {
+                else {
             Issue.record("Expected .complete after resyncing, got \(model.libraryStatus)")
             return
         }
@@ -585,7 +595,9 @@ public struct JellyfinModelTests {
         let movies = try library("movies")
         self.network.libraries = [movies]
         self.network.media = ["movies": [try movie("m1")]]
-        let model = JellyfinModel(response: self.login, serviceURL: url, flattenFolders: false, hiddenLibraryIDs: [], network: network)
+        let model = JellyfinModel(
+            response: self.login, serviceURL: url, flattenFolders: false, hiddenLibraryIDs: [], network: network
+        )
 
         await model.resync(library: movies, flatten: false)
         while case .loading = model.libraryStatus { await Task.yield() }
@@ -621,7 +633,7 @@ public struct JellyfinModelTests {
         let model = try await self.makeModel()
 
         guard case .found(let media) = model.lookup(mediaID: "s1", parentID: parentID)
-        else {
+                else {
             Issue.record("Expected to find s1")
             return
         }
@@ -636,7 +648,7 @@ public struct JellyfinModelTests {
         let model = try await self.makeModel()
 
         guard case .found(let media) = model.lookup(mediaID: "m1", parentID: "movies")
-        else {
+                else {
             Issue.record("Expected to find m1 inside the sub-folder")
             return
         }
@@ -657,7 +669,7 @@ public struct JellyfinModelTests {
 
         for mediaID in ["m1", "m2"] {
             guard case .found(let media) = model.lookup(mediaID: mediaID, parentID: "movies")
-            else {
+                    else {
                 Issue.record("Expected to find \(mediaID) inside its collection")
                 continue
             }
@@ -673,7 +685,7 @@ public struct JellyfinModelTests {
         let model = try await self.makeModel()
 
         guard case .notFound = model.lookup(mediaID: "missing", parentID: nil)
-        else {
+                else {
             Issue.record("Expected .notFound")
             return
         }
@@ -683,10 +695,12 @@ public struct JellyfinModelTests {
     @Test
     public func lookupWhileLoadingIsTemporarilyNotFound() throws {
         let url = try #require(URL(string: "https://jellyfin.test"))
-        let model = JellyfinModel(response: self.login, serviceURL: url, flattenFolders: false, hiddenLibraryIDs: [], network: network)
+        let model = JellyfinModel(
+            response: self.login, serviceURL: url, flattenFolders: false, hiddenLibraryIDs: [], network: network
+        )
 
         guard case .temporarilyNotFound = model.lookup(mediaID: "m1", parentID: nil)
-        else {
+                else {
             Issue.record("Expected .temporarilyNotFound")
             return
         }
@@ -703,7 +717,7 @@ public struct JellyfinModelTests {
         let model = try await self.makeModel()
 
         guard case .complete(let people, let errors) = model.peopleStatus
-        else {
+                else {
             Issue.record("Expected .complete, got \(model.peopleStatus)")
             return
         }
@@ -718,7 +732,7 @@ public struct JellyfinModelTests {
 
         await model.retrievePeople()
         guard case .complete(let people, let errors) = model.peopleStatus
-        else {
+                else {
             Issue.record("Expected .complete, got \(model.peopleStatus)")
             return
         }
@@ -735,7 +749,7 @@ public struct JellyfinModelTests {
 
         await model.retrievePeople()
         guard case .complete(let people, let errors) = model.peopleStatus
-        else {
+                else {
             Issue.record("Expected .complete, got \(model.peopleStatus)")
             return
         }
@@ -764,14 +778,14 @@ public struct JellyfinModelTests {
 
         await model.retrievePeople()
         guard case .complete(let people, let errors) = model.peopleStatus
-        else {
+                else {
             Issue.record("Expected .complete, got \(model.peopleStatus)")
             return
         }
         #expect(people.count == 300) // Pages 0 and 400
         #expect(errors.count == 1)
         guard case .gettingPeopleIndex(_, 200)? = errors.first as? LibraryErrors
-        else {
+                else {
             Issue.record("Expected the network's error for page 200 as-is, got \(errors)")
             return
         }
@@ -787,7 +801,7 @@ public struct JellyfinModelTests {
 
         await model.retrievePeople()
         guard case .complete(let people, let errors) = model.peopleStatus
-        else {
+                else {
             Issue.record("Expected .complete, got \(model.peopleStatus)")
             return
         }
@@ -803,7 +817,7 @@ public struct JellyfinModelTests {
 
         await model.retrievePeople()
         guard case .complete(let people, let errors) = model.peopleStatus
-        else {
+                else {
             Issue.record("Expected .complete after failing safe, got \(model.peopleStatus)")
             return
         }
@@ -813,13 +827,14 @@ public struct JellyfinModelTests {
         #expect(self.network.peopleRequestIndices.count == maxInFlight + 4)
         #expect(errors.count == maxInFlight + 4) // Requests still in flight when failing safe are recorded too
         guard case .notFound = model.lookup(personID: "p1")
-        else {
+                else {
             Issue.record("Expected .notFound once syncing has failed safe")
             return
         }
     }
 
-    /// Test that pages failing after some people have arrived still trip the fail safe and complete, keeping the people that arrived
+    /// Test that pages failing after some people have arrived still trip the fail safe and complete, keeping the people that
+    /// arrived
     @Test
     public func failingLaterPeopleRequestsStop() async throws {
         self.network.people = try (1...5_000).map { try person("p\($0)") }
@@ -828,7 +843,7 @@ public struct JellyfinModelTests {
 
         await model.retrievePeople()
         guard case .complete(let people, let errors) = model.peopleStatus
-        else {
+                else {
             Issue.record("Expected .complete after failing safe, got \(model.peopleStatus)")
             return
         }
@@ -843,7 +858,7 @@ public struct JellyfinModelTests {
         let model = try await self.makeModel() // No libraries, so people are never synced
 
         guard case .temporarilyNotFound = model.lookup(personID: "p1")
-        else {
+                else {
             Issue.record("Expected .temporarilyNotFound")
             return
         }
@@ -854,25 +869,26 @@ public struct JellyfinModelTests {
     public func personLookupDuringAndAfterSync() async throws {
         self.network.people = try (1...300).map { try person("p\($0)") }
         let lastFirstBatchIndex = (self.network.maxNetworkConnections - 1) * 200
-        self.network.heldPeopleIndices = Set(stride(from: 200, through: lastFirstBatchIndex, by: 200)) // Only the first page responds
+        // Only the first page responds
+        self.network.heldPeopleIndices = Set(stride(from: 200, through: lastFirstBatchIndex, by: 200))
         let model = try await self.makeModel()
 
         let sync = Task { await model.retrievePeople() }
         while peopleIDs(model.peopleStatus) == nil { await Task.yield() }
 
         guard case .partial = model.peopleStatus
-        else {
+                else {
             Issue.record("Expected .partial while syncing, got \(model.peopleStatus)")
             return
         }
         guard case .found(let synced) = model.lookup(personID: "p1")
-        else {
+                else {
             Issue.record("Expected to find p1 from the first page")
             return
         }
         #expect(synced.id == "p1")
         guard case .temporarilyNotFound = model.lookup(personID: "p250")
-        else {
+                else {
             Issue.record("Expected p250 to be .temporarilyNotFound while syncing")
             return
         }
@@ -881,13 +897,13 @@ public struct JellyfinModelTests {
         await sync.value
 
         guard case .found(let late) = model.lookup(personID: "p250")
-        else {
+                else {
             Issue.record("Expected to find p250 after syncing")
             return
         }
         #expect(late.id == "p250")
         guard case .notFound = model.lookup(personID: "missing")
-        else {
+                else {
             Issue.record("Expected .notFound after syncing")
             return
         }
@@ -935,7 +951,7 @@ public struct JellyfinModelTests {
         model.getExtraMediaData(for: show, priority: .high)
         await waitForSeasons()
         guard case .error = show.seasons
-        else {
+                else {
             Issue.record("Expected .error after a failed load, got \(show.seasons)")
             return
         }
@@ -944,7 +960,7 @@ public struct JellyfinModelTests {
         model.getExtraMediaData(for: show, priority: .high)
         await waitForSeasons()
         guard case .complete = show.seasons
-        else {
+                else {
             Issue.record("Expected .complete after retrying, got \(show.seasons)")
             return
         }
@@ -953,7 +969,8 @@ public struct JellyfinModelTests {
 
     // MARK: Playback
 
-    /// Test that starting playback while a session is still running ends that session, rather than leaving it reporting to the server
+    /// Test that starting playback while a session is still running ends that session, rather than leaving it reporting to the
+    /// server
     @Test
     public func playbackStartEndsPreviousSession() async throws {
         let source = try decode(MediaSource.self, from: """
@@ -980,7 +997,7 @@ public struct JellyfinModelTests {
 
         // Wait for both sessions to report they've started, plus the first one's stop
         for _ in 0..<100 where self.network.playbackReports.filter({ $0.status == .play }).count < 2 ||
-            !self.network.playbackReports.contains(where: { $0.status == .stop }) {
+        !self.network.playbackReports.contains(where: { $0.status == .stop }) {
             await Task.yield()
         }
         let sessions = self.network.playbackReports.filter { $0.status == .play }.map(\.sessionID)

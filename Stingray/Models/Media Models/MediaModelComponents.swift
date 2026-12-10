@@ -8,7 +8,8 @@
 import Foundation
 
 /// A basic wrapper around media types for quickly determining what type of media is presented. These are meant to be quite finely
-/// defined, so a home video is separate from a home video, libraries are separate from playlists which are separate from collections, etc.
+/// defined, so a home video is separate from a home video, libraries are separate from playlists which are separate from
+/// collections, etc.
 @dynamicMemberLookup // Thanks AI for this little tip
 public enum MediaStorage: Decodable, Hashable {
     /// Holds some movie type
@@ -53,7 +54,7 @@ public enum MediaStorage: Decodable, Hashable {
         case .subFolder, .collection, .error: return nil
         }
     }
-    
+
     /// Returns true if this media is a group of other media
     public var isGroup: Bool {
         switch self {
@@ -102,8 +103,8 @@ public enum MediaStorage: Decodable, Hashable {
     public static func == (lhs: MediaStorage, rhs: MediaStorage) -> Bool { lhs.id == rhs.id }
     public func hash(into hasher: inout Hasher) { hasher.combine(self.media?.id) }
 
-    /// Creates the matching media type from JSON. Media that is an unknown type or fails to decode becomes `.error` rather than throwing,
-    /// so a single bad item doesn't take down the rest of a response.
+    /// Creates the matching media type from JSON. Media that is an unknown type or fails to decode becomes `.error` rather than
+    /// throwing, so a single bad item doesn't take down the rest of a response.
     /// - Parameter decoder: JSON decoder
     /// - throws: `JSONError` if the media's type can't be determined at all.
     public init(from decoder: Decoder) throws(JSONError) {
@@ -369,7 +370,8 @@ public final class SpecialFeature: SpecialFeatureProtocol, Decodable {
         self.imageTags = try container.decodeIfPresent(MediaImages.self, forKey: .imageTags)
     }
 
-    /// Formats each feature's type for display (ex. "BehindTheScenes" -> "Behind The Scenes"), then groups the features by that type.
+    /// Formats each feature's type for display (ex. "BehindTheScenes" -> "Behind The Scenes"), then groups the features by that
+    /// type.
     /// - Parameter specialFeatures: Special features to group.
     /// - Returns: One array per feature type.
     public static func formatAndGroup(_ specialFeatures: [SpecialFeature]) -> [[any SpecialFeatureProtocol]] {
@@ -423,8 +425,8 @@ public final class MediaSource: Decodable, MediaSourceProtocol {
     }
 
     /// Create a `MediaSource` from JSON.
-    /// Splits the server's single `MediaStreams` array into video, audio, and subtitle collections, and marks the server's default audio
-    ///  stream so playback can start on the right track.
+    /// Splits the server's single `MediaStreams` array into video, audio, and subtitle collections, and marks the
+    /// server's default audio stream so playback can start on the right track.
     /// - Parameter decoder: JSON decoder
     public init(from decoder: Decoder) throws(JSONError) {
         do {
@@ -484,8 +486,8 @@ public final class MediaStream: Decodable, Equatable, MediaStreamProtocol {
     }
 
     /// Create a `MediaStream` from JSON.
-    /// Bitrate is inflated for AV1, which the Apple TV cannot decode: the stream will be transcoded, so it needs a higher target bitrate
-    /// to come out looking comparable.
+    /// Bitrate is inflated for AV1, which the Apple TV cannot decode: the stream will be transcoded, so it needs a higher target
+    /// bitrate to come out looking comparable.
     /// - Parameter decoder: JSON decoder
     public init(from decoder: Decoder) throws(JSONError) {
         do {

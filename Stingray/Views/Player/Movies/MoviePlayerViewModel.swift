@@ -9,8 +9,9 @@ import AVFoundation
 import SwiftUI
 
 /// Drives playback for a movie or a special feature.
-/// Jellyfin has no concept of switching tracks on a live stream, so every subtitle, audio, video, or bitrate change tears the stream down
-/// and builds a new one via `newPlayer(...)`. Identity is the media source ID, which is what makes it usable as a `NavigationPath` value.
+/// Jellyfin has no concept of switching tracks on a live stream, so every subtitle, audio, video, or bitrate change tears the
+/// stream down and builds a new one via `newPlayer(...)`. Identity is the media source ID, which is what makes it usable
+/// as a `NavigationPath` value.
 @Observable
 public final class MoviePlayerViewModel: AVPlayerViewModelProtocol, Hashable {
     /// User settings, read for subtitles, bitrate, and speed, and written back when the viewer changes them mid-playback
@@ -37,7 +38,9 @@ public final class MoviePlayerViewModel: AVPlayerViewModelProtocol, Hashable {
     /// Current player progress
     public private(set) var playerProgress: PlayerProtocol?
 
-    public static func == (lhs: MoviePlayerViewModel, rhs: MoviePlayerViewModel) -> Bool { lhs.mediaSource.id == rhs.mediaSource.id }
+    public static func == (lhs: MoviePlayerViewModel, rhs: MoviePlayerViewModel) -> Bool {
+        lhs.mediaSource.id == rhs.mediaSource.id
+    }
 
     public func hash(into hasher: inout Hasher) { hasher.combine(media.id) }
 
@@ -72,8 +75,12 @@ public final class MoviePlayerViewModel: AVPlayerViewModelProtocol, Hashable {
 
         self.newPlayer(
             startTime: startTime ?? .zero,
-            videoID: .newID(self.mediaSource.videoStreams.first { $0.isDefault }?.id ?? (self.mediaSource.videoStreams.first?.id ?? "0")),
-            audioID: .newID(self.mediaSource.audioStreams.first { $0.isDefault }?.id ?? (self.mediaSource.audioStreams.first?.id ?? "1")),
+            videoID: .newID(
+                self.mediaSource.videoStreams.first { $0.isDefault }?.id ?? (self.mediaSource.videoStreams.first?.id ?? "0")
+            ),
+            audioID: .newID(
+                self.mediaSource.audioStreams.first { $0.isDefault }?.id ?? (self.mediaSource.audioStreams.first?.id ?? "1")
+            ),
             subtitleID: .newID(subtitleID),
             bitrate: settingsModel.bitrate
         )
@@ -139,8 +146,8 @@ public final class MoviePlayerViewModel: AVPlayerViewModelProtocol, Hashable {
 
     /// Pauses playback and tells the server this session is over, and drops `playerProgress`
     ///
-    /// Also clears `startPoint` back to `0` when playback stopped before 10% or past 90% of the runtime, so a finished movie shows a plain
-    /// play button instead of offering to resume in the credits.
+    /// Also clears `startPoint` back to `0` when playback stopped before 10% or past 90% of the runtime, so a finished
+    /// movie shows a plain play button instead of offering to resume in the credits.
     public func stopPlayer() {
         player.pause()
         self.playerProgress = nil

@@ -100,8 +100,12 @@ fileprivate struct SpecialFeaturesRowView: View {
                             }
                             label: {
                                 VStack(spacing: 0) {
-                                    MediaArtView(media: specialFeature, streamingService: self.streamingService, title: mediaSource.name)
-                                        .frame(maxHeight: 250)
+                                    MediaArtView(
+                                        media: specialFeature,
+                                        streamingService: self.streamingService,
+                                        title: mediaSource.name
+                                    )
+                                    .frame(maxHeight: 250)
                                     if self.settings.loadThumbnailArt {
                                         Spacer(minLength: 0)
                                         Text(mediaSource.name)

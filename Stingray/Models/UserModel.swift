@@ -39,7 +39,7 @@ public protocol UserModelProtocol: AnyObject {
         id: String,
         displayName: String
     ) -> User
-    
+
     /// Reset the user's settings to default
     /// - Parameter user: User to reset
     func reset(user: UserProtocol)
@@ -52,8 +52,8 @@ public protocol UserProtocol: AnyObject, Codable {
     /// Hands the user the storage it saves itself to whenever it changes. Pass `nil` to stop the user from saving.
     /// - Parameter storage: Storage to write changes to
     func attach(storage: UserStorageProtocol?)
-    /// Copies another instance's settings onto this one without writing them back to storage. By mutating in place, we don't have to worry
-    /// about views holding stale data.
+    /// Copies another instance's settings onto this one without writing them back to storage. By mutating in place,
+    /// we don't have to worry about views holding stale data.
     /// - Parameter newUser: Apply one user's settings to another
     func apply(from newUser: any UserProtocol)
 
@@ -160,7 +160,7 @@ public final class UserModel: UserModelProtocol {
             // Inactive profiles are re-read from storage whenever they're shown, so only the live one needs refreshing
             guard id == self.activeUser?.id, let activeUser = self.activeUser else { return }
             guard let updatedUser = self.storage.getUser(userID: id)
-            else {
+                    else {
                 // Either the profile was removed elsewhere or the payload didn't decode
                 Log.warning("Could not reload user \(id) after an external change, so the in-memory copy was kept")
                 return
@@ -294,7 +294,9 @@ public final class User: UserProtocol, Codable, Identifiable, Hashable {
         if self.lightTheme != newUser.lightTheme { self.lightTheme = newUser.lightTheme }
         if self.playbackSpeed != newUser.playbackSpeed { self.playbackSpeed = newUser.playbackSpeed }
         if self.loadThumbnailArt != newUser.loadThumbnailArt { self.loadThumbnailArt = newUser.loadThumbnailArt }
-        if self.loadMediaBackgroundArt != newUser.loadMediaBackgroundArt { self.loadMediaBackgroundArt = newUser.loadMediaBackgroundArt }
+        if self.loadMediaBackgroundArt != newUser.loadMediaBackgroundArt {
+            self.loadMediaBackgroundArt = newUser.loadMediaBackgroundArt
+        }
         if self.replaceLogosWithText != newUser.replaceLogosWithText { self.replaceLogosWithText = newUser.replaceLogosWithText }
         if self.preferredLangauge != newUser.preferredLangauge { self.preferredLangauge = newUser.preferredLangauge }
         if self.searchEpisodeTitles != newUser.searchEpisodeTitles { self.searchEpisodeTitles = newUser.searchEpisodeTitles }
@@ -310,7 +312,7 @@ public final class User: UserProtocol, Codable, Identifiable, Hashable {
         // A small hacky state thing to prevent posting changes to the cloud when it's the cloud that started the change
         guard !self.isApplyingExternalChange else { return }
         guard let storage = self.storage
-        else {
+                else {
             Log.warning("User \(self.id) changed before being attached to storage, so the change was not saved")
             return
         }

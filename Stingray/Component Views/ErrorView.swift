@@ -29,7 +29,7 @@ public struct ErrorView: View {
         self.summary = summary
         self.isExpanded = isExpanded
     }
-    
+
     /// Shows a large red banner error
     /// - Parameters:
     ///   - errors: Errors that triggered the banner
@@ -153,7 +153,9 @@ public struct ErrorMultiExpandedView: View {
 #Preview("Single Expanded Sheet") {
     ErrorView(error: NetworkError.decodeJSONFailed(nil, url: nil), summary: "Stingray went kaplooey")
         .sheet(isPresented: .constant(true)) {
-            ErrorExpandedView(errorDesc: NetworkError.decodeJSONFailed(JSONError.missingKey("Nerd", "Preview"), url: nil).rDescription)
+            ErrorExpandedView(
+                errorDesc: NetworkError.decodeJSONFailed(JSONError.missingKey("Nerd", "Preview"), url: nil).rDescription
+            )
         }
 }
 

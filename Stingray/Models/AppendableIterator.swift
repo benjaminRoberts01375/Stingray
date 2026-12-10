@@ -7,8 +7,8 @@
 
 import Foundation
 
-/// An iterator over a growable buffer. Elements can be appended at any time, including mid-iteration. `next()` returns `nil` only once
-/// everything appended so far is consumed. AI generated - hand altered
+/// An iterator over a growable buffer. Elements can be appended at any time, including mid-iteration. `next()` returns `nil`
+/// only once everything appended so far is consumed. AI generated - hand altered
 public final class AppendableIterator<Element>: IteratorProtocol, Sequence {
     /// Current data in the iterator
     public private(set) var storage: [Element]
@@ -27,7 +27,7 @@ public final class AppendableIterator<Element>: IteratorProtocol, Sequence {
     public init<S: Sequence>(_ initial: S) where S.Element == Element {
         self.storage = Array(initial)
     }
-    
+
     /// Create a blank `AppendableIterator`
     public convenience init() { self.init([]) }
 

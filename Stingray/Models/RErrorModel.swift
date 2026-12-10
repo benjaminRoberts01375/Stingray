@@ -9,7 +9,8 @@ import StoreKit
 
 /// Different ways JSON can have an error.
 public enum JSONError: RError {
-    /// Denotes a missing entry in a given JSON object. First `String` denotes the key, and the second `String` denotes the object's name
+    /// Denotes a missing entry in a given JSON object. First `String` denotes the key, and the second `String` denotes
+    /// the object's name
     case missingKey(String, String)
     /// Denotes a missing JSON object within another JSON object. First `String` denotes the key,
     /// and the second `String` denotes the object's name
@@ -347,7 +348,8 @@ public enum StoreErrors: RError {
         switch self {
         case .purchaseFailed(let product, let err): return "Failed to purchase \(product.id): \(err.localizedDescription)"
         case .purchasesUpdated: return "Apple changed the purchases API and added a case"
-        case .tamperedPurchase(let product, let err): return "Purchasing \(product.id) could not be verified: \(err.localizedDescription)"
+        case .tamperedPurchase(let product, let err):
+            return "Purchasing \(product.id) could not be verified: \(err.localizedDescription)"
         case .productUnavailable: return "This product is unavailable"
         case .productsUnavailable(let err): return "All products are unavailable: \(err.localizedDescription)"
         case .productsStillLoading: return "Products are still loading"

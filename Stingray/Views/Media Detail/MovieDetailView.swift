@@ -10,7 +10,8 @@ import BlurHashKit
 import SwiftUI
 
 // MARK: Main view
-/// A movie's detail screen: logo over backdrop art, with a bottom shelf of metadata, special features, and cast that slides up on focus.
+/// A movie's detail screen: logo over backdrop art, with a bottom shelf of metadata, special features, and cast that slides up
+/// on focus.
 public struct MovieDetailView: View {
     @Environment(SettingsModel.self) private var settings
     @Environment(ThemeModel.self) private var theme
@@ -123,8 +124,8 @@ public struct MovieDetailView: View {
 }
 
 // MARK: Play button
-/// Button for beginning playback. Renders a plain button for a single unwatched version, and a menu otherwise, splitting into Resume and
-/// Restart sections once any version has progress.
+/// Button for beginning playback. Renders a plain button for a single unwatched version, and a menu otherwise, splitting
+/// into Resume and Restart sections once any version has progress.
 fileprivate struct PlayNavigationView: View {
     @Environment(SettingsModel.self) var settings: SettingsModel
 

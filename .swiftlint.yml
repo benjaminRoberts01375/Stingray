@@ -53,7 +53,7 @@ opt_in_rules:
 
 # Rules
 line_length:
-  warning: 140
+  warning: 130
   error: 240
 
 trailing_semicolon: error

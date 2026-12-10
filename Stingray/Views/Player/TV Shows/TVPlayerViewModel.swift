@@ -10,9 +10,10 @@ import SwiftUI
 
 /// Drives playback for one episode of a TV show, including moving between episodes.
 ///
-/// Jellyfin has no concept of switching tracks on a live stream, so every subtitle, audio, video, or bitrate change tears the stream down
-/// and builds a new one via `newPlayer(...)`. Holds all seasons so it can autoplay, skip, and populate the episode picker without a
-/// round trip. Identity is the media source ID, which is what makes it usable as a `NavigationPath` value.
+/// Jellyfin has no concept of switching tracks on a live stream, so every subtitle, audio, video, or bitrate change tears the
+/// stream down and builds a new one via `newPlayer(...)`. Holds all seasons so it can autoplay, skip, and populate the
+/// episode picker without a round trip. Identity is the media source ID, which is what makes it usable as a
+/// `NavigationPath` value.
 @Observable
 public final class TVPlayerViewModel: AVPlayerViewModelProtocol, Hashable {
     /// Player with formatted URL already set
@@ -24,7 +25,8 @@ public final class TVPlayerViewModel: AVPlayerViewModelProtocol, Hashable {
     /// Quickly get the media source from the media source ID
     public var mediaSource: any MediaSourceProtocol
 
-    /// User settings, read for subtitles, bitrate, autoplay, and speed, and written back when the viewer changes them mid-playback
+    /// User settings, read for subtitles, bitrate, autoplay, and speed, and written back when the viewer changes them
+    /// mid-playback
     public private(set) var settingsModel: SettingsModel
 
     /// Current player progress (exposed for observation)
@@ -82,8 +84,12 @@ public final class TVPlayerViewModel: AVPlayerViewModelProtocol, Hashable {
         self.savePlaybackDate()
         self.newPlayer(
             startTime: startTime ?? .zero,
-            videoID: .newID(self.mediaSource.videoStreams.first { $0.isDefault }?.id ?? (self.mediaSource.videoStreams.first?.id ?? "0")),
-            audioID: .newID(self.mediaSource.audioStreams.first { $0.isDefault }?.id ?? (self.mediaSource.audioStreams.first?.id ?? "1")),
+            videoID: .newID(
+                self.mediaSource.videoStreams.first { $0.isDefault }?.id ?? (self.mediaSource.videoStreams.first?.id ?? "0")
+            ),
+            audioID: .newID(
+                self.mediaSource.audioStreams.first { $0.isDefault }?.id ?? (self.mediaSource.audioStreams.first?.id ?? "1")
+            ),
             subtitleID: .newID(subtitleID),
             bitrate: settingsModel.bitrate
         )
@@ -216,7 +222,7 @@ public final class TVPlayerViewModel: AVPlayerViewModelProtocol, Hashable {
               let newVideoStream = episode.mediaSources.first?.getSimilarStream(baseStream: oldVideoStream, streamType: .video),
               let oldAudioStream = self.mediaSource.audioStreams.first(where: { self.playerProgress?.audioID == $0.id }),
               let newAudioStream = episode.mediaSources.first?.getSimilarStream(baseStream: oldAudioStream, streamType: .audio)
-        else {
+                else {
             Log.warning("Failed to find similar streams for \(episode.title)")
             return
         }
@@ -243,9 +249,9 @@ public final class TVPlayerViewModel: AVPlayerViewModelProtocol, Hashable {
 
     /// Marks the currently playing episode as watched now, and normalizes its resume point.
     ///
-    /// Also clears `startPoint` back to `0` when playback sits past 90% or before 10% of the runtime, so a finished episode doesn't resume
-    /// in its final seconds and a barely-started one doesn't resume mid-credits-sequence. Call before switching episodes, or the outgoing
-    /// episode keeps a stale resume point.
+    /// Also clears `startPoint` back to `0` when playback sits past 90% or before 10% of the runtime, so a finished episode
+    /// doesn't resume in its final seconds and a barely-started one doesn't resume mid-credits-sequence. Call before
+    /// switching episodes, or the outgoing episode keeps a stale resume point.
     public func savePlaybackDate() {
         for seasonIndex in self.seasons.indices {
             for episodeIndex in self.seasons[seasonIndex].episodes.indices {

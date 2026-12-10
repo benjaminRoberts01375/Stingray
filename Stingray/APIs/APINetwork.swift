@@ -96,7 +96,7 @@ public protocol AdvancedNetworkProtocol {
         playbackStatus: PlaybackStatus,
         accessToken: String
     ) async throws
-    
+
     /// Retrieve recently added media of some type
     /// - Parameters:
     ///   - contentType: Type of media to retrieve
@@ -106,7 +106,7 @@ public protocol AdvancedNetworkProtocol {
         contentType: RecentlyAddedMediaType,
         accessToken: String
     ) async throws(AdvancedNetworkErrors) -> [MediaStorage]
-    
+
     /// Gets up next shows
     /// - Parameter accessToken: Access token for the server
     /// - Returns: Available media for up next
@@ -131,7 +131,7 @@ public protocol AdvancedNetworkProtocol {
     /// Expire a session token with the streaming service
     /// - Parameter accessToken: The token used to authenticate transactions
     func logoutUser(accessToken: String) async
-    
+
     /// Request all seasons and episodes of a show at some priority
     /// - Parameters:
     ///   - accessToken: Access token for the server
@@ -139,7 +139,7 @@ public protocol AdvancedNetworkProtocol {
     ///   - priority: How prudent the syncing is
     /// - Returns: Formatted seasons
     func getSeasonMedia(accessToken: String, showID: String, priority: RequestPriority) async throws -> [TVSeason]
-    
+
     /// Get a group of people from the Jellyfin server
     /// - Parameters:
     ///   - accessToken: Access token for the server
@@ -223,23 +223,24 @@ public struct APILoginResponse: Decodable {
     public let serverId: String
     /// Server version. Not part of the login payload, so it starts `nil` and is filled in by a later `/System/Info` call
     public var serverVersion: String?
-    
+
     /// Every field in one line. Includes the access token, so keep it out of logs
     public var description: String {
-        return "User's name: \(userName), SessionID: \(sessionId), userID: \(userId), accessToken: \(accessToken), serverID: \(serverId)"
+        return "User's name: \(userName), SessionID: \(sessionId), userID: \(userId), " +
+        "accessToken: \(accessToken), serverID: \(serverId)"
     }
-    
+
     public enum CodingKeys: String, CodingKey {
         case user = "User"
         case sessionInfo = "SessionInfo"
         case accessToken = "AccessToken"
         case serverId = "ServerId"
     }
-    
+
     public enum UserKeys: String, CodingKey {
         case name = "Name"
     }
-    
+
     public enum SessionInfoKeys: String, CodingKey {
         case id = "Id"
         case userId = "UserId"
@@ -280,20 +281,20 @@ public extension APILoginResponse {
 
 /// Jellyfin implementation of `AdvancedNetworkProtocol`.
 ///
-/// Composes every endpoint out of `BasicNetworkProtocol` primitives, declaring its response shapes as local structs so the JSON contract
-/// lives next to the request that depends on it.
+/// Composes every endpoint out of `BasicNetworkProtocol` primitives, declaring its response shapes as local structs so the JSON
+/// contract lives next to the request that depends on it.
 public final class JellyfinAdvancedNetwork: AdvancedNetworkProtocol {
     public var maxNetworkConnections: Int { self.network.maxNetworkConnections + 2 }
 
     /// Transport used for every request
     public var network: BasicNetworkProtocol
-    
+
     /// Wraps a basic network in the Jellyfin-specific endpoints.
     /// - Parameter network: Transport to send requests over
     public init(network: BasicNetworkProtocol) {
         self.network = network
     }
-    
+
     /// Gets the current version of the Jellyfin server
     /// - Parameter accessToken: User's access token for the Jellyfin server.
     /// - Returns: The version of the server in this format: `xx.xx.xx` with no "v" at the start, and the name of the server.
@@ -302,7 +303,7 @@ public final class JellyfinAdvancedNetwork: AdvancedNetworkProtocol {
             let Version: String
             let ServerName: String
         }
-        
+
         do {
             let root: Root = try await network.request(
                 verb: .get,
@@ -311,13 +312,13 @@ public final class JellyfinAdvancedNetwork: AdvancedNetworkProtocol {
                 urlParams: nil,
                 body: nil
             )
-            
+
             return (root.Version, root.ServerName)
         } catch {
             throw AccountErrors.serverVersionFailed(error)
         }
     }
-    
+
     /// Gets the state of quick connect
     /// - Returns: A boolean whether quick connect is available or not
     /// - Throws: `QuickConnectErrors` based on network conditions
@@ -333,7 +334,7 @@ public final class JellyfinAdvancedNetwork: AdvancedNetworkProtocol {
         }
         catch { throw QuickConnectErrors.isEnabled(error) }
     }
-    
+
     /// Get the quick connect code and the secret
     /// - Returns: A tuple with the quick connect code and secret which is used for checking if the user entered the code yet
     /// - Throws: `QuickConnectErrors` based on network conditions and Jellyfin permissions
@@ -347,7 +348,7 @@ public final class JellyfinAdvancedNetwork: AdvancedNetworkProtocol {
             let AppVersion: String
             let DateAdded: String
         }
-        
+
         do {
             let root: Root = try await network.request(
                 verb: .post,
@@ -360,7 +361,7 @@ public final class JellyfinAdvancedNetwork: AdvancedNetworkProtocol {
         }
         catch { throw QuickConnectErrors.quickConnectCodesFailed(error) }
     }
-    
+
     /// Check if the user entered the provided quick connect code into Jellyfin
     /// - Parameters:
     ///   - secret: The secret returned by getQuickConnectCodes()
@@ -380,7 +381,7 @@ public final class JellyfinAdvancedNetwork: AdvancedNetworkProtocol {
         let params : [URLQueryItem] = [
             URLQueryItem(name: "secret", value: secret)
         ]
-        
+
         do {
             let root: Root = try await network.request(
                 verb: .get,
@@ -393,7 +394,7 @@ public final class JellyfinAdvancedNetwork: AdvancedNetworkProtocol {
         }
         catch { throw QuickConnectErrors.authFailed(error) }
     }
-    
+
     /// Login using a quick connect secret retrieved earlier
     /// - Parameters:
     ///   - quickConnectSecret: The secret returned by getQuickConnectCodes()
@@ -404,16 +405,16 @@ public final class JellyfinAdvancedNetwork: AdvancedNetworkProtocol {
             let SessionInfo: SessionInfo
             let ServerId: String
         }
-        
+
         struct User: Codable {
             let Name: String
         }
-        
+
         struct SessionInfo: Codable {
             let Id: String
             let UserId: String
         }
-        
+
         let requestBody: [String: String] = [
             "Secret": quickConnectSecret
         ]
@@ -427,7 +428,7 @@ public final class JellyfinAdvancedNetwork: AdvancedNetworkProtocol {
             )
         } catch { throw QuickConnectErrors.loginFailed(error) }
     }
-    
+
     /// Login using a username and password
     /// - Parameters:
     ///   - username: Jellyfin Username
@@ -441,21 +442,21 @@ public final class JellyfinAdvancedNetwork: AdvancedNetworkProtocol {
             let AccessToken: String
             let ServerId: String
         }
-        
+
         struct User: Codable {
             let Name: String
         }
-        
+
         struct SessionInfo: Codable {
             let Id: String
             let UserId: String
         }
-        
+
         let requestBody: [String: String] = [
             "Username": username,
             "Pw": password
         ]
-        
+
         do {
             return try await network.request(
                 verb: .post,
@@ -467,11 +468,11 @@ public final class JellyfinAdvancedNetwork: AdvancedNetworkProtocol {
         }
         catch { throw AccountErrors.loginFailed(error) }
     }
-    
+
     public func getLibraries(accessToken: String, userID: String) async throws(LibraryErrors) -> [LibraryModel] {
         struct Root: Decodable {
             let items: [LibraryModel]
-            
+
             enum CodingKeys: String, CodingKey {
                 case items = "Items"
             }
@@ -556,7 +557,8 @@ public final class JellyfinAdvancedNetwork: AdvancedNetworkProtocol {
             public init(from decoder: any Decoder) throws {
                 let container = try decoder.container(keyedBy: CodingKeys.self)
                 self.items = container.decodeAllAvailable([MediaStorage].self, forKey: .items)
-                // Jellyfin always sends this for /Items. If it ever doesn't, settle for what this page holds rather than failing it
+                // Jellyfin always sends this for /Items. If it ever doesn't, settle for what this page holds rather than
+                // failing it
                 self.totalCount = (try? container.decodeIfPresent(Int.self, forKey: .totalCount)) ?? self.items.count
             }
         }
@@ -608,13 +610,15 @@ public final class JellyfinAdvancedNetwork: AdvancedNetworkProtocol {
         if !shows.isEmpty {
             Task {
                 do { try await self.getMediasSeasons(accessToken: accessToken, media: shows)}
-                catch let error as RError { Log.warning("Failed to get seasons for library \(parentID): \(error.rDescription())") }
+                catch let error as RError {
+                    Log.warning("Failed to get seasons for library \(parentID): \(error.rDescription())")
+                }
                 catch { Log.warning("Failed to get seasons for library \(parentID): \(error.localizedDescription)") }
             }
         }
         return MediaPage(items: mediaItems, totalCount: totalCount)
     }
-    
+
     /// Updates each media with their season data
     /// - Parameters:
     ///   - accessToken: Jellyfin access key
@@ -624,67 +628,71 @@ public final class JellyfinAdvancedNetwork: AdvancedNetworkProtocol {
             case success([TVSeason])
             case error(RError)
         }
-            await withTaskGroup(of: (String, SeasonContent).self) { group in
-                var mediaIterator = media.makeIterator()
-                var activeMedia: (any TVShowProtocol)? = mediaIterator.next()
+        await withTaskGroup(of: (String, SeasonContent).self) { group in
+            var mediaIterator = media.makeIterator()
+            var activeMedia: (any TVShowProtocol)? = mediaIterator.next()
 
-                func getSeasonMedia(accessToken: String, showID: String?) { // A nice little wrapper around the actual getSeasonMedia func
-                    guard let showID = showID
-                    else { return }
-                    group.addTask {
-                        do {
-                            return (showID, SeasonContent.success(
-                                try await self.getSeasonMedia(accessToken: accessToken, showID: showID, priority: .standard)
-                            ))
-                        }
-                        catch let error as RError {
-                            await MainActor.run { Log.warning("Network request failed for show: \(showID): \(error.rDescription())") }
-                            return (showID, SeasonContent.error(LibraryErrors.gettingSeason(error, showID)))
-                        }
-                        catch {
-                            await MainActor
-                                .run { Log.warning("network request failed like crazy for show \(showID): \(error.localizedDescription)") }
-                            return (showID, SeasonContent.error(LibraryErrors.unknown("Season ID: \(showID)")))
-                        }
+            // A nice little wrapper around the actual getSeasonMedia func
+            func getSeasonMedia(accessToken: String, showID: String?) {
+                guard let showID = showID
+                        else { return }
+                group.addTask {
+                    do {
+                        return (showID, SeasonContent.success(
+                            try await self.getSeasonMedia(accessToken: accessToken, showID: showID, priority: .standard)
+                        ))
                     }
-                }
-
-                @MainActor func getNextShow() -> (any TVShowProtocol)? { // Only pull unloaded media
-                    while let media = mediaIterator.next() {
-                        switch media.seasons {
-                        case .unloaded: return media
-                        case .loading, .complete, .error: continue
+                    catch let error as RError {
+                        await MainActor.run {
+                            Log.warning("Network request failed for show: \(showID): \(error.rDescription())")
                         }
+                        return (showID, SeasonContent.error(LibraryErrors.gettingSeason(error, showID)))
                     }
-                    return nil
-                }
-
-                for _ in 0..<10 { // Max of 10 tasks at a time
-                    getSeasonMedia(accessToken: accessToken, showID: activeMedia?.id)
-                    activeMedia = getNextShow()
-                }
-                for await response in group {
-                    guard let media = media.first(where: { $0.id == response.0 })
-                    else {
-                        getSeasonMedia(accessToken: accessToken, showID: response.0)
-                        continue
+                    catch {
+                        await MainActor.run {
+                            Log.warning("network request failed like crazy for show \(showID): \(error.localizedDescription)")
+                        }
+                        return (showID, SeasonContent.error(LibraryErrors.unknown("Season ID: \(showID)")))
                     }
-                    switch response.1 {
-                    case .error(let error): // Seasons stay unloaded so they can be retried when the show is opened
-                        Log.warning("Failed to get content for show \(response.0): \(error.rDescription())")
-                    case .success(let newSeasons): media.loadSeasons(.complete(newSeasons))
-                    }
-                    getSeasonMedia(accessToken: accessToken, showID: activeMedia?.id)
-                    activeMedia = getNextShow()
-                    // When we finish with the tasks, we simply fall out of the loop and don't start a new task
                 }
             }
+
+            @MainActor func getNextShow() -> (any TVShowProtocol)? { // Only pull unloaded media
+                while let media = mediaIterator.next() {
+                    switch media.seasons {
+                    case .unloaded: return media
+                    case .loading, .complete, .error: continue
+                    }
+                }
+                return nil
+            }
+
+            for _ in 0..<10 { // Max of 10 tasks at a time
+                getSeasonMedia(accessToken: accessToken, showID: activeMedia?.id)
+                activeMedia = getNextShow()
+            }
+            for await response in group {
+                guard let media = media.first(where: { $0.id == response.0 })
+                        else {
+                    getSeasonMedia(accessToken: accessToken, showID: response.0)
+                    continue
+                }
+                switch response.1 {
+                case .error(let error): // Seasons stay unloaded so they can be retried when the show is opened
+                    Log.warning("Failed to get content for show \(response.0): \(error.rDescription())")
+                case .success(let newSeasons): media.loadSeasons(.complete(newSeasons))
+                }
+                getSeasonMedia(accessToken: accessToken, showID: activeMedia?.id)
+                activeMedia = getNextShow()
+                // When we finish with the tasks, we simply fall out of the loop and don't start a new task
+            }
+        }
     }
 
     public func getSeasonMedia(accessToken: String, showID: String, priority: RequestPriority) async throws -> [TVSeason] {
         struct Root: Decodable {
             let items: [TVSeason]
-            
+
             // Create a temp `Root` object for decoding
             // - Parameter decoder: JSON decoder
             public init(from decoder: Decoder) throws(JSONError) {
@@ -716,7 +724,9 @@ public final class JellyfinAdvancedNetwork: AdvancedNetworkProtocol {
             throw LibraryErrors.gettingSeason(error, showID)
         }
         catch {
-            await MainActor.run { Log.warning("network request failed like crazy for show \(showID): \(error.localizedDescription)") }
+            await MainActor.run {
+                Log.warning("network request failed like crazy for show \(showID): \(error.localizedDescription)")
+            }
             throw LibraryErrors.unknown("Season ID: \(showID)")
         }
     }
@@ -726,10 +736,10 @@ public final class JellyfinAdvancedNetwork: AdvancedNetworkProtocol {
             URLQueryItem(name: "fillWidth", value: String(width)),
             URLQueryItem(name: "quality", value: "95")
         ]
-        
+
         return network.buildURL(path: "/Items/\(mediaID)/Images/\(imageType.rawValue)", urlParams: params)
     }
-    
+
     public func buildAVPlayerItem(path: String, urlParams: [URLQueryItem]?, headers: [String : String]?) -> AVPlayerItem? {
         guard let url = network.buildURL(path: path, urlParams: urlParams) else { return nil }
         // Configure asset options with proper HTTP headers
@@ -737,11 +747,11 @@ public final class JellyfinAdvancedNetwork: AdvancedNetworkProtocol {
         if let headers = headers {
             options["AVURLAssetHTTPHeaderFieldsKey"] = headers
         }
-        
+
         let asset = AVURLAsset(url: url, options: options)
         return AVPlayerItem(asset: asset)
     }
-    
+
     public func getStreamingContent(
         accessToken: String,
         contentID: String,
@@ -809,7 +819,7 @@ public final class JellyfinAdvancedNetwork: AdvancedNetworkProtocol {
             URLQueryItem(name: "audioCodec", value: "aac,ac3,eac3,alac,mp3"),
             URLQueryItem(name: "allowAudioStreamCopy", value: "true"),
             URLQueryItem(name: "enableAudioVbrEncoding", value: "true"),
-            
+
             // Streaming config
             URLQueryItem(name: "breakOnNonKeyFrames", value: "true"),
             URLQueryItem(name: "requireAVC", value: "false"),
@@ -822,7 +832,7 @@ public final class JellyfinAdvancedNetwork: AdvancedNetworkProtocol {
             params.append(URLQueryItem(name: "SubtitleMethod", value: "Encode"))
             params.append(URLQueryItem(name: "subtitleStreamIndex", value: String(subtitleID)))
         }
-        
+
         guard let item = self.buildAVPlayerItem(
             path: "/Videos/\(contentID)/main.m3u8",
             urlParams: params,
@@ -838,23 +848,23 @@ public final class JellyfinAdvancedNetwork: AdvancedNetworkProtocol {
         titleMetadata.identifier = .commonIdentifierTitle
         titleMetadata.value = title as NSString
         titleMetadata.extendedLanguageTag = "und"
-        
+
         // Set the subtitle/description metadata
         let subtitleMetadata = AVMutableMetadataItem()
         subtitleMetadata.identifier = .iTunesMetadataTrackSubTitle
         subtitleMetadata.value = (subtitle ?? "") as NSString // Empty string for no subtitle
         subtitleMetadata.extendedLanguageTag = "und"
-        
+
         item.externalMetadata = [titleMetadata, subtitleMetadata]
         item.audioTimePitchAlgorithm = .spectral
-        
+
         // Setup streaming buffering
         item.preferredForwardBufferDuration = TimeInterval(600) // 10 minutes
         item.canUseNetworkResourcesForLiveStreamingWhilePaused = true // Allow buffering while paused
-        
+
         return item
     }
-    
+
     public func updatePlaybackStatus(
         mediaSourceID: String,
         audioStreamIndex: String,
@@ -874,7 +884,7 @@ public final class JellyfinAdvancedNetwork: AdvancedNetworkProtocol {
             let playSessionID: String
             let userSessionID: String
             let isPaused: Bool
-            
+
             enum CodingKeys: String, CodingKey {
                 case itemID = "ItemId"
                 case mediaSourceID = "MediaSourceId"
@@ -887,7 +897,7 @@ public final class JellyfinAdvancedNetwork: AdvancedNetworkProtocol {
             }
         }
         struct EmptyResponse: Decodable {}
-        
+
         var isPaused = false
         let path: String
         switch playbackStatus {
@@ -901,7 +911,7 @@ public final class JellyfinAdvancedNetwork: AdvancedNetworkProtocol {
             path = "Sessions/Playing/Progress"
             isPaused = true
         }
-        
+
         let stats: PlaybackStatusStats = PlaybackStatusStats(
             itemID: mediaSourceID,
             mediaSourceID: mediaSourceID,
@@ -912,7 +922,7 @@ public final class JellyfinAdvancedNetwork: AdvancedNetworkProtocol {
             userSessionID: userSessionID,
             isPaused: isPaused,
         )
-        
+
         do {
             let _: EmptyResponse = try await network.request(
                 verb: .post,
@@ -923,7 +933,7 @@ public final class JellyfinAdvancedNetwork: AdvancedNetworkProtocol {
             )
         } catch { throw JellyfinNetworkErrors.playbackUpdateFailed(error) }
     }
-    
+
     public func getRecentlyAdded(
         contentType: RecentlyAddedMediaType,
         accessToken: String
@@ -932,7 +942,7 @@ public final class JellyfinAdvancedNetwork: AdvancedNetworkProtocol {
             URLQueryItem(name: "limit", value: "\(25)"),
             URLQueryItem(name: "fields", value: "ParentId")
         ]
-        
+
         switch contentType {
         case .all:
             break
@@ -941,7 +951,7 @@ public final class JellyfinAdvancedNetwork: AdvancedNetworkProtocol {
         case .tv:
             params.append(URLQueryItem(name: "includeItemTypes", value: "Series"))
         }
-        
+
         do {
             let media: [MediaStorage] = try await network.request(
                 verb: .get,
@@ -954,14 +964,14 @@ public final class JellyfinAdvancedNetwork: AdvancedNetworkProtocol {
         }
         catch { throw AdvancedNetworkErrors.failedRecentlyAdded(error) }
     }
-    
+
     public func getUpNext(accessToken: String) async throws(AdvancedNetworkErrors) -> [MediaStorage] {
         struct Root: Decodable {
             let Items: [MediaStorage]
         }
-        
+
         let params: [URLQueryItem] = [ URLQueryItem(name: "fields", value: "ParentId") ]
-        
+
         do {
             let root: Root = try await network.request(
                 verb: .get,
@@ -974,15 +984,15 @@ public final class JellyfinAdvancedNetwork: AdvancedNetworkProtocol {
         }
         catch { throw AdvancedNetworkErrors.failedRecentlyAdded(error) }
     }
-    
+
     public func getUserImageURL(userID: String) -> URL? {
         let params: [URLQueryItem] = [
             URLQueryItem(name: "userID", value: userID)
         ]
-        
+
         return network.buildURL(path: "/UserImage", urlParams: params)
     }
-    
+
     public func loadSpecialFeatures(
         mediaID: String,
         accessToken: String,
@@ -999,7 +1009,7 @@ public final class JellyfinAdvancedNetwork: AdvancedNetworkProtocol {
             )
         } catch { throw AdvancedNetworkErrors.failedSpecialFeatures(error) }
     }
-    
+
     public func logoutUser(accessToken: String) async {
         let _: String? = try? await network.request(
             verb: .post,

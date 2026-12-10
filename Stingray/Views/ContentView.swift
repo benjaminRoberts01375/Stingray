@@ -46,8 +46,8 @@ public struct ContentView: View {
     @State private var pinModel: PINModel?
 
     /// Opens permanent storage and builds every app-wide model from it.
-    /// Throwing here rather than degrading is deliberate: if storage can't be opened, continuing risks writing over the user's existing
-    /// data. `StingrayApp` catches this and shows an error screen instead.
+    /// Throwing here rather than degrading is deliberate: if storage can't be opened, continuing risks writing over the user's
+    /// existing data. `StingrayApp` catches this and shows an error screen instead.
     /// - Throws: `SetupErrors.databaseError` when permanent storage cannot be opened
     public init() throws(SetupErrors) {
         let defaultsStorage: HybridBasicStorage
@@ -133,8 +133,10 @@ public struct ContentView: View {
         }
         .onChange(of: self.scenePhase) { _, newPhase in
             if newPhase != .active { return } // Did we become active
-            if self.settings.profileSwitchingMethod != .askOnResume || self.userModel.getUsers().count <= 1 { return }  // Should we ask
-            if case .loggedIn(let streamingService, _) = self.loginState, streamingService.playerProgress != nil { // Streaming something
+            // Should we ask
+            if self.settings.profileSwitchingMethod != .askOnResume || self.userModel.getUsers().count <= 1 { return }
+            // Streaming something
+            if case .loggedIn(let streamingService, _) = self.loginState, streamingService.playerProgress != nil {
                 return
             }
             Log.info("Scene Phase caused profile picker")
@@ -186,7 +188,7 @@ public struct ContentView: View {
 
             // Check if the current Apple TV user has an associated account
             guard let defaultUser = self.userModel.activeUser
-            else {
+                    else {
                 Log.info("Users exist, but there's no active user. Showing profile picker")
                 self.loginState = .pickingUser
                 return
@@ -241,7 +243,7 @@ public struct ContentView: View {
             // Accounts can arrive from iCloud after the launch task has already given up and shown the login screen
             guard case .loggedOut = self.loginState,
                   !self.userModel.getUsers().isEmpty
-            else { return }
+                    else { return }
             Log.info("Accounts arrived from iCloud, switching to the profile picker")
             self.loginState = .pickingUser
         }

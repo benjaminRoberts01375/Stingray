@@ -196,8 +196,12 @@ public struct MediaCardNoImageView: View {
             Text("Missing Image")
         }
         VStack(spacing: padding) {
-            MediaCardView(media: .movie(PreviewCardMovie(title: "Sintel")), streamingService: PreviewStreamingService(), scale: .shelf)
-                .fixedSize()
+            MediaCardView(
+                media: .movie(PreviewCardMovie(title: "Sintel")),
+                streamingService: PreviewStreamingService(),
+                scale: .shelf
+            )
+            .fixedSize()
             Text("Shelf")
         }
         VStack(spacing: padding) {

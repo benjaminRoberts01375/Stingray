@@ -39,10 +39,12 @@ public struct LibraryView: View {
                         navigation: $navigation
                     ) {
                         Button {
-                            Task { await self.streamingService.resync(library: self.library, flatten: self.settings.flattenFolders) }
+                            Task {
+                                await self.streamingService.resync(library: self.library, flatten: self.settings.flattenFolders)
+                            }
                         }
                         label: { Text(String(localized: "Refresh")) }
-                        .disabled(self.isSyncing)
+                            .disabled(self.isSyncing)
                         if !errors.isEmpty { ErrorButtonView(errors: errors, summary: "Failed to load some media") }
                     }
                     LibraryInfoView(library: self.library)
@@ -60,8 +62,8 @@ public struct LibraryView: View {
     }
 }
 
-/// A media grid preceded by a scrolling row of filter, sort, and caller-supplied buttons. Filtering and sorting happen here rather than on
-/// the server, since all media is already local.
+/// A media grid preceded by a scrolling row of filter, sort, and caller-supplied buttons. Filtering and sorting happen here
+/// rather than on the server, since all media is already local.
 public struct FilteredMediaGridView<ButtonContent: View>: View {
     @Environment(SettingsModel.self) private var settings
     @Environment(ThemeModel.self) private var theme
@@ -74,7 +76,8 @@ public struct FilteredMediaGridView<ButtonContent: View>: View {
     @State private var sortBy: SortType = .sortTitle
     /// Sort direction. Ignored when sorting randomly
     @State private var sortOrderAscending: Bool = true
-    /// Seed for the random sort. Kept in state so the shuffle is stable across re-renders and only changes when Random is (re)selected.
+    /// Seed for the random sort. Kept in state so the shuffle is stable across re-renders and only changes when Random is
+    /// (re)selected.
     @State private var randomSeed: UInt64 = .random(in: .min ... .max)
     /// Width of the button row's scroll view. A `ScrollView` proposes an unbounded width to its content, so the
     /// visible width has to be measured and fed back in as a minimum to keep short rows centered.
@@ -383,7 +386,7 @@ fileprivate enum SortType: CaseIterable {
 /// AI Generated
 fileprivate struct SeededGenerator: RandomNumberGenerator {
     private var state: UInt64
-    
+
     /// Random number to base randomness on
     /// - Parameter seed: Some non-zero number
     init(seed: UInt64) {
@@ -413,7 +416,7 @@ private struct MediaGridToggleView: View {
     private let media: MediaStorageSection
     private let showLabels: Bool
     public let streamingService: MediaImageProviding
-    
+
     /// Horizontal spacing between cards when collapsed into a shelf
     public static let shelfCardSpacing: CGFloat = 50
 
@@ -502,7 +505,7 @@ private struct MediaGridView: View {
 
     /// Columns sized to exactly one card, so cards never stretch to fill the row
     private let columns: [GridItem]
-    
+
     /// Create a grid of media
     /// - Parameters:
     ///   - allMedia: Media to create a grid from
@@ -541,10 +544,21 @@ private struct MediaGridView: View {
             allMedia: [
                 .movie(PreviewGridMovie(title: "Sintel", poster: "Sintel-poster", genres: ["Adventure"], maturity: "PG")),
                 .movie(PreviewGridMovie(title: "Big Buck Bunny", poster: "BBB-poster", genres: ["Comedy"], maturity: "PG")),
-                .movie(PreviewGridMovie(title: "Tears of Steel", poster: "TOS-poster", genres: ["Action", "Drama"], maturity: "PG-13")),
+                .movie(
+                    PreviewGridMovie(
+                        title: "Tears of Steel",
+                        poster: "TOS-poster",
+                        genres: ["Action", "Drama"],
+                        maturity: "PG-13"
+                    )
+                ),
                 .movie(PreviewGridMovie(title: "Cosmos Laundromat", poster: "Cosmos-poster", genres: ["Drama"], maturity: "R")),
-                .movie(PreviewGridMovie(title: "Spring", poster: "Spring-poster", genres: ["Adventure", "Drama"], maturity: "PG")),
-                .movie(PreviewGridMovie(title: "Agent 327", poster: "Agent-poster", genres: ["Action", "Comedy"], maturity: "PG-13"))
+                .movie(
+                    PreviewGridMovie(title: "Spring", poster: "Spring-poster", genres: ["Adventure", "Drama"], maturity: "PG")
+                ),
+                .movie(
+                    PreviewGridMovie(title: "Agent 327", poster: "Agent-poster", genres: ["Action", "Comedy"], maturity: "PG-13")
+                )
             ],
             navigation: .constant(NavigationPath())
         ) {

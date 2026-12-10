@@ -66,7 +66,11 @@ public final class PreviewMedia: MediaMetadataProtocol, SpecialFeaturesProtocol 
     public let description: String
     public let people: [any MediaPersonProtocol] = []
     public let tagline: String?
-    public let imageBlurHashes: (any MediaImagesProtocol)? = MediaImages(thumbnail: previewBlurHash, logo: nil, primary: previewBlurHash)
+    public let imageBlurHashes: (any MediaImagesProtocol)? = MediaImages(
+        thumbnail: previewBlurHash,
+        logo: nil,
+        primary: previewBlurHash
+    )
     public let imageTags: (any MediaImagesProtocol)? = MediaImages(thumbnail: "Example", logo: "Example", primary: "Example")
     public var specialFeatures: SpecialFeaturesStatus
 
@@ -86,8 +90,8 @@ public final class PreviewMedia: MediaMetadataProtocol, SpecialFeaturesProtocol 
         maturity: String? = "PG-13",
         releaseDate: Date? = .now,
         duration: Duration? = .seconds(120 * 60),
-        description: String = "A daring crew sets out across uncharted waters in search of a legendary reef, only to discover the ocean "
-            + "has plans of its own.",
+        description: String = "A daring crew sets out across uncharted waters in search of a legendary reef, only to discover the"
+        + " ocean has plans of its own.",
         tagline: String? = "A short tagline",
         specialFeatures: SpecialFeaturesStatus = .unloaded
     ) {
@@ -235,14 +239,18 @@ public final class PreviewUserModel: UserModelProtocol {
     public func deleteUser(_ userID: String) { }
     public func reset(user: UserProtocol) { }
 
-    public func createUser(serviceURL: URL, serviceType: ServiceType, serviceID: String, id: String, displayName: String) -> User {
-        previewUser(id: id, displayName: displayName)
-    }
+    public func createUser(
+        serviceURL: URL,
+        serviceType: ServiceType,
+        serviceID: String,
+        id: String,
+        displayName: String
+    ) -> User { previewUser(id: id, displayName: displayName) }
 }
 
 /// A streaming service that fakes everything a signed-in dashboard needs, serving bundled posters and sample libraries
-public final class PreviewLibraryService: SystemInfoProviding, LibraryProviding, PlayerProviding, UserProviding, MediaImageProviding,
-                                          MediaProviding, RecommendationProviding {
+public final class PreviewLibraryService: SystemInfoProviding, LibraryProviding, PlayerProviding, UserProviding,
+                                          MediaImageProviding, MediaProviding, RecommendationProviding {
     public let usersName: String
     public let userID: String
     public let serverName: String? = "Preview Server"
@@ -272,7 +280,9 @@ public final class PreviewLibraryService: SystemInfoProviding, LibraryProviding,
         [
             .movie(PreviewGridMovie(title: "Sintel", poster: "Sintel-poster", genres: ["Adventure"], maturity: "PG")),
             .movie(PreviewGridMovie(title: "Big Buck Bunny", poster: "BBB-poster", genres: ["Comedy"], maturity: "PG")),
-            .movie(PreviewGridMovie(title: "Tears of Steel", poster: "TOS-poster", genres: ["Action", "Drama"], maturity: "PG-13")),
+            .movie(
+                PreviewGridMovie(title: "Tears of Steel", poster: "TOS-poster", genres: ["Action", "Drama"], maturity: "PG-13")
+            ),
             .movie(PreviewGridMovie(title: "Cosmos Laundromat", poster: "Cosmos-poster", genres: ["Drama"], maturity: "R")),
             .movie(PreviewGridMovie(title: "Spring", poster: "Spring-poster", genres: ["Adventure", "Drama"], maturity: "PG")),
             .movie(PreviewGridMovie(title: "Agent 327", poster: "Agent-poster", genres: ["Action", "Comedy"], maturity: "PG-13"))

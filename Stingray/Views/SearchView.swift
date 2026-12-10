@@ -67,9 +67,10 @@ public struct SearchView: View {
 
     /// Scores every downloaded media item against the current search text and keeps the close matches.
     ///
-    /// A substring hit scores `0`; otherwise the title is scored by sliding Levenshtein distance, and results worse than `2` are dropped.
-    /// When `searchEpisodeTitles` is on, shows that don't match by title are also scored against each episode title. Runs synchronously
-    /// over every library on each keystroke, so it is only viable because libraries are already in memory.
+    /// A substring hit scores `0`; otherwise the title is scored by sliding Levenshtein distance, and results worse than `2` are
+    /// dropped. When `searchEpisodeTitles` is on, shows that don't match by title are also scored against each episode
+    /// title. Runs synchronously over every library on each keystroke, so it is only viable because libraries are already in
+    /// memory.
     /// - Returns: Matches ordered best-first, or a status explaining why there are none
     public func search() -> SearchStatus {
         if self.searchText.isEmpty { return .empty }
@@ -149,8 +150,8 @@ public struct SearchView: View {
 fileprivate extension String {
     /// A sliding Levenshtein Distance calculator, designed to give long names no disadvantage.
     ///
-    /// For example, searching for "Assass" will have a perfect result against "Assassination Classroom" since the full title is truncated
-    /// to the length of the original search term.
+    /// For example, searching for "Assass" will have a perfect result against "Assassination Classroom" since the full title is
+    /// truncated to the length of the original search term.
     /// `0` = a perfect match, `>0` = an imperfect match.
     ///
     /// ## Example
@@ -166,9 +167,12 @@ fileprivate extension String {
     ///
     /// 1. The grid is first populated with numbers 0-4 across the first row and column.
     /// 2. Work rows then go down a column.
-    /// 3. Compare T vs B at (1,1). Take the minimum value from the surroundings (0, 1, 1), and add 1 since T and B differ. Thus 0 + 1 = 1.
-    /// 4. Compare T vs A at (1,2). Take the minimum value from the surroundings (1, 1, 2), and add 1 since T and A differ. Thus 1 + 1 = 2.
-    /// 5. Skipping ahead, compare A vs A at (2,2). Since the characters match, pull directly from the diagonal (1) with no added cost.
+    /// 3. Compare T vs B at (1,1). Take the minimum value from the surroundings (0, 1, 1), and add 1 since T and B differ.
+    ///    Thus 0 + 1 = 1.
+    /// 4. Compare T vs A at (1,2). Take the minimum value from the surroundings (1, 1, 2), and add 1 since T and A differ.
+    ///    Thus 1 + 1 = 2.
+    /// 5. Skipping ahead, compare A vs A at (2,2). Since the characters match, pull directly from the diagonal (1) with no
+    ///    added cost.
     /// 6. Once the matrix is filled out, the bottom-right value is the score, where lower indicates greater similarity.
     ///
     /// ## Notes
@@ -176,7 +180,8 @@ fileprivate extension String {
     /// - Taking from above indicates a deletion.
     /// - Taking from the left indicates an insertion.
     ///
-    /// - Parameter structuredTarget: String to compare against. The `structuredTarget` string dictates the length to check against.
+    /// - Parameter structuredTarget: String to compare against. The `structuredTarget` string dictates the length to check
+    /// against.
     /// - Returns: The edit distance score. Lower values indicate greater similarity; `0` is a perfect match.
     func slidingLevenshteinDistance(to structuredTarget: String) -> Int {
         // Normalize both strings

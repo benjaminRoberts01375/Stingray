@@ -9,8 +9,9 @@ import CoreImage.CIFilterBuiltins
 import SwiftUI
 
 /// Two-step sign-in: connect to a server, then authenticate by password or Quick Connect.
-/// Also used to refresh an existing user's credentials, in which case the new tokens land on the existing user rather than creating a
-/// second one. While connected, Quick Connect is polled every five seconds until the user enters the code or the view disappears.
+/// Also used to refresh an existing user's credentials, in which case the new tokens land on the existing user rather than
+/// creating a second one. While connected, Quick Connect is polled every five seconds until the user enters the code or the
+/// view disappears.
 public struct AddServerView: View {
     @Environment(SettingsModel.self) public var settings: SettingsModel
     @Environment(\.dismiss) public var dismiss
@@ -79,13 +80,15 @@ public struct AddServerView: View {
     }
 
     /// Turns the current `error` into a user-facing summary and clears the loading state.
-    /// Network failures are rewritten into protocol-specific advice, since "check your hostname and port" only makes sense over HTTP.
+    /// Network failures are rewritten into protocol-specific advice, since "check your hostname and port" only makes sense over
+    /// HTTP.
     private func setError() {
         guard let error = self.error else { return }
         if let netErr = error.last() as? NetworkError {
             self.errorSummary = NetworkError.overrideNetErrorMessage(netErr: netErr, httpProtocol: self.httpProcol)
             Log.error("Error signing in: \(error.rDescription())")
-        } else {
+        }
+        else {
             self.errorSummary = "An unexpected error occurred. Please make sure your login details are correct."
             Log.error("Unknown error while signing in: \(error)")
         }
@@ -311,8 +314,3 @@ public struct AddServerView: View {
         .onDisappear { self.connected = false } // A small hacky fix to stop checking QuickConnect
     }
 }
-
-// #Preview {
-//     @Previewable @State var loginState: LoginState = .loggedOut
-//     AddServerView(loginState: $loginState)
-// }

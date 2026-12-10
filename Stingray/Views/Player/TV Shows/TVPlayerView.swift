@@ -50,8 +50,8 @@ public struct TVPlayerView: View {
 }
 
 // MARK: UIKit Player
-/// Wraps `AVPlayerViewController` for the TV player. An existing PiP stream for different content is killed on creation, so only one
-/// episode plays at a time.
+/// Wraps `AVPlayerViewController` for the TV player. An existing PiP stream for different content is killed on creation, so
+/// only one episode plays at a time.
 fileprivate struct AVPlayerViewControllerRepresentableView: UIViewControllerRepresentable {
     @Environment(ThemeModel.self) private var theme
 
@@ -75,7 +75,8 @@ fileprivate struct AVPlayerViewControllerRepresentableView: UIViewControllerRepr
         )
 
         // Should we kill the current PiP stream because the user is now watching something new?
-        if AVPlayerCoordinator.activePiPCoordinator?.id != nil && self.vm.mediaSource.id != AVPlayerCoordinator.activePiPCoordinator?.id {
+        if AVPlayerCoordinator.activePiPCoordinator?.id != nil &&
+            self.vm.mediaSource.id != AVPlayerCoordinator.activePiPCoordinator?.id {
             Log.info("Killing PiP Coordinator")
             // Stop the previous player to kill PiP
             AVPlayerCoordinator.activePiPCoordinator?.stopPlayer()
@@ -103,7 +104,11 @@ fileprivate struct AVPlayerViewControllerRepresentableView: UIViewControllerRepr
         if !self.vm.media.description.isEmpty {
             // Series & episode description
             let descTab = UIHostingController(
-                rootView: TVPlayerDescriptionView(media: self.vm.media, mediaSourceID: self.vm.mediaSource.id, seasons: self.vm.seasons)
+                rootView: TVPlayerDescriptionView(
+                    media: self.vm.media,
+                    mediaSourceID: self.vm.mediaSource.id,
+                    seasons: self.vm.seasons
+                )
             )
             descTab.title = "Description"
             descTab.preferredContentSize = CGSize(width: 0, height: 350)
@@ -120,7 +125,7 @@ fileprivate struct AVPlayerViewControllerRepresentableView: UIViewControllerRepr
                                 people: episode.people,
                                 streamingService: self.vm.streamingService
                             )
-                                .environment(self.theme)
+                            .environment(self.theme)
                         )
                         peopleTab.title = "People"
                         peopleTab.preferredContentSize = CGSize(width: 0, height: 350)
@@ -163,13 +168,17 @@ fileprivate struct AVPlayerViewControllerRepresentableView: UIViewControllerRepr
         }) {
             // Next episode
             if currentEpisodeIndex + 1 < allEpisodes.count {
-                items.insert(PlayerButtons.nextEpisodeButton(vm: self.vm, nextEpisode: allEpisodes[currentEpisodeIndex + 1]), at: 0)
+                items.insert(
+                    PlayerButtons.nextEpisodeButton(vm: self.vm, nextEpisode: allEpisodes[currentEpisodeIndex + 1]),
+                    at: 0
+                )
             }
 
             // Previous episode
             if currentEpisodeIndex - 1 >= 0 {
                 items.insert(
-                    PlayerButtons.previousEpisodeButton(vm: self.vm, previousEpisode: allEpisodes[currentEpisodeIndex - 1]), at: 0
+                    PlayerButtons.previousEpisodeButton(vm: self.vm, previousEpisode: allEpisodes[currentEpisodeIndex - 1]),
+                    at: 0
                 )
                 setPreviousEpisode = true
             }

@@ -53,7 +53,9 @@ public struct MarqueeTextView: View {
                 Text(String(repeating: self.text + " • ", count: 3))
                     .font(self.font)
                     .fixedSize()
-                    .offset(x: self.animating ? -(self.textWidth + self.separatorWidth) * 2 : -(self.textWidth + self.separatorWidth))
+                    .offset(
+                        x: self.animating ? -(self.textWidth + self.separatorWidth) * 2 : -(self.textWidth + self.separatorWidth)
+                    )
                     .onAppear { self.animating = true }
                     .onDisappear { self.animating = false }
                     .animation(
@@ -115,9 +117,10 @@ public struct MarqueeTextView: View {
     MarqueeTextView(text: "Some long text that scrolls from right to left", animate: true, font: .body)
         .frame(width: 360)
     MarqueeTextView(
-        text: "Some super long text that has no business fitting so it needs to scroll really fast to look right-ish kinda. It kinda works",
+        text: "Some super long text that has no business fitting so it needs to scroll really fast to look right-ish kinda. " +
+        "It kinda works",
         animate: true,
         font: .body
     )
-        .frame(width: 360)
+    .frame(width: 360)
 }

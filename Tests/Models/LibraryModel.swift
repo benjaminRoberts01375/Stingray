@@ -56,7 +56,7 @@ public struct LibraryModelTests {
         #expect(library.imageBlurHashes?.logo == "hashL")
         #expect(library.imageBlurHashes?.thumbnail == "hashB")
         guard case .unloaded = library.media
-        else {
+                else {
             Issue.record("Expected media to start as .unloaded, got \(library.media)")
             return
         }
@@ -80,7 +80,8 @@ public struct LibraryModelTests {
     @Test
     public func malformedImagesFallBack() throws {
         let library = try decode(LibraryModel.self, from: """
-        {"Id": "library1", "ParentId": "root1", "Name": "Movies", "SortName": "movies", "ImageTags": "oops", "ImageBlurHashes": [1, 2, 3]}
+        {"Id": "library1", "ParentId": "root1", "Name": "Movies", "SortName": "movies",
+         "ImageTags": "oops", "ImageBlurHashes": [1, 2, 3]}
         """)
 
         #expect(library.id == "library1")
@@ -99,7 +100,7 @@ public struct LibraryModelTests {
 
         let error = #expect(throws: JSONError.self) { try decode(LibraryModel.self, from: json) }
         guard case .missingKey(let missing, let object)? = error
-        else {
+                else {
             Issue.record("Expected .missingKey, got \(String(describing: error))")
             return
         }
@@ -116,7 +117,7 @@ public struct LibraryModelTests {
             """)
         }
         guard case .missingContainer(let key, let object)? = error
-        else {
+                else {
             Issue.record("Expected .missingContainer, got \(String(describing: error))")
             return
         }
@@ -133,7 +134,7 @@ public struct LibraryModelTests {
             """)
         }
         guard case .failedJSONDecode(let object, _)? = error
-        else {
+                else {
             Issue.record("Expected .failedJSONDecode, got \(String(describing: error))")
             return
         }
@@ -145,7 +146,7 @@ public struct LibraryModelTests {
     public func nonObjectThrows() {
         let error = #expect(throws: JSONError.self) { try decode(LibraryModel.self, from: "[]") }
         guard case .failedJSONDecode(let object, _)? = error
-        else {
+                else {
             Issue.record("Expected .failedJSONDecode, got \(String(describing: error))")
             return
         }

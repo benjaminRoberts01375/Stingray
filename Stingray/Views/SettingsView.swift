@@ -98,7 +98,8 @@ public struct SettingsView: View {
                 }
                 DoubleButtonView(label: "Update Login...", sublabel: "") { self.showRefreshLogin = true }
                     .fullScreenCover(isPresented: $showRefreshLogin) {
-                        AddServerView(loginState: $loginState, userModel: self.userModel) // This view updates existing users access
+                        // This view updates existing users access
+                        AddServerView(loginState: $loginState, userModel: self.userModel)
                             .padding(64)
                             .stingrayBackground()
                             .ignoresSafeArea()
@@ -189,7 +190,7 @@ public struct SettingsView: View {
                     label: "Target Video Bitrate",
                     sublabel: {
                         guard let bitrate = settings.bitrate
-                        else { return "Maximum" }
+                                else { return "Maximum" }
                         return "Limited to \(String(bitrate: bitrate))"
                     }()
                 ) {
@@ -226,7 +227,10 @@ public struct SettingsView: View {
                     label: "Display Refresh Library Button",
                     sublabel: self.settings.showRefreshLibrary ? "Enabled" : "Disabled"
                 ) { self.settings.showRefreshLibrary.toggle() }
-                DoubleButtonView(label: "Search TV Episode Titles", sublabel: self.settings.searchEpisodeTitles ? "Enabled" : "Disabled") {
+                DoubleButtonView(
+                    label: "Search TV Episode Titles",
+                    sublabel: self.settings.searchEpisodeTitles ? "Enabled" : "Disabled"
+                ) {
                     self.settings.searchEpisodeTitles.toggle()
                 }
                 DoubleButtonView(label: "Flatten Folders", sublabel: self.settings.flattenFolders ? "Enabled" : "Disabled") {
@@ -246,7 +250,9 @@ public struct SettingsView: View {
             case .partial(let libraries, _), .complete(let libraries, _):
                 Section(
                     header: Text(String(localized: "Library Visibility")).bold(),
-                    footer: Text(String(localized: "Content from hidden libraries still appear on the home tab and search results."))
+                    footer: Text(
+                        String(localized: "Content from hidden libraries still appear on the home tab and search results.")
+                    )
                 ) {
                     // Only libraries the server returns are listed, so stale hidden IDs never appear
                     ScrollView(.horizontal) {
@@ -268,14 +274,14 @@ public struct SettingsView: View {
                                 .accessibilityValue(isHidden ? Text("Hidden") : Text("Visible"))
                             }
                         }
-                        // Scrollviews don't have a set width, so stretch to at least the visible width to let the buttons fill that
-                        // If there are too many libraries, we just scroll
+                        // Scrollviews don't have a set width, so stretch to at least the visible width to let the buttons
+                        // fill that. If there are too many libraries, we just scroll
                         .frame(minWidth: self.libraryRowWidth)
                     }
                     .scrollClipDisabled()
                     .onGeometryChange(for: CGFloat.self) { proxy in proxy.size.width }
                     action: { width in self.libraryRowWidth = width }
-                    .focusSection()
+                        .focusSection()
                 }
                 .listRowBackground(Color.clear)
             case .unloaded, .loading: EmptyView()
@@ -295,7 +301,10 @@ public struct SettingsView: View {
 
             // MARK: Accessibility
             Section(header: Text(String(localized: "Accessibility")).bold()) {
-                DoubleMenuView(label: "Language", sublabel: self.settings.langauge?.languageDisplayName ?? LocalizedStringKey("System")) {
+                DoubleMenuView(
+                    label: "Language",
+                    sublabel: self.settings.langauge?.languageDisplayName ?? LocalizedStringKey("System")
+                ) {
                     Button { self.settings.langauge = nil } // Use language from the Apple TV
                     label: {
                         if self.settings.langauge == nil { Label("System", systemImage: "checkmark") }
@@ -315,10 +324,16 @@ public struct SettingsView: View {
                 DoubleButtonView(label: "Load Poster Art", sublabel: self.settings.loadThumbnailArt ? "Enabled" : "Disabled") {
                     self.settings.loadThumbnailArt.toggle()
                 }
-                DoubleButtonView(label: "Load Media Backgrounds", sublabel: self.settings.loadMediaBackgroundArt ? "Enabled" : "Disabled") {
+                DoubleButtonView(
+                    label: "Load Media Backgrounds",
+                    sublabel: self.settings.loadMediaBackgroundArt ? "Enabled" : "Disabled"
+                ) {
                     self.settings.loadMediaBackgroundArt.toggle()
                 }
-                DoubleButtonView(label: "Replace Logos with Text", sublabel: self.settings.replaceLogosWithText ? "Enabled" : "Disabled") {
+                DoubleButtonView(
+                    label: "Replace Logos with Text",
+                    sublabel: self.settings.replaceLogosWithText ? "Enabled" : "Disabled"
+                ) {
                     self.settings.replaceLogosWithText.toggle()
                 }
             }
