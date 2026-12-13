@@ -176,7 +176,7 @@ fileprivate struct PlayNavigationView: View {
                 label: { Label(self.media.title, systemImage: "play.fill") }
             }
             else { // Single media has been partially watched
-                Menu(self.media.title, systemImage: "backward.frame.fill") {
+                Menu(self.media.title, systemImage: "play") {
                     Button { self.navigate(mediaSource: mediaSource, restart: false) }
                     label: {
                         Label("Resume \(self.media.title)", systemImage: "play.fill")

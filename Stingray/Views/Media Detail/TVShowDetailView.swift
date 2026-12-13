@@ -258,7 +258,7 @@ fileprivate struct PlayNavigationView: View {
 
                         }
                         else { // One media source already started
-                            Menu(nextUp.title, systemImage: "backward.frame.fill") {
+                            Menu(nextUp.title, systemImage: "play") {
                                 Button { self.navigate(mediaSource: mediaSource, seasons: seasons, restart: false) }
                                 label: {
                                     Label("Resume \(self.media.title)", systemImage: "play.fill")
