@@ -21,6 +21,10 @@ public struct TVShowDetailView: View {
     @State private var shouldRevealBottomShelf: Bool = false
     /// Which element has focus. Drives the blur, the shelf, and season/episode coordination
     @FocusState private var focus: ButtonType?
+    /// Whether focus is on the play button and the user hasn't moved off of it themselves. The play control can be replaced
+    /// (button <-> menu), which makes the focus engine move focus elsewhere. Only the user produces move commands, so focus
+    /// leaving play while this is still set was the engine, and gets undone
+    @State private var userIsOnPlay: Bool = false
 
     /// App navigation, used to push the player
     @Binding public var navigation: NavigationPath
@@ -79,7 +83,12 @@ public struct TVShowDetailView: View {
                 )
                 .id("play-button-view")
                 .focused($focus, equals: .play)
+                .onMoveCommand { _ in
+                    self.userIsOnPlay = false
+                }
                 .disabled({
+                    // A disabled control can't take focus back after the focus engine moves it away
+                    if self.userIsOnPlay { return false }
                     switch self.focus {
                     case .play, .overview, .metadata, .season, .person, nil: return false
                     case .media, .episodeDetails: return self.media.seasons.contentAvailable
@@ -185,18 +194,19 @@ public struct TVShowDetailView: View {
             .animation(.spring(.smooth), value: self.shouldRevealBottomShelf)
         }
         .ignoresSafeArea()
-        .task { // Yep. I hate it too. Apple TVs are having issues selecting the play button if it changes type.
-            DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(500)) {
-                self.focus = .play
-            }
-        }
         .defaultFocus($focus, .play)
         .onChange(of: self.focus) { _, newValue in
+            // The user didn't move off of play, so the focus engine did. Put focus back
+            if self.userIsOnPlay, newValue != nil, newValue != .play {
+                self.focus = .play
+                return
+            }
             switch newValue {
             case .media, .episodeDetails, .season, .overview, .metadata, .person:
                 self.shouldBackgroundBlur = true
                 self.shouldRevealBottomShelf = true
             case .play:
+                self.userIsOnPlay = true
                 self.shouldBackgroundBlur = false
                 self.shouldRevealBottomShelf = false
             case nil: break
