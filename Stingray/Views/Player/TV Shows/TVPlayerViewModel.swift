@@ -240,11 +240,15 @@ public final class TVPlayerViewModel: AVPlayerViewModelProtocol, Hashable {
         )
     }
 
-    /// Pauses playback and tells the server this session is over.
+    /// Pauses playback and tells the server this session is over, while also restarting playback if before 10% or past 90%
     public func stopPlayer() {
         player.pause()
         self.playerProgress = nil
-        streamingService.playbackEnd()
+        streamingService.playbackEnd() // Writes the stop position into `mediaSource.startPoint`
+        if self.mediaSource.startPoint >= self.mediaSource.duration * 0.9 ||
+            self.mediaSource.startPoint < self.mediaSource.duration * 0.1 {
+            self.mediaSource.startPoint = 0
+        }
     }
 
     /// Marks the currently playing episode as watched now, and normalizes its resume point.

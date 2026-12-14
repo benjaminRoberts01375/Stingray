@@ -107,6 +107,7 @@ Configure Stingray to look and feel how you want it.
   - Fix episode titles not centering in no-thumbnail mode
   - Added several missing localizations by requiring `RError` summaries to be `LocalizedStringKey`
   - No image available icon now has a slash through it
+  - Fix TV episodes not restarting when barely watched
 - Performance
   - Reduced number of checks for library filters and maturity settings
   - Cache profile images
