@@ -82,7 +82,7 @@ public struct TVShowDetailView: View {
                 .disabled({
                     switch self.focus {
                     case .play, .overview, .metadata, .season, .person, nil: return false
-                    case .media, .episodeDetails: return self.media.seasons.contentAvailable
+                    case .media, .episodeDetails: return !self.media.seasons.contentAvailable
                     }
                 }())
                 .task {
