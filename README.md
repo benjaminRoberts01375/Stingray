@@ -146,6 +146,7 @@ Configure Stingray to look and feel how you want it.
   - Standardize view code layout. Optimized for a 27" display
   - Indentation fixes
   - Create a reusable `SettingsSectionView` to wrap all section views in a consistent style and enforce translation
+  - Spread out the settings view into distinct views and previews
 - Testing
   - It begins
   - SwiftLint support with a couple fewer rules
