@@ -55,6 +55,7 @@
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				Tests/Models/SettingsModel.swift,
+				Tests/Models/UserModel.swift,
 			);
 			target = B5BB422830A29D2B00FFAFA1 /* StingrayTVOSTests */;
 		};
@@ -81,6 +82,7 @@
 			membershipExceptions = (
 				Info.plist,
 				Tests/Models/SettingsModel.swift,
+				Tests/Models/UserModel.swift,
 			);
 			target = B5625A4B2EC4EDF500C0507C /* Stingray */;
 		};

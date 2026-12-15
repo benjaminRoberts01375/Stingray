@@ -161,10 +161,14 @@ Configure Stingray to look and feel how you want it.
   - `TimeInterval` ticks for converting to and from Jellyfin ticks using negative, positive, and fractional numbers
   - `AppendableIterator` for advancing, inserting mid-advance, empty, inserting after empty, and more
   - `LibraryModel` init with good and bad JSON
+  - `ISO8601DateFormatter` tests with fractional times, time zone conversions, and format changes
+  - `SeasonArray` tests with no seasons, empty seasons, and empty media sources with varying amounts of watched content, and wrapping to the start
+  - `URL` tests with building valid and invalid URLs
   - Add unique testing for each of the media model types, including grouped media
   - Broad testing of the `JellyfinModel`
   - Testing for People syncing
-  - Testing for up next
+  - Testing for the `SettingsModel` with enum raw values, bitrate option ordering, reading/writing from/to storage with fallbacks, and themes
+  - Testing for the `UserModel` with active user tests, iCloud reconciling, user encoding/decoding, saving, and adjusting user settings
 - Tooling
   - It begins
   - Record/replay API tool to capture requests and responses, useful for offline development
