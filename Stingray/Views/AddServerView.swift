@@ -314,3 +314,44 @@ public struct AddServerView: View {
         .onDisappear { self.connected = false } // A small hacky fix to stop checking QuickConnect
     }
 }
+#if DEBUG
+/// Add a simple init for accessing variables not usually accessible
+extension AddServerView {
+    /// Previews only: starts the form already connected to a server, as if `connectToServer()` had succeeded
+    /// - Parameters:
+    ///   - loginState: Login state to update once authentication succeeds
+    ///   - userModel: Location where the resulting user is stored
+    ///   - connectedTo: Server the form pretends to be connected to
+    ///   - quickConnectCode: Quick Connect code to display
+    fileprivate init(
+        loginState: Binding<LoginState>,
+        userModel: UserModelProtocol,
+        connectedTo url: URL,
+        quickConnectCode: String?
+    ) {
+        self.init(loginState: loginState, userModel: userModel)
+        self._connected = State(initialValue: true)
+        self._jellyfinURL = State(initialValue: url)
+        self._quickConnectCode = State(initialValue: quickConnectCode)
+    }
+}
+
+#Preview("Sign In") {
+    AddServerView(loginState: .constant(.pickingUser), userModel: PreviewUserModel(users: []))
+        .stingrayBackground()
+        .ignoresSafeArea()
+        .previewEnvironment()
+}
+
+#Preview("Connected") {
+    AddServerView(
+        loginState: .constant(.pickingUser),
+        userModel: PreviewUserModel(users: []),
+        connectedTo: URL(string: "http://420.69.69.420:8096")!,
+        quickConnectCode: "123456"
+    )
+    .stingrayBackground()
+    .ignoresSafeArea()
+    .previewEnvironment()
+}
+#endif
