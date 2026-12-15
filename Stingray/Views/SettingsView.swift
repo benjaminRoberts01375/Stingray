@@ -698,6 +698,7 @@ public enum SupportedLanguages: CaseIterable {
     .stingrayBackground()
     .ignoresSafeArea()
     .previewEnvironment()
+    .environment(PurchasesModel())
 }
 
 #Preview("Connection Stats") {
