@@ -76,7 +76,7 @@ public struct SettingsView: View {
         Form {
             // MARK: Profiles
             // Profile picker
-            Section(header: Text(String(localized: "Account")).bold()) {
+            SettingsSectionView(header: "Account") {
                 ProfilePickerView(loginState: $loginState, userModel: self.userModel)
                     .focusSection()
                 // PIN button
@@ -167,10 +167,7 @@ public struct SettingsView: View {
             }
 
             // Profile switching
-            Section(
-                header: Text(String(localized: "Profile Switching")).bold(),
-                footer: Text(self.settings.profileSwitchingMethod.description)
-            ) {
+            SettingsSectionView(header: "Profile Switching", footer: self.settings.profileSwitchingMethod.description) {
                 Picker("Profile Switching", selection: $settings.profileSwitchingMethod) {
                     ForEach(SettingsModel.ProfileSwitching.allCases, id: \.self) { option in
                         Text(option.displayName).tag(option)
@@ -182,7 +179,7 @@ public struct SettingsView: View {
             .listRowBackground(Color.clear)
 
             // MARK: Playback settings
-            Section(header: Text(String(localized: "Playback Settings")).bold()) {
+            SettingsSectionView(header: "Playback Settings") {
                 DoubleButtonView(label: "Autoplay Next Episode", sublabel: self.settings.autoplay ? "Enabled" : "Disabled") {
                     self.settings.autoplay.toggle()
                 }
@@ -216,7 +213,7 @@ public struct SettingsView: View {
             }
 
             // MARK: Filters and Sorting
-            Section(header: Text(String(localized: "Filters and Sorting")).bold()) {
+            SettingsSectionView(header: "Filters and Sorting") {
                 DoubleButtonView(label: "Display Sorting Options", sublabel: self.settings.showSorting ? "Enabled" : "Disabled") {
                     self.settings.showSorting.toggle()
                 }
@@ -288,7 +285,7 @@ public struct SettingsView: View {
             }
 
             // MARK: Themes
-            Section(header: Text(String(localized: "Themes")).bold()) {
+            SettingsSectionView(header: "Themes") {
                 // Light mode
                 DoubleMenuView(label: "Light Mode", sublabel: self.settings.themeLight.displayName) {
                     ThemesListView(showSupportStingray: $showSupportStingray, themeType: .light)
@@ -300,7 +297,7 @@ public struct SettingsView: View {
             }
 
             // MARK: Accessibility
-            Section(header: Text(String(localized: "Accessibility")).bold()) {
+            SettingsSectionView(header: "Accessibility") {
                 DoubleMenuView(
                     label: "Language",
                     sublabel: self.settings.langauge?.languageDisplayName ?? LocalizedStringKey("System")
@@ -339,7 +336,7 @@ public struct SettingsView: View {
             }
 
             // MARK: Supporting Stingray
-            Section(header: Text(String(localized: "Support Stingray")).bold()) {
+            SettingsSectionView(header: "Support Stingray") {
                 DoubleButtonView(
                     label: "Support Stingray",
                     sublabel: {
@@ -383,6 +380,35 @@ public struct SettingsView: View {
                 }
             }
             .listRowBackground(Color.clear)
+        }
+    }
+}
+
+fileprivate struct SettingsSectionView<Content: View>: View {
+    /// View data to display within the section
+    @ViewBuilder let content: () -> Content
+
+    /// What to display on screen as the name of this section
+    private let header: LocalizedStringKey
+    /// What to display on screen at the bottom of this section
+    private let footer: LocalizedStringKey?
+    
+    /// A convenience wrapper around Section to setup Stingray's formatting
+    /// - Parameters:
+    ///   - header: Header text
+    ///   - footer: Optional footer text
+    ///   - content: View to display within the section
+    public init(header: LocalizedStringKey, footer: LocalizedStringKey? = nil, @ViewBuilder content: @escaping () -> Content) {
+        self.header = header
+        self.footer = footer
+        self.content = content
+    }
+
+    var body: some View {
+        Section { self.content() }
+        header: { Text(self.header).bold() }
+        footer: {
+            if let footer { Text(footer).bold() }
         }
     }
 }

@@ -145,6 +145,7 @@ Configure Stingray to look and feel how you want it.
   - Set the default build config to Debug instead of Release
   - Standardize view code layout. Optimized for a 27" display
   - Indentation fixes
+  - Create a reusable `SettingsSectionView` to wrap all section views in a consistent style and enforce translation
 - Testing
   - It begins
   - SwiftLint support with a couple fewer rules
