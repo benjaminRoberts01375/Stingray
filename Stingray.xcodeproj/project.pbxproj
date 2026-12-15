@@ -51,6 +51,13 @@
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		B5387D9A30D1C1EB0027606E /* Exceptions for "Stingray" folder in "StingrayTVOSTests" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Tests/Models/SettingsModel.swift,
+			);
+			target = B5BB422830A29D2B00FFAFA1 /* StingrayTVOSTests */;
+		};
 		B54522B23082CFA200C6DE06 /* Exceptions for "Shared" folder in "TopShelf" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
@@ -73,6 +80,7 @@
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				Info.plist,
+				Tests/Models/SettingsModel.swift,
 			);
 			target = B5625A4B2EC4EDF500C0507C /* Stingray */;
 		};
@@ -91,6 +99,7 @@
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
 				B5CB94A62EEB80FE00F5F9BD /* Exceptions for "Stingray" folder in "Stingray" target */,
+				B5387D9A30D1C1EB0027606E /* Exceptions for "Stingray" folder in "StingrayTVOSTests" target */,
 			);
 			path = Stingray;
 			sourceTree = "<group>";
