@@ -244,8 +244,17 @@ fileprivate struct PlayNavigationView: View {
         }
     }
 
+    /// Full runtime of the next episode's first source, independent of the resume position.
+    /// Implemented with assistance from OpenAI Codex.
+    private var nextEpisodeDuration: String? {
+        guard let duration = mediaSources.first?.duration, duration > 0, duration < Double(Int.max) else {
+            return nil
+        }
+        return String(duration: duration)
+    }
+
     var body: some View {
-        Group {
+        HStack {
             switch self.seasons {
             case .unloaded, .loading:
                 Button { }
@@ -334,6 +343,13 @@ fileprivate struct PlayNavigationView: View {
                         .accessibilityLabel("Play button menu")
                     }
                 }
+            }
+
+            if let nextEpisodeDuration {
+                Text(nextEpisodeDuration)
+                    .foregroundStyle(.secondary)
+                    .fixedSize()
+                    .focusable(false)
             }
         }
     }
