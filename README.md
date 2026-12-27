@@ -108,6 +108,9 @@ Configure Stingray to look and feel how you want it.
   - Added several missing localizations by requiring `RError` summaries to be `LocalizedStringKey`
   - No image available icon now has a slash through it
   - Fix TV episodes not restarting when barely watched
+  - Fix potential double playback
+  - Fix lookup not searching collections
+  - Fix maximum bitrate getting reset when the player gets stopped
 - Performance
   - Reduced number of checks for library filters and maturity settings
   - Cache profile images
@@ -115,9 +118,6 @@ Configure Stingray to look and feel how you want it.
     - Paging uses data gathered from the Jellyfin API instead of full-sending it on the first library
     - Visible libraries load first
   - Fix searching libraries twice when opening media
-  - Fix potential double playback
-  - Fix lookup not searching collections
-  - Fix maximum bitrate getting reset when the player gets stopped
 - Cleanups
   - Renamed `TVSeasonsAvailable` to `TVSeasonsStatus`
   - Split out the `MediaModel` into `MovieModel`, `TVShowModel`, and `HomeVideoModel`
