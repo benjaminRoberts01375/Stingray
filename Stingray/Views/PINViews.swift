@@ -182,7 +182,7 @@ public struct PINDeleteView: View {
                         self.settings.pin = nil
                         self.dismiss()
                     }
-                    .disabled(pinEntry.isEmpty)
+                    .disabled(self.pinEntry.isEmpty)
                 }
             }
             Text(self.error)
