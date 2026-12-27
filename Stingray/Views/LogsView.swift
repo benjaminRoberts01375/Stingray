@@ -27,9 +27,9 @@ public struct LogsView: View {
 
             if let logEntries {
                 if logEntries.isEmpty {
-                    Spacer()
+                    Spacer(minLength: 0)
                     Text("No Logs Available")
-                    Spacer()
+                    Spacer(minLength: 0)
                 }
                 else {
                     ScrollView(.vertical) {
@@ -61,9 +61,9 @@ public struct LogsView: View {
                 }
             }
             else {
-                Spacer()
+                Spacer(minLength: 0)
                 LoadingView("Loading Logs...")
-                Spacer()
+                Spacer(minLength: 0)
             }
         }
         .onChange(of: self.logVerbosity, initial: true) {

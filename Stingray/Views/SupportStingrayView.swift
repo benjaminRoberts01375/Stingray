@@ -28,7 +28,7 @@ public struct SupportStingrayView: View {
             Text("Supporting Stingray")
                 .font(.title)
                 .bold()
-            Spacer()
+            Spacer(minLength: 0)
             HStack {
                 VStack {
                     ForEach(self.exampleThemes) { theme in
@@ -101,7 +101,7 @@ public struct SupportStingrayView: View {
                 }
                 .frame(maxWidth: .infinity)
             }
-            Spacer()
+            Spacer(minLength: 0)
         }
         .padding(64)
         .onChange(of: self.purchases.boughtSupporter) { _, support in

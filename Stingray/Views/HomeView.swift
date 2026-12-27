@@ -454,7 +454,7 @@ public struct MediaNavigationLoadingCardView: View {
                         .joined(separator: " ")
                 )
                 .opacity(0.5)
-                Spacer()
+                Spacer(minLength: 0)
             }
             .frame(width: 200, height: 370)
         }

@@ -113,9 +113,9 @@ public struct ContentView: View {
                 VStack {
                     Text("Welcome back to Jellyfin")
                         .font(.title.bold())
-                    Spacer()
+                    Spacer(minLength: 0)
                     ProfilePickerView(loginState: $loginState, userModel: self.userModel)
-                    Spacer()
+                    Spacer(minLength: 0)
                 }
                 .padding(128)
 

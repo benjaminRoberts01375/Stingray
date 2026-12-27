@@ -40,7 +40,7 @@ public struct ThemeExampleView: View {
                 Text(self.theme.currentTheme.representation.description)
                     .foregroundStyle(self.theme.currentTheme.labelPrimary)
             }
-            Spacer()
+            Spacer(minLength: 0)
         }
         .allowsHitTesting(false)
         .focusable(false)

@@ -127,3 +127,11 @@ custom_rules:
       - identifier
       - typeidentifier
       - attribute.builtin
+  spacer_min_length:
+    name: "Spacer Min Length"
+    regex: 'Spacer\(\s*\)'
+    message: "Spacers must set a minLength, e.g. Spacer(minLength: 0)."
+    severity: warning
+    excluded_match_kinds:
+      - comment
+      - string

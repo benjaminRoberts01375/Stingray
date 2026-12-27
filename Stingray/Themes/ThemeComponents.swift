@@ -100,7 +100,7 @@ public struct DoubleButtonView: View {
                         else if self.role == .destructive { return AnyShapeStyle(Color.red) }
                         else { return self.theme.currentTheme.labelPrimary }
                     }())
-                Spacer()
+                Spacer(minLength: 0)
                 Text(sublabel)
                     .foregroundStyle({
                         if self.isFocused {
@@ -138,7 +138,7 @@ public struct DoubleMenuView<Content: View>: View {
             HStack {
                 Text(label)
                     .foregroundStyle(self.isFocused ? AnyShapeStyle(Color.black) : self.theme.currentTheme.labelPrimary)
-                Spacer()
+                Spacer(minLength: 0)
                 Text(sublabel)
                     .foregroundStyle({
                         if self.isFocused {

@@ -150,7 +150,7 @@ fileprivate struct AddProfileView: View {
                     .accessibilityLabel("Person icon")
                     .foregroundStyle(self.isFocused ? AnyShapeStyle(Color.black) : self.theme.currentTheme.addProfileStyle)
                     .padding(.top, 30)
-                Spacer()
+                Spacer(minLength: 0)
                 Text("Add User")
                     .font(.callout.bold())
             }
@@ -181,7 +181,7 @@ fileprivate struct ProfilePickerImageView: View {
         AsyncImage(url: url) { phase in
             switch phase {
             case .empty:
-                Spacer()
+                Spacer(minLength: 0)
                 LoadingView()
             case .success(let image):
                 image
@@ -245,7 +245,7 @@ fileprivate struct ProfilePickerUserView: View {
         Button {
             Task {
                 self.loginState = await ProfilePickerView.switchUser(
-                    user: user,
+                    user: self.user,
                     userModel: self.userModel,
                     currentLoginState: self.loginState,
                     settingsModel: self.settings,
@@ -255,22 +255,22 @@ fileprivate struct ProfilePickerUserView: View {
         }
         label: {
             VStack(alignment: .center) {
-                switch user.serviceType {
+                switch self.user.serviceType {
                 case .Jellyfin:
                     ProfilePickerImageView(
-                        url: JellyfinModel.getProfileImageURL(userID: user.id, serviceURL: user.serviceURL),
-                        displayName: user.displayName
+                        url: JellyfinModel.getProfileImageURL(userID: self.user.id, serviceURL: self.user.serviceURL),
+                        displayName: self.user.displayName
                     )
                 }
-                Spacer()
-                Text(user.displayName)
+                Spacer(minLength: 0)
+                Text(self.user.displayName)
                     .font(.callout.bold())
             }
             .padding(16)
             .background { // Only show white background if the current user is this user
                 switch self.loginState {
                 case .loggedIn(let streamingService, _):
-                    streamingService.userID == user.id ? self.theme.currentTheme.activeColor : .clear
+                    streamingService.userID == self.user.id ? self.theme.currentTheme.activeColor : .clear
                 default: Color.clear
                 }
             }

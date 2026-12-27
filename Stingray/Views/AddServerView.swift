@@ -220,7 +220,7 @@ public struct AddServerView: View {
             Text("Sign into Jellyfin")
                 .font(.title)
                 .fontWeight(.bold)
-            Spacer()
+            Spacer(minLength: 0)
             HStack {
                 Picker("Protocol", selection: $httpProcol) {
                     ForEach(HttpProtocol.allCases, id: \.self) { availableProtocol in
@@ -246,7 +246,7 @@ public struct AddServerView: View {
             }
             .focusSection()
             if !self.connected {
-                Spacer()
+                Spacer(minLength: 0)
                 HStack {
                     Button("Connect") { self.connectToServer() }
                         .disabled(self.loading)
@@ -300,7 +300,7 @@ public struct AddServerView: View {
                     // make the quick connect view 50% the size of the horizontal space
                     .frame(maxWidth: .infinity)
                 }
-                Spacer()
+                Spacer(minLength: 0)
             }
             LoadingView()
                 .opacity(self.loading ? 1 : 0)

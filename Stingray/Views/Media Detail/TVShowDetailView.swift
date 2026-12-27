@@ -492,14 +492,14 @@ fileprivate struct EpisodeView: View {
 
             Button { self.showDetails = self.episode.overview != nil }
             label: {
-                VStack(alignment: .leading) {
+                VStack(alignment: .leading, spacing: 0) {
                     // Season and episode number
                     HStack(spacing: 0) {
                         if let season = (self.seasons.first { $0.episodes.contains { $0.id == self.episode.id } }) {
                             Text("\(season.title), Episode \(self.episode.episodeNumber)")
                         }
                         else { Text("Episode \(self.episode.episodeNumber)") }
-                        Spacer()
+                        Spacer(minLength: 0)
                     }
                     .lineLimit(2)
                     .truncationMode(.middle)
@@ -515,16 +515,17 @@ fileprivate struct EpisodeView: View {
                         }
                         .sheet(isPresented: $showDetails) {
                             VStack {
-                                Spacer()
+                                Spacer(minLength: 0)
                                 MediaLogoView(media: self.media, streamingService: self.streamingService)
                                     .padding()
-                                Spacer()
+                                Spacer(minLength: 0)
                                 Text(overview)
                                     .padding()
-                                Spacer()
+                                Spacer(minLength: 0)
                             }
                         }
-                    } else {
+                    }
+                    else {
                         Text("No description available")
                             .foregroundStyle(.tertiary)
                     }
@@ -577,7 +578,8 @@ fileprivate struct EpisodeNavigationView: View {
                     settingsModel: self.settings
                 )
             )
-        } label: {
+        }
+        label: {
             VStack(spacing: 0) {
                 if !self.settings.loadThumbnailArt { Spacer(minLength: 0) }
                 MediaArtView(media: self.episode, streamingService: self.streamingService, title: self.episode.title)

@@ -148,6 +148,7 @@ Configure Stingray to look and feel how you want it.
   - Indentation fixes
   - Create a reusable `SettingsSectionView` to wrap all section views in a consistent style and enforce translation
   - Spread out the settings view into distinct views and previews
+  - Require all `Spacer`s to contain a minLength
 - Testing
   - It begins
   - SwiftLint support with a couple fewer rules

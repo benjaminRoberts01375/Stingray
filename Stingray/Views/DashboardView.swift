@@ -41,7 +41,7 @@ public struct DashboardView: View {
                     Text("Failed to Load Libraries")
                         .font(.title)
                         .bold()
-                    Spacer()
+                    Spacer(minLength: 0)
                     ProfilePickerView(loginState: $loggedIn, userModel: self.userModel)
                         .padding(.vertical)
                     VStack(alignment: .center) {
@@ -70,7 +70,7 @@ public struct DashboardView: View {
                         }
                     }
                     .padding(.vertical)
-                    Spacer()
+                    Spacer(minLength: 0)
                     SystemInfoView(streamingService: self.streamingService)
                 }
             case .partial(let libraries, _), .complete(let libraries, _):

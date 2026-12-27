@@ -34,7 +34,7 @@ public struct PINSetupView: View {
             Text("Enter PIN")
                 .font(.title)
                 .fontWeight(.bold)
-            Spacer()
+            Spacer(minLength: 0)
             SecureField("PIN", text: $desiredPIN)
                 .onChange(of: self.desiredPIN) { _, newValue in
                     self.contentIsFilled = !newValue.isEmpty && !self.pinConfirmation.isEmpty
@@ -47,7 +47,7 @@ public struct PINSetupView: View {
                     if self.contentIsFilled { self.checkPIN() }
                 }
                 .frame(width: 400)
-            Spacer()
+            Spacer(minLength: 0)
             Button("Save PIN") {
                 self.settings.pin = self.desiredPIN
                 self.dismiss()
@@ -124,10 +124,10 @@ public struct PINEntryView: View {
             Text("Enter PIN for \(self.model.user.displayName)")
                 .font(.title)
                 .fontWeight(.bold)
-            Spacer()
+            Spacer(minLength: 0)
             SecureField("PIN", text: $pinEntry)
                 .frame(width: 400)
-            Spacer()
+            Spacer(minLength: 0)
             HStack {
                 Button("Submit") {
                     if self.model.user.pin != self.pinEntry {
@@ -168,10 +168,10 @@ public struct PINDeleteView: View {
             Text("Delete PIN for \(self.user.displayName)")
                 .font(.title)
                 .fontWeight(.bold)
-            Spacer()
+            Spacer(minLength: 0)
             SecureField("PIN", text: $pinEntry)
                 .frame(width: 400)
-            Spacer()
+            Spacer(minLength: 0)
             HStack {
                 Menu("Delete PIN") {
                     Button("You absolutely want to delete the PIN?", role: .destructive) {
