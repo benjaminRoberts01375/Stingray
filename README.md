@@ -88,6 +88,7 @@ Configure Stingray to look and feel how you want it.
     - All spinners now have their text to the right of the spinner
     - Play buttons use improved icons and provide more information when errors arise
     - Display TV episodes with no media sources and display them as unavailable
+    - Lessen the padding around episode titles
 - Bug Fixes
   - Fix inconsistent padding around filter and sorting divider
   - Fix edge case where TV shows in a movie (or other type of) library don't load episodes

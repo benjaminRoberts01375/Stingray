@@ -598,7 +598,7 @@ fileprivate struct EpisodeNavigationView: View {
                     Text(self.episode.title)
                         .multilineTextAlignment(.center)
                         .lineLimit(2)
-                        .padding()
+                        .padding(10)
                 }
                 Spacer(minLength: 0)
             }
