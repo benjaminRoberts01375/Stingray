@@ -59,6 +59,11 @@ Extensive content metadata.
 
 Configure Stingray to look and feel how you want it.
 
+## TO-DOne
+
+- Cleanups
+  - MediaStorage.readablePlural just use a LocalizedStringKey type
+
 ## TO-DO List
 
 ### Media Picker

@@ -5,7 +5,7 @@
 //  Created by Ben Roberts on 10/14/26.
 //
 
-import Foundation
+import SwiftUI
 
 /// A basic wrapper around media types for quickly determining what type of media is presented. These are meant to be quite finely
 /// defined, so a home video is separate from a home video, libraries are separate from playlists which are separate from
@@ -171,14 +171,14 @@ public enum MediaStorage: Decodable, Hashable {
 
         public var readablePlural: String {
             switch self {
-            case .movie: return String(localized: "Movies")
-            case .tvShow: return String(localized: "TV Shows")
-            case .episode: return String(localized: "Episodes")
-            case .homeVideo: return String(localized: "Home Videos")
-            case .subFolder: return String(localized: "Sub-Folders")
-            case .collection: return String(localized: "Collections")
-            case .example: return String(localized: "Examples")
-            case .error: return String(localized: "Errors")
+            case .movie: return "Movies"
+            case .tvShow: return "TV Shows"
+            case .episode: return "Episodes"
+            case .homeVideo: return "Home Videos"
+            case .subFolder: return "Sub-Folders"
+            case .collection: return "Collections"
+            case .example: return "Examples"
+            case .error: return "Errors"
             }
         }
 
