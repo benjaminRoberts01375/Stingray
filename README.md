@@ -61,6 +61,9 @@ Configure Stingray to look and feel how you want it.
 
 ## TO-DOne
 
+- Features
+  - UI
+    - The "Library" counter is now sorted with the other counters
 - Cleanups
   - MediaStorage.readablePlural just use a LocalizedStringKey type
 

@@ -498,7 +498,7 @@ public struct LibrariesInfoView: View {
     /// - Parameter libraries: Libraries to count with
     /// - Returns: Found media types and their associated counts
     public func countMedia(libraries: [LibraryModel]) -> [String : Int] {
-        var counters: [String : Int] = [:]
+        var counters: [String : Int] = [String(localized: "Libraries"):libraries.count]
         for library in libraries {
             switch library.media {
             case .unloaded, .loading: continue
@@ -536,21 +536,18 @@ public struct LibrariesInfoView: View {
         case .complete(_, let errors) where self.streamingService.libraryStatus.failed:
             ErrorView(error: errors[0], summary: "Failed to load libraries")
         case .partial(let libraries, _), .complete(let libraries, _):
-            let mediaCounts = countMedia(libraries: libraries)
             HStack(spacing: 0) {
                 if case .complete = self.streamingService.libraryStatus {
-                    Text(String(localized: "Libraries: \(libraries.count)"))
-                        .foregroundStyle(.tertiary)
+                    EmptyView()
                 }
-                else {
-                    LoadingView()
-                    Text(" " + String(localized: "Libraries: \(libraries.count)"))
-                        .foregroundStyle(.tertiary)
-                }
-                ForEach(Array(mediaCounts.keys.sorted()), id: \.self) { key in
-                    Text(" • " + "\(key): \((mediaCounts[key] ?? 0).formatted())")
-                        .foregroundStyle(.tertiary)
-                }
+                else { LoadingView() }
+                Text(
+                    self.countMedia(libraries: libraries)
+                        .sorted { $0.key < $1.key }
+                        .map { "\($0.key): \($0.value.formatted())" }
+                        .joined(separator: " • ")
+                )
+                .foregroundStyle(.tertiary)
             }
             .frame(height: 30)
         }
