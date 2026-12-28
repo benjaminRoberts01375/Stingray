@@ -8,7 +8,7 @@
 import Foundation
 
 /// A single library on the server, along with the media downloaded into it so far.
-public protocol LibraryProtocol: AnyObject, Identifiable, GroupMetadataProtocol {
+public protocol LibraryProtocol: AnyObject, Identifiable, GroupMetadataProtocol, Displayable {
     /// User-facing name of the library
     var title: String { get }
     /// ID provided by the server

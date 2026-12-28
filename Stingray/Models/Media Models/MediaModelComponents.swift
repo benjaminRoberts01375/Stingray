@@ -24,6 +24,8 @@ public enum MediaStorage: Decodable, Hashable {
     case subFolder(any SubFolderProtocol)
     /// Holds multiple pieces of media to be proxied
     case collection(any CollectionProtocol)
+    /// Holds a multiple pieces of media
+    case library(any LibraryProtocol)
     /// Represents a failure to create this media
     case error(RError)
 
@@ -40,6 +42,7 @@ public enum MediaStorage: Decodable, Hashable {
         case .homeVideo(let homeVideo): return homeVideo
         case .subFolder(let subfolder): return subfolder
         case .collection(let collection): return collection
+        case .library(let library): return library
         case .error: return nil
         }
     }
@@ -51,7 +54,7 @@ public enum MediaStorage: Decodable, Hashable {
         case .example(let example): return example
         case .tvShow(let tvShow): return tvShow
         case .homeVideo(let homeVideo): return homeVideo
-        case .subFolder, .collection, .error: return nil
+        case .library, .subFolder, .collection, .error: return nil
         }
     }
 
@@ -59,7 +62,7 @@ public enum MediaStorage: Decodable, Hashable {
     public var isGroup: Bool {
         switch self {
         case .movie, .example, .tvShow, .homeVideo, .error: return false
-        case .subFolder, .collection: return true
+        case .subFolder, .collection, .library: return true
         }
     }
 
@@ -82,6 +85,7 @@ public enum MediaStorage: Decodable, Hashable {
         case .homeVideo(let homeVideo): return homeVideo.sortTitle
         case .subFolder(let subfolder): return subfolder.sortTitle
         case .collection(let collection): return collection.sortTitle
+        case .library(let library): return library.sortTitle
         case .error: return String(localized: "Unknown Title")
         }
     }
@@ -95,6 +99,7 @@ public enum MediaStorage: Decodable, Hashable {
         case .homeVideo(let homeVideo): return homeVideo.title
         case .subFolder(let subfolder): return subfolder.title
         case .collection(let collection): return collection.title
+        case .library(let library): return library.title
         case .error: return String(localized: "Unknown Title")
         }
     }
@@ -132,6 +137,9 @@ public enum MediaStorage: Decodable, Hashable {
         case .collection:
             do { self = .collection(try CollectionModel(from: decoder)) }
             catch { self = .error(error) }
+        case .library: // Hopefully this never fires, but it should work regardless
+            do { self = .library(try LibraryModel(from: decoder)) }
+            catch { self = .error(error) }
         case nil, .example, .error: self = .error(MediaError.unknownMediaType(mediaType))
         }
     }
@@ -150,6 +158,8 @@ public enum MediaStorage: Decodable, Hashable {
         case subFolder
         /// Groups of related media
         case collection
+        /// A library containing more library
+        case library
         /// An example piece of media based on the movie type
         case example
         /// Some media had a problem
@@ -164,12 +174,13 @@ public enum MediaStorage: Decodable, Hashable {
             case .subFolder: return "Folder"
             case .collection: return "BoxSet"
             case .tvShow: return "Series"
+            case .library: return "Library"
             case .example: return "Examples"
             case .error: return "Errors"
             }
         }
 
-        public var readablePlural: String {
+        public var readablePlural: LocalizedStringKey {
             switch self {
             case .movie: return "Movies"
             case .tvShow: return "TV Shows"
@@ -177,6 +188,7 @@ public enum MediaStorage: Decodable, Hashable {
             case .homeVideo: return "Home Videos"
             case .subFolder: return "Sub-Folders"
             case .collection: return "Collections"
+            case .library: return "Libraries"
             case .example: return "Examples"
             case .error: return "Errors"
             }
@@ -191,6 +203,7 @@ public enum MediaStorage: Decodable, Hashable {
             else if jellyfinAPI == "Series" { self = .tvShow }
             else if jellyfinAPI == "BoxSet" { self = .collection }
             else if jellyfinAPI == "Episode" { self = .episode }
+            else if jellyfinAPI == "Libraries" { self = .library }
             else {
                 Log.warning("Unknown Media Type: \(jellyfinAPI)")
                 return nil
@@ -206,6 +219,7 @@ public enum MediaStorage: Decodable, Hashable {
         case .homeVideo: return .homeVideo
         case .subFolder: return .subFolder
         case .collection: return .collection
+        case .library: return .library
         case .error: return .error
         }
     }

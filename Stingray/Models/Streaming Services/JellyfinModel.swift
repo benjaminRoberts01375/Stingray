@@ -420,7 +420,8 @@ public final class JellyfinModel: SystemInfoProviding, LibraryProviding, PlayerP
                     for media in page.items {
                         switch media {
                         case .subFolder(let subGroup as any GroupMetadataProtocol),
-                                .collection(let subGroup as any GroupMetadataProtocol):
+                                .collection(let subGroup as any GroupMetadataProtocol),
+                                .library(let subGroup as any GroupMetadataProtocol):
                             groups.append(subGroup)
                             requests.append(PageRequest(group: subGroup, page: 0))
                         case .error, .example, .homeVideo, .movie, .tvShow: break
@@ -465,6 +466,7 @@ public final class JellyfinModel: SystemInfoProviding, LibraryProviding, PlayerP
             case .homeVideo(let homeVideo): maturity = [homeVideo.maturity]
             case .subFolder(let subfolder): maturity = Set(subfolder.maturity)
             case .collection(let collection): maturity = Set(collection.maturity)
+            case .library(let library): maturity = Set(library.maturity)
             case .error: maturity = [nil]
             }
             return Set(maturity.map { maturity in
@@ -535,6 +537,7 @@ public final class JellyfinModel: SystemInfoProviding, LibraryProviding, PlayerP
 
         // Fallback: search the remaining libraries, skipping the parent already checked above
         for library in libraries where library.id != parentID {
+            if mediaID == library.id { return .found(.library(library)) }
             let allMedia: [MediaStorage]?
             switch library.media {
             case .partial(let media, _), .complete(let media, _): allMedia = media
@@ -564,6 +567,7 @@ public final class JellyfinModel: SystemInfoProviding, LibraryProviding, PlayerP
             switch item {
             case .subFolder(let subFolder): groupMedia = subFolder.media
             case .collection(let collection): groupMedia = collection.media
+            case .library(let library): groupMedia = library.media
             case .error, .example, .homeVideo, .movie, .tvShow: continue
             }
             switch groupMedia {

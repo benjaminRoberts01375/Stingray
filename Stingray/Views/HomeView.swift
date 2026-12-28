@@ -199,7 +199,7 @@ public struct MediaDetailLoaderView: View {
     /// Library the media is expected to live in, checked first to avoid scanning every library
     public let parentID: String?
     /// Streaming service used to look the media up and load its artwork
-    public let streamingService: MediaImageProviding & MediaProviding & PlayerProviding
+    public let streamingService: MediaImageProviding & MediaProviding & PlayerProviding & LibraryProviding
 
     public var body: some View {
         switch self.streamingService.lookup(mediaID: self.mediaID, parentID: self.parentID) {
@@ -229,6 +229,8 @@ public struct MediaDetailLoaderView: View {
                 MediaGroupLoaderView(navigation: $navigation, subfolder: subfolder, streamingService: self.streamingService)
             case .collection(let collection):
                 MediaGroupLoaderView(navigation: $navigation, subfolder: collection, streamingService: self.streamingService)
+            case .library(let library):
+                LibraryView(navigation: $navigation, library: library, streamingService: self.streamingService)
             case .error(let error): ErrorView(error: error, summary: "Failed to Load Media")
             }
         case .temporarilyNotFound: LoadingView("Loading libraries...")
@@ -525,6 +527,7 @@ public struct LibrariesInfoView: View {
                 case .unloaded, .loading: break
                 case .partial(let media, _), .complete(let media, _): self.count(media: media, into: &counters)
                 }
+            case .library: counters[String(localized: "Libraries"), default: 0] += 1
             case .error: continue
             }
         }

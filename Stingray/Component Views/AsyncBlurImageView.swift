@@ -27,6 +27,9 @@ public struct AsyncBlurImageView: View {
     /// Describes the scaling of just the image
     private let scaleType: ContentMode
     
+    /// Aligns content within the parent ZStack based on desired scaling behavior
+    private var alignment: Alignment { self.scaleType == .fill ? .center : .top }
+
     /// Async load an image with a blur hash placeholder
     /// - Parameters:
     ///   - blurHash: Hash to display preview with
@@ -41,42 +44,49 @@ public struct AsyncBlurImageView: View {
     }
     
     public var body: some View {
-        ZStack(alignment: .top) {
-            Color.clear
-            if let blurImage {
-                Image(uiImage: blurImage)
-                    .resizable()
-                    .scaledToFill()
-                    .accessibilityHint("Placeholder image", isEnabled: false)
-            }
-            if let imageURL {
-                AsyncImage(url: imageURL) { phase in
-                    switch phase {
-                    case .success(let image):
-                        ZStack {
-                            image
-                                .resizable()
-                                .blur(radius: 30)
-                            image
-                                .resizable()
-                                .aspectRatio(contentMode: self.scaleType)
-                        }
+        GeometryReader { geo in
+            ZStack(alignment: self.alignment) {
+                if let blurImage {
+                    Image(uiImage: blurImage)
+                        .resizable()
+                        .scaledToFill()
+                        .frame(width: geo.size.width, height: geo.size.height)
+                        .clipped()
+                        .accessibilityHint("Placeholder image", isEnabled: false)
+                }
+                if let imageURL {
+                    AsyncImage(url: imageURL) { phase in
+                        switch phase {
+                        case .success(let image):
+                            ZStack {
+                                image // Background blur takeover
+                                    .resizable()
+                                    .frame(width: geo.size.width, height: geo.size.height)
+                                    .blur(radius: 30)
+                                image // Actual image
+                                    .resizable()
+                                    .aspectRatio(contentMode: self.scaleType)
+                                    .frame(width: geo.size.width, height: geo.size.height, alignment: self.alignment)
+                                    .clipped()
+                            }
+                            .frame(width: geo.size.width, height: geo.size.height)
                             .opacity(self.fadeIn)
                             .animation(.smooth(duration: 0.5), value: self.fadeIn)
                             .onAppear { self.fadeIn = 1 }
-                    case .failure: // Re-attempt loading the image
-                        Color.clear
-                            .task {
-                                if self.retryAttempt < 3 { // Attempt 3 times
-                                    let retryDelay = pow(2, Double(self.retryAttempt)) // 1s, 2s, 4s
-                                    try? await Task.sleep(for: .seconds(retryDelay))
-                                    self.retryAttempt += 1
+                        case .failure: // Re-attempt loading the image
+                            Color.clear
+                                .task {
+                                    if self.retryAttempt < 3 { // Attempt 3 times
+                                        let retryDelay = pow(2, Double(self.retryAttempt)) // 1s, 2s, 4s
+                                        try? await Task.sleep(for: .seconds(retryDelay))
+                                        self.retryAttempt += 1
+                                    }
                                 }
-                            }
-                    default: EmptyView()
+                        default: EmptyView()
+                        }
                     }
+                    .id(self.retryAttempt)
                 }
-                .id(self.retryAttempt)
             }
         }
         .clipped()

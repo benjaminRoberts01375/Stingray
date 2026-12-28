@@ -65,6 +65,10 @@ Configure Stingray to look and feel how you want it.
   - UI
     - Add some padding between the progress indicator and counters text
     - The "Library" counter is now sorted with the other counters
+    - Support displaying libraries outside just nav bar
+      - When there are more than 7 libraries, an "All Libraries" tab is created
+  - Library
+    - Libraries can be nested
 - Cleanups
   - MediaStorage.readablePlural just use a LocalizedStringKey type
 

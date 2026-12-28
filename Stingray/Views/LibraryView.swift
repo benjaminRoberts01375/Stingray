@@ -237,12 +237,13 @@ public struct FilteredMediaGridView<ButtonContent: View>: View {
             switch mediaType {
             case .error: return 0
             case .example: return 1
-            case .collection: return 2
-            case .subFolder: return 3
-            case .homeVideo: return 4
-            case .movie: return 5
-            case .episode: return 6
-            case .tvShow: return 7
+            case .library: return 2
+            case .collection: return 3
+            case .subFolder: return 4
+            case .homeVideo: return 5
+            case .movie: return 6
+            case .episode: return 7
+            case .tvShow: return 8
             }
         }
 
