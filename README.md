@@ -59,6 +59,11 @@ Extensive content metadata.
 
 Configure Stingray to look and feel how you want it.
 
+## TO-DONE List
+
+- Bug Fixes
+  - Fix the authorization header missing a space
+
 ## TO-DO List
 
 ### Media Picker

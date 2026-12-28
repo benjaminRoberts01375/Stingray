@@ -119,8 +119,8 @@ public final class JellyfinBasicNetwork: BasicNetworkProtocol {
     }
 
     public func buildAuthHeader(accessToken: String?) -> String {
-        var headerValue = "MediaBrowser Client=\"Stingray\", Device=\"\(deviceName)\", DeviceId=\"\(deviceId)\"," +
-        "Version=\"\(appVersion)\""
+        var headerValue = "MediaBrowser Client=\"Stingray\", Device=\"\(self.deviceName)\", DeviceId=\"\(self.deviceId)\", " +
+        "Version=\"\(self.appVersion)\""
         if let token = accessToken {
             headerValue += ", Token=\"\(token)\""
         }
