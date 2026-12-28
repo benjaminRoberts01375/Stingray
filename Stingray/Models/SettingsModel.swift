@@ -20,6 +20,8 @@ public final class SettingsModel {
 
     /// Type for when Stingray will ask the user about switching profiles.
     public enum ProfileSwitching: CaseIterable, RawRepresentable {
+        /// Create a ProfileSwitching from a string
+        /// - Parameter rawValue: `String`
         public init?(rawValue: String) {
             if rawValue == ProfileSwitching.askOnLaunch.rawValue { self = .askOnLaunch }
             else if rawValue == ProfileSwitching.askOnResume.rawValue { self = .askOnResume }
@@ -188,6 +190,18 @@ public final class SettingsModel {
     public var langauge: Locale? {
         get { self.user?.preferredLangauge }
         set(newValue) { self.user?.preferredLangauge = newValue }
+    }
+    
+    /// Should data media within the library maintain their sub-folders, or group all media together
+    public var flattenFolders: Bool {
+        get { self.user?.flattenFolders ?? false }
+        set(newValue) { self.user?.flattenFolders = newValue }
+    }
+
+    /// IDs of libraries the user has chosen not to display
+    public var hiddenLibraryIDs: [String] {
+        get { self.user?.hiddenLibraryIDs ?? [] }
+        set(newValue) { self.user?.hiddenLibraryIDs = newValue }
     }
 
     /// Create a SettingsModel from some kind of storage

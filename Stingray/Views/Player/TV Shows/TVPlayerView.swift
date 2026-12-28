@@ -12,14 +12,16 @@ import SwiftUI
 /// Hosts the TV player, keeping playback alive across a Picture in Picture handoff.
 public struct TVPlayerView: View {
     @Environment(\.dismiss) private var dismiss
+
     /// Playback state for the current episode
     @State public var vm: TVPlayerViewModel
+
     /// App navigation. Stashed on the view model when entering PiP and restored on the way back
     @Binding public var navigation: NavigationPath
 
     public var body: some View {
         VStack {
-            AVPlayerViewControllerRepresentable(vm: self.vm) {
+            AVPlayerViewControllerRepresentableView(vm: self.vm) {
                 self.vm.navigationPath = self.navigation
                 dismiss()
             } onRestoreFromPiP: {
@@ -48,9 +50,11 @@ public struct TVPlayerView: View {
 }
 
 // MARK: UIKit Player
-/// Wraps `AVPlayerViewController` for the TV player. An existing PiP stream for different content is killed on creation, so only one
-/// episode plays at a time.
-fileprivate struct AVPlayerViewControllerRepresentable: UIViewControllerRepresentable {
+/// Wraps `AVPlayerViewController` for the TV player. An existing PiP stream for different content is killed on creation, so
+/// only one episode plays at a time.
+fileprivate struct AVPlayerViewControllerRepresentableView: UIViewControllerRepresentable {
+    @Environment(ThemeModel.self) private var theme
+
     /// Playback state for the current episode
     public let vm: TVPlayerViewModel
 
@@ -62,8 +66,6 @@ fileprivate struct AVPlayerViewControllerRepresentable: UIViewControllerRepresen
     /// Called when PiP ends without being restored
     public let onStopFromPiP: () -> Void
 
-    @Environment(ThemeModel.self) private var theme
-
     public func makeCoordinator() -> AVPlayerCoordinator {
         let coordinator = AVPlayerCoordinator(
             id: self.vm.mediaSource.id,
@@ -73,7 +75,8 @@ fileprivate struct AVPlayerViewControllerRepresentable: UIViewControllerRepresen
         )
 
         // Should we kill the current PiP stream because the user is now watching something new?
-        if AVPlayerCoordinator.activePiPCoordinator?.id != nil && self.vm.mediaSource.id != AVPlayerCoordinator.activePiPCoordinator?.id {
+        if AVPlayerCoordinator.activePiPCoordinator?.id != nil &&
+            self.vm.mediaSource.id != AVPlayerCoordinator.activePiPCoordinator?.id {
             Log.info("Killing PiP Coordinator")
             // Stop the previous player to kill PiP
             AVPlayerCoordinator.activePiPCoordinator?.stopPlayer()
@@ -101,7 +104,11 @@ fileprivate struct AVPlayerViewControllerRepresentable: UIViewControllerRepresen
         if !self.vm.media.description.isEmpty {
             // Series & episode description
             let descTab = UIHostingController(
-                rootView: TVPlayerDescriptionView(media: self.vm.media, mediaSourceID: self.vm.mediaSource.id, seasons: self.vm.seasons)
+                rootView: TVPlayerDescriptionView(
+                    media: self.vm.media,
+                    mediaSourceID: self.vm.mediaSource.id,
+                    seasons: self.vm.seasons
+                )
             )
             descTab.title = "Description"
             descTab.preferredContentSize = CGSize(width: 0, height: 350)
@@ -113,8 +120,12 @@ fileprivate struct AVPlayerViewControllerRepresentable: UIViewControllerRepresen
                 for episode in season.episodes {
                     if let mediaSource = episode.mediaSources.first, mediaSource.id == self.vm.mediaSource.id {
                         let peopleTab = UIHostingController(
-                            rootView: PlayerPeopleView(people: episode.people, streamingService: self.vm.streamingService)
-                                .environment(self.theme)
+                            rootView: PlayerPeopleView(
+                                navigation: .constant(NavigationPath()),
+                                people: episode.people,
+                                streamingService: self.vm.streamingService
+                            )
+                            .environment(self.theme)
                         )
                         peopleTab.title = "People"
                         peopleTab.preferredContentSize = CGSize(width: 0, height: 350)
@@ -125,7 +136,7 @@ fileprivate struct AVPlayerViewControllerRepresentable: UIViewControllerRepresen
             }
         }
 
-        let streamingStatsTab = UIHostingController(rootView: PlayerStreamingStats(vm: self.vm))
+        let streamingStatsTab = UIHostingController(rootView: PlayerStreamingStatsView(vm: self.vm))
         streamingStatsTab.title = "Stats"
         playerTabs.append(streamingStatsTab)
 
@@ -157,13 +168,17 @@ fileprivate struct AVPlayerViewControllerRepresentable: UIViewControllerRepresen
         }) {
             // Next episode
             if currentEpisodeIndex + 1 < allEpisodes.count {
-                items.insert(PlayerButtons.nextEpisodeButton(vm: self.vm, nextEpisode: allEpisodes[currentEpisodeIndex + 1]), at: 0)
+                items.insert(
+                    PlayerButtons.nextEpisodeButton(vm: self.vm, nextEpisode: allEpisodes[currentEpisodeIndex + 1]),
+                    at: 0
+                )
             }
 
             // Previous episode
             if currentEpisodeIndex - 1 >= 0 {
                 items.insert(
-                    PlayerButtons.previousEpisodeButton(vm: self.vm, previousEpisode: allEpisodes[currentEpisodeIndex - 1]), at: 0
+                    PlayerButtons.previousEpisodeButton(vm: self.vm, previousEpisode: allEpisodes[currentEpisodeIndex - 1]),
+                    at: 0
                 )
                 setPreviousEpisode = true
             }

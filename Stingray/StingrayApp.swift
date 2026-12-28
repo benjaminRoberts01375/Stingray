@@ -28,7 +28,7 @@ public struct StingrayApp: App {
     public func loadApp() -> some View {
         switch makeContentView() { // We can't use do/catch directly in the ViewBuilder function
         case .success(let view): view
-        case .failure(let error): ErrorView(error: error, summary: "Failed to setup Stingray")
+        case .failure(let error): ErrorView(error: error, summary: "Failed to Setup Stingray")
         }
     }
     

@@ -65,17 +65,16 @@ Configure Stingray to look and feel how you want it.
 
 - [ ] Unwatched media gets a marker.
 
-### Detail Media View
+### Detail Media Views
 
-- [ ] Episode thumbnails where the thumbnail cannot fill the container should use the loaded thumbnail to blur background, instead of the unreliable blur hash.
 - [ ] Optionally blur unwatched TV episode thumbnails.
 
 ### Libraries
 
-- [ ] Rework library structure to support more library types, like collections and group by actor.
+- [ ] Playlists.
 
 ### Playback
 
-- [ ] Live TV.
 - [ ] Music Support.
 - [ ] Trickplay.
+- [ ] Live TV.

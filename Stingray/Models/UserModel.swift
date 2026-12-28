@@ -39,7 +39,7 @@ public protocol UserModelProtocol: AnyObject {
         id: String,
         displayName: String
     ) -> User
-    
+
     /// Reset the user's settings to default
     /// - Parameter user: User to reset
     func reset(user: UserProtocol)
@@ -52,9 +52,10 @@ public protocol UserProtocol: AnyObject, Codable {
     /// Hands the user the storage it saves itself to whenever it changes. Pass `nil` to stop the user from saving.
     /// - Parameter storage: Storage to write changes to
     func attach(storage: UserStorageProtocol?)
-    /// Folds in settings that changed on another device, without writing them straight back out again
-    /// - Parameter other: A freshly loaded copy of this same user
-    func apply(from other: any UserProtocol)
+    /// Copies another instance's settings onto this one without writing them back to storage. By mutating in place,
+    /// we don't have to worry about views holding stale data.
+    /// - Parameter newUser: Apply one user's settings to another
+    func apply(from newUser: any UserProtocol)
 
     /// URL to the streaming service
     var serviceURL: URL { get }
@@ -96,6 +97,10 @@ public protocol UserProtocol: AnyObject, Codable {
     var showSorting: Bool { get set }
     /// Display a button for refreshing a library
     var showRefreshLibrary: Bool { get set }
+    /// When displaying media, should folders be shown, or should all media be shown together
+    var flattenFolders: Bool { get set }
+    /// IDs of libraries the user has chosen not to display
+    var hiddenLibraryIDs: [String] { get set }
 }
 
 /// Basic data to store about the user
@@ -155,7 +160,7 @@ public final class UserModel: UserModelProtocol {
             // Inactive profiles are re-read from storage whenever they're shown, so only the live one needs refreshing
             guard id == self.activeUser?.id, let activeUser = self.activeUser else { return }
             guard let updatedUser = self.storage.getUser(userID: id)
-            else {
+                    else {
                 // Either the profile was removed elsewhere or the payload didn't decode
                 Log.warning("Could not reload user \(id) after an external change, so the in-memory copy was kept")
                 return
@@ -211,7 +216,9 @@ public final class UserModel: UserModelProtocol {
             searchEpisodeTitles: false,
             showFilters: true,
             showSorting: true,
-            showRefreshLibrary: true
+            showRefreshLibrary: true,
+            flattenFolders: false,
+            hiddenLibraryIDs: []
         )
         // Store the user
         self.storage.upsertUser(user: user)
@@ -267,12 +274,11 @@ public final class User: UserProtocol, Codable, Identifiable, Hashable {
     public var showFilters: Bool { didSet { self.save() } }
     public var showSorting: Bool { didSet { self.save() } }
     public var showRefreshLibrary: Bool { didSet { self.save() } }
+    public var flattenFolders: Bool { didSet { self.save() } }
+    public var hiddenLibraryIDs: [String] { didSet { self.save() } }
 
     public func attach(storage: UserStorageProtocol?) { self.storage = storage }
 
-    /// Copies another instance's settings onto this one without writing them back to storage. By mutating in place, we don't have to worry
-    /// about views holding stale data.
-    /// - Parameter other: A freshly loaded copy of this same user, carrying the incoming values
     public func apply(from newUser: any UserProtocol) {
         self.isApplyingExternalChange = true
         defer { self.isApplyingExternalChange = false }
@@ -288,13 +294,17 @@ public final class User: UserProtocol, Codable, Identifiable, Hashable {
         if self.lightTheme != newUser.lightTheme { self.lightTheme = newUser.lightTheme }
         if self.playbackSpeed != newUser.playbackSpeed { self.playbackSpeed = newUser.playbackSpeed }
         if self.loadThumbnailArt != newUser.loadThumbnailArt { self.loadThumbnailArt = newUser.loadThumbnailArt }
-        if self.loadMediaBackgroundArt != newUser.loadMediaBackgroundArt { self.loadMediaBackgroundArt = newUser.loadMediaBackgroundArt }
+        if self.loadMediaBackgroundArt != newUser.loadMediaBackgroundArt {
+            self.loadMediaBackgroundArt = newUser.loadMediaBackgroundArt
+        }
         if self.replaceLogosWithText != newUser.replaceLogosWithText { self.replaceLogosWithText = newUser.replaceLogosWithText }
         if self.preferredLangauge != newUser.preferredLangauge { self.preferredLangauge = newUser.preferredLangauge }
         if self.searchEpisodeTitles != newUser.searchEpisodeTitles { self.searchEpisodeTitles = newUser.searchEpisodeTitles }
         if self.showFilters != newUser.showFilters { self.showFilters = newUser.showFilters }
         if self.showSorting != newUser.showSorting { self.showSorting = newUser.showSorting }
         if self.showRefreshLibrary != newUser.showRefreshLibrary { self.showRefreshLibrary = newUser.showRefreshLibrary }
+        if self.flattenFolders != newUser.flattenFolders { self.flattenFolders = newUser.flattenFolders }
+        if self.hiddenLibraryIDs != newUser.hiddenLibraryIDs { self.hiddenLibraryIDs = newUser.hiddenLibraryIDs }
     }
 
     /// Writes the user back to permanent storage. Called for every change, so no caller has to remember to save.
@@ -302,19 +312,15 @@ public final class User: UserProtocol, Codable, Identifiable, Hashable {
         // A small hacky state thing to prevent posting changes to the cloud when it's the cloud that started the change
         guard !self.isApplyingExternalChange else { return }
         guard let storage = self.storage
-        else {
+                else {
             Log.warning("User \(self.id) changed before being attached to storage, so the change was not saved")
             return
         }
         storage.upsertUser(user: self)
     }
 
-    /// Declared explicitly so that only the user's data is encoded
-    private enum CodingKeys: String, CodingKey {
-        case serviceURL, serviceType, serviceID, id, displayName, usesSubtitles, pin, autoplay, darkTheme, lightTheme, playbackSpeed
-        case loadThumbnailArt, loadMediaBackgroundArt, replaceLogosWithText, preferredLangauge, searchEpisodeTitles, showFilters
-        case showSorting, showRefreshLibrary
-    }
+    /// Declared explicitly so that only the user's data is encoded. Shared with extensions that read stored users
+    private typealias CodingKeys = StoredUserKeys
 
     public static func == (lhs: User, rhs: User) -> Bool { lhs.id == rhs.id }
 
@@ -343,6 +349,8 @@ public final class User: UserProtocol, Codable, Identifiable, Hashable {
     ///   - showFilters: Whether to show filter menus in library views
     ///   - showSorting: Whether to show sort menus in library views
     ///   - showRefreshLibrary: Whether to show the library refresh button
+    ///   - flattenFolders: Whether the folder structure of media should be preserved or flattened into a single group
+    ///   - hiddenLibraryIDs: IDs of libraries the user has chosen not to display
     public init(
         serviceURL: URL,
         serviceType: ServiceType,
@@ -363,7 +371,9 @@ public final class User: UserProtocol, Codable, Identifiable, Hashable {
         searchEpisodeTitles: Bool,
         showFilters: Bool,
         showSorting: Bool,
-        showRefreshLibrary: Bool
+        showRefreshLibrary: Bool,
+        flattenFolders: Bool,
+        hiddenLibraryIDs: [String]
     ) {
         self.id = id
         self.displayName = displayName
@@ -385,6 +395,8 @@ public final class User: UserProtocol, Codable, Identifiable, Hashable {
         self.showFilters = showFilters
         self.showSorting = showSorting
         self.showRefreshLibrary = showRefreshLibrary
+        self.flattenFolders = flattenFolders
+        self.hiddenLibraryIDs = hiddenLibraryIDs
     }
 
     /// Create a user from encoded JSON.
@@ -413,6 +425,8 @@ public final class User: UserProtocol, Codable, Identifiable, Hashable {
             self.showFilters = (try? container.decodeIfPresent(Bool.self, forKey: .showFilters)) ?? true
             self.showSorting = (try? container.decodeIfPresent(Bool.self, forKey: .showSorting)) ?? true
             self.showRefreshLibrary = (try? container.decodeIfPresent(Bool.self, forKey: .showRefreshLibrary)) ?? true
+            self.flattenFolders = (try? container.decodeIfPresent(Bool.self, forKey: .flattenFolders)) ?? false
+            self.hiddenLibraryIDs = (try? container.decodeIfPresent([String].self, forKey: .hiddenLibraryIDs)) ?? []
         }
         catch DecodingError.keyNotFound(let key, _) { throw JSONError.missingKey(key.stringValue, "User") }
         catch DecodingError.valueNotFound(_, let context) {
@@ -448,6 +462,8 @@ public final class User: UserProtocol, Codable, Identifiable, Hashable {
             try container.encode(self.showFilters, forKey: .showFilters)
             try container.encode(self.showSorting, forKey: .showSorting)
             try container.encode(self.showRefreshLibrary, forKey: .showRefreshLibrary)
+            try container.encode(self.flattenFolders, forKey: .flattenFolders)
+            try container.encode(self.hiddenLibraryIDs, forKey: .hiddenLibraryIDs)
         }
         catch { throw JSONError.failedJSONEncode("User \(self.displayName)") }
     }
@@ -509,9 +525,7 @@ public enum ServiceType: Codable, Hashable {
     }
 
     // Custom Codable implementation for enum with associated values
-    private enum CodingKeys: String, CodingKey {
-        case type, jellyfinData
-    }
+    private typealias CodingKeys = StoredServiceTypeKeys
 
     /// Encode the service type into JSON, tagging it so the matching case can be rebuilt.
     /// - Parameter encoder: JSON encoder
@@ -563,4 +577,7 @@ public struct UserJellyfin: Codable, Hashable {
     public let accessToken: String
     /// Server-issued session identifier, reported alongside playback progress
     public let sessionID: String
+
+    /// Shared with extensions that read stored users
+    private typealias CodingKeys = StoredJellyfinKeys
 }
