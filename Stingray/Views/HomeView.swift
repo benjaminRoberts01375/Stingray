@@ -536,7 +536,7 @@ public struct LibrariesInfoView: View {
         case .complete(_, let errors) where self.streamingService.libraryStatus.failed:
             ErrorView(error: errors[0], summary: "Failed to load libraries")
         case .partial(let libraries, _), .complete(let libraries, _):
-            HStack(spacing: 0) {
+            HStack(spacing: 10) {
                 if case .complete = self.streamingService.libraryStatus {
                     EmptyView()
                 }

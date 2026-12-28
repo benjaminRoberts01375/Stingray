@@ -63,6 +63,7 @@ Configure Stingray to look and feel how you want it.
 
 - Features
   - UI
+    - Add some padding between the progress indicator and counters text
     - The "Library" counter is now sorted with the other counters
 - Cleanups
   - MediaStorage.readablePlural just use a LocalizedStringKey type
