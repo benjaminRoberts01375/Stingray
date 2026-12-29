@@ -63,6 +63,7 @@ Configure Stingray to look and feel how you want it.
 
 - Bug Fixes
   - Fix the authorization header missing a space
+  - Don't require sort titles and parent IDs
 
 ## TO-DO List
 
