@@ -217,3 +217,158 @@ public struct StringPascalCase {
         #expect(pascal.pascalCaseToSpaces() == expected)
     }
 }
+
+/// Tests for the search helpers in `StringExtension.swift`
+@Suite("String Extension - Search")
+public struct StringExtensionSearchTests {
+    // MARK: normalizedForSearch
+
+    /// Capitalization is ignored
+    @Test
+    public func normalizedIgnoresCase() {
+        #expect("THE MATRIX".normalizeForSearch() == "the matrix")
+        #expect("The MaTrIx".normalizeForSearch() == "the matrix")
+    }
+
+    /// Accents are stripped
+    @Test
+    public func normalizedStripsDiacritics() {
+        #expect("Amélie".normalizeForSearch() == "amelie")
+        #expect("Pokémon".normalizeForSearch() == "pokemon")
+        #expect("Léon: The Professional".normalizeForSearch() == "leon the professional")
+    }
+
+    /// Ampersands become the word "and"
+    @Test
+    public func normalizedSpellsOutAmpersands() {
+        #expect("Tom & Jerry".normalizeForSearch() == "tom and jerry")
+        #expect("Tom&Jerry".normalizeForSearch() == "tom and jerry")
+        #expect("R&D".normalizeForSearch() == "r and d")
+    }
+
+    /// Straight and curly apostrophes are removed without splitting the word
+    @Test
+    public func normalizedRemovesApostrophes() {
+        #expect("Ocean's Eleven".normalizeForSearch() == "oceans eleven")
+        #expect("Ocean’s Eleven".normalizeForSearch() == "oceans eleven")
+        #expect("Don't".normalizeForSearch() == "dont")
+    }
+
+    /// Other punctuation acts as a word break
+    @Test
+    public func normalizedTreatsPunctuationAsWordBreak() {
+        #expect("Spider-Man: Homecoming".normalizeForSearch() == "spider man homecoming")
+        #expect("Mission: Impossible - Fallout".normalizeForSearch() == "mission impossible fallout")
+        #expect("a.b,c".normalizeForSearch() == "a b c")
+    }
+
+    /// Runs of whitespace collapse, and leading/trailing whitespace is dropped
+    @Test
+    public func normalizedCollapsesWhitespace() {
+        #expect("  a   b  ".normalizeForSearch() == "a b")
+        #expect("a\tb\nc".normalizeForSearch() == "a b c")
+    }
+
+    /// Digits are kept
+    @Test
+    public func normalizedKeepsNumbers() {
+        #expect("Se7en".normalizeForSearch() == "se7en")
+        #expect("2001: A Space Odyssey".normalizeForSearch() == "2001 a space odyssey")
+    }
+
+    /// Empty and punctuation-only strings normalize to empty
+    @Test
+    public func normalizedEmptyResults() {
+        #expect("".normalizeForSearch() == "")
+        #expect("   ".normalizeForSearch() == "")
+        #expect("!!! ---".normalizeForSearch() == "")
+    }
+
+    /// Normalizing twice gives the same result as normalizing once
+    @Test
+    public func normalizedIsIdempotent() {
+        let inputs = ["Amélie", "Tom & Jerry", "Ocean's Eleven", "Spider-Man: Homecoming", "  a   b  "]
+        for input in inputs {
+            let once = input.normalizeForSearch()
+            #expect(once.normalizeForSearch() == once)
+        }
+    }
+
+    // MARK: fewestTypos
+
+    /// An empty search string
+    @Test
+    public func typosEmptySearchIsZero() {
+        #expect("".calculateTypos(whenFoundIn: "anything") == 8)
+        #expect("".calculateTypos(whenFoundIn: "") == 0)
+    }
+
+    /// Searching within empty text costs one typo per character
+    @Test
+    public func typosEmptyTextCostsFullLength() {
+        #expect("abc".calculateTypos(whenFoundIn: "") == 3)
+    }
+
+    /// A substring anywhere in the text is an exact match
+    @Test
+    public func typosExactSubstringIsZero() {
+        #expect("matrix".calculateTypos(whenFoundIn: "matrix") == 0)
+        #expect("matrix".calculateTypos(whenFoundIn: "the matrix") == 0)
+        #expect("matrix".calculateTypos(whenFoundIn: "the matrix reloaded") == 0)
+        #expect("ab".calculateTypos(whenFoundIn: "xxxabxxx") == 0)
+    }
+
+    /// A missing character in the search string costs one typo
+    @Test
+    public func typosMissingCharacter() {
+        #expect("matrx".calculateTypos(whenFoundIn: "matrix") == 1)
+        #expect("matrx".calculateTypos(whenFoundIn: "the matrix") == 1)
+        #expect("mtrix".calculateTypos(whenFoundIn: "matrix") == 1)
+    }
+
+    /// An extra character in the search string costs one typo
+    @Test
+    public func typosExtraCharacter() {
+        #expect("maatrix".calculateTypos(whenFoundIn: "matrix") == 1)
+    }
+
+    /// A wrong character costs one typo
+    @Test
+    public func typosSubstitution() {
+        #expect("cat".calculateTypos(whenFoundIn: "cut") == 1)
+        #expect("cat".calculateTypos(whenFoundIn: "a cut above") == 1)
+    }
+
+    /// Matching is case sensitive. Callers are expected to normalize first
+    @Test
+    public func typosIsCaseSensitive() {
+        #expect("Matrix".calculateTypos(whenFoundIn: "matrix") == 1)
+        #expect("Matrix".normalizeForSearch().calculateTypos(whenFoundIn: "matrix") == 0)
+    }
+
+    /// A search string longer than the text pays for the characters that can't be matched
+    @Test
+    public func typosSearchLongerThanText() {
+        #expect("matrix".calculateTypos(whenFoundIn: "matr") == 2)
+    }
+
+    /// Nothing in common costs the full length of the search string
+    @Test
+    public func typosNothingInCommon() {
+        #expect("xyz".calculateTypos(whenFoundIn: "abc") == 3)
+    }
+
+    /// The result never exceeds the length of the search string
+    @Test
+    public func typosNeverExceedsSearchLength() {
+        let searches = ["a", "abc", "matrix", "completely different"]
+        let texts = ["", "z", "the matrix", "unrelated text here"]
+        for search in searches {
+            for text in texts {
+                let typos = search.calculateTypos(whenFoundIn: text)
+                #expect(typos >= 0)
+                #expect(typos <= search.count)
+            }
+        }
+    }
+}

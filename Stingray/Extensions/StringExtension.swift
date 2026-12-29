@@ -121,3 +121,70 @@ extension String {
         self.init(bitrate: bitrate)
     }
 }
+
+/// Extend the `String` type with the text processing used by search
+extension String {
+    /// Simplifies a string so that small differences don't stop two strings from matching
+    public func normalizeForSearch() -> String {
+        self.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
+            .replacingOccurrences(of: "&", with: " and ") // Convert "&" to "and"
+            .filter { $0 != "'" && $0 != "’" } // Makes sure words with an apostrophe don't become two words: hello's -> hellos
+            .split(whereSeparator: { !$0.isLetter && !$0.isNumber }) // Remove all remaining non alpha-numeric whitespace chars
+            .joined(separator: " ") // Create words from remaining spaces
+    }
+
+    /// Finds the fewest typos needed for this string to appear somewhere inside a longer one.
+    ///
+    /// This is a Levenshtein distance calculator, except the match is allowed to start and end anywhere in `text`.
+    /// Leading and trailing characters in `text` are free, so "matrx" is only 1 typo away from "the matrix".
+    /// Each row of the grid is a character of `text`, and each column is how much of this string has been matched so far.
+    /// Each cell is the fewest typos needed to match that much of this string, ending at that character of `text`.
+    /// Searching for "matrx" within "matrix":
+    /// ```
+    ///     - m a t r x
+    ///   - 0 1 2 3 4 5
+    ///   m 0 0 1 2 3 4
+    ///   a 0 1 0 1 2 3
+    ///   t 0 1 1 0 1 2
+    ///   r 0 1 2 1 0 1
+    ///   i 0 1 2 2 1 1
+    ///   x 0 1 2 3 2 1
+    /// ```
+    /// - The first row is before any of `text` is used, so each column costs its number of missing characters.
+    /// - The first column is always 0, since matching can start at any character.
+    /// - The smallest value in the last column is the answer (1 here, from the "i" and "x" rows).
+    ///
+    /// Each cell is the cheapest of:
+    /// - The diagonal, plus 1 if the characters differ (match or substitution)
+    /// - The cell above, plus 1 (text has an extra character)
+    /// - The cell to the left, plus 1 (this string has an extra character)
+    ///
+    /// Only the previous row is kept in memory.
+    /// - Parameter text: Text to search within
+    /// - Returns: The fewest typos. `0` means this string appears in `text` exactly
+    public func calculateTypos(whenFoundIn text: String) -> Int {
+        let searched = Array(self)
+        if searched.isEmpty { return abs(text.count - self.count) } // Comparing an empty string to full returns the difference
+
+        var previousRow = Array(0...searched.count)
+        var fewest = previousRow[searched.count] // Matching against nothing
+
+        for textCharacter in text {
+            var currentRow = [0] // Matching can start at any character for free
+
+            for column in 1...searched.count {
+                let diagonalCost = searched[column - 1] == textCharacter ? 0 : 1
+                currentRow.append(Swift.min(
+                    previousRow[column - 1] + diagonalCost,
+                    previousRow[column] + 1,
+                    currentRow[column - 1] + 1
+                ))
+            }
+
+            fewest = Swift.min(fewest, currentRow[searched.count])
+            previousRow = currentRow
+        }
+
+        return fewest
+    }
+}

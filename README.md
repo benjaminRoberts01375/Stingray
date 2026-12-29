@@ -69,6 +69,13 @@ Configure Stingray to look and feel how you want it.
       - When there are more than 7 libraries, an "All Libraries" tab is created
   - Library
     - Libraries can be nested
+    - Overhaul searching
+      - Search both the sort title and display title
+      - Ignore diacritics
+      - Convert "&" to "and"
+      - Drop punctuation
+      - Improved typo tolerance
+      - Search word-by-word instead of entire strings
 - Cleanups
   - MediaStorage.readablePlural just use a LocalizedStringKey type
 

@@ -21,6 +21,8 @@ public struct SearchView: View {
     public let availableGenres: Set<String>
     /// Union of maturity ratings across every library, snapshotted at init to populate the filter menu
     public let availableMaturityRatings: Set<String>
+    /// Search results given the current library status and search term
+    public var searchResults: SearchStatus { return self.search() }
 
     /// Search results
     public enum SearchStatus {
@@ -33,9 +35,6 @@ public struct SearchView: View {
         /// No search attempt has been made
         case empty
     }
-
-    /// Live search results
-    private var searchResults: SearchStatus { search() }
 
     /// Creates the search tab, collecting the available filters from whatever libraries have loaded so far.
     /// - Parameters:
@@ -65,64 +64,45 @@ public struct SearchView: View {
         }
     }
 
-    /// Scores every downloaded media item against the current search text and keeps the close matches.
-    ///
-    /// A substring hit scores `0`; otherwise the title is scored by sliding Levenshtein distance, and results worse than `2` are
-    /// dropped. When `searchEpisodeTitles` is on, shows that don't match by title are also scored against each episode
-    /// title. Runs synchronously over every library on each keystroke, so it is only viable because libraries are already in
-    /// memory.
-    /// - Returns: Matches ordered best-first, or a status explaining why there are none
+    /// Finds every downloaded media item that matches the current search text
+    /// - Returns: Every match, or a status explaining why there are none
     public func search() -> SearchStatus {
-        if self.searchText.isEmpty { return .empty }
-        var scoredMedia: [MediaScore] = []
+        let query = SearchQuery(self.searchText)
+        if query.text.isEmpty { return .empty }
 
+        // Get all the media for each of the libraries
+        var matchingMedia: [MediaStorage] = []
         switch self.streamingService.libraryStatus {
         case .unloaded, .loading: return .temporarilyNotFound
-        case .complete where self.streamingService.libraryStatus.failed: return .notFound // Short circuit
+        case .complete where self.streamingService.libraryStatus.failed: return .notFound // Failed to sync
         case .partial(let libraries, _), .complete(let libraries, _):
-            let libraries = libraries.compactMap(\.media)
-            for library in libraries {
+            for library in libraries.compactMap(\.media) {
                 switch library {
-                case .complete(let medias, _), .partial(let medias, _):
-                    scoredMedia += medias
-                        .compactMap { media -> MediaScore? in
-                            var sortTitle = media.title
-                            var score: Int
-
-                            if sortTitle.lowercased().contains(self.searchText.lowercased()) { score = 0 }
-                            else { score = sortTitle.slidingLevenshteinDistance(to: self.searchText) }
-
-                            // If it's not already a perfect match, search the episodes if there are any
-                            if score != 0 && self.settings.searchEpisodeTitles,
-                               case .tvShow(let tvShow) = media,
-                               case .complete(let seasons) = tvShow.seasons {
-                                for season in seasons {
-                                    for episode in season.episodes {
-                                        let episodeScore = episode.title.slidingLevenshteinDistance(to: self.searchText)
-                                        if episodeScore < score {
-                                            score = episodeScore
-                                            sortTitle = episode.title
-                                        }
-                                        if score == 0 { break } // Stop searching once a perfect match is found
-                                    }
-                                    if score == 0 { break } // Stop searching once a perfect match is found
-                                }
-                            }
-                            return MediaScore(media: media, score: score, sortTitle: sortTitle)
-                        }
-                        .filter { $0.score <= 2 && $0.sortTitle.count >= self.searchText.count }
-                default: break
+                case .complete(let medias, _), .partial(let medias, _): // We have at least some media to search for
+                    matchingMedia += medias.filter { self.isMatch($0, for: query) }
+                case .unloaded, .loading: break
                 }
             }
         }
 
-        if scoredMedia.isEmpty { return .notFound }
+        return matchingMedia.isEmpty ? .notFound : .found(matchingMedia)
+    }
 
-        let finalMedia = scoredMedia
-            .sorted { $0.score < $1.score }
-            .map { $0.media }
+    /// Checks a single piece of media against the query
+    /// - Parameters:
+    ///   - media: Media to check
+    ///   - query: What the user searched for
+    /// - Returns: True if the media is relevant to the query
+    private func isMatch(_ media: MediaStorage, for query: SearchQuery) -> Bool {
+        if query.matches(anyOf: [media.title, media.sortTitle]) { return true }
 
-        return .found(finalMedia)
+        // Optionally search through episodes
+        if !self.settings.searchEpisodeTitles { return false }
+        guard case .tvShow(let tvShow) = media,
+              case .complete(let seasons) = tvShow.seasons
+                else { return false }
+
+        return query.matches(anyOf: seasons.flatMap { $0.episodes.map(\.title) })
     }
 
     public var body: some View {
@@ -146,89 +126,51 @@ public struct SearchView: View {
     }
 }
 
-/// Extend the String type to include a slidingLevenshteinDistance calculator
-fileprivate extension String {
-    /// A sliding Levenshtein Distance calculator, designed to give long names no disadvantage.
-    ///
-    /// For example, searching for "Assass" will have a perfect result against "Assassination Classroom" since the full title is
-    /// truncated to the length of the original search term.
-    /// `0` = a perfect match, `>0` = an imperfect match.
-    ///
-    /// ## Example
-    /// Comparing "TASE" against "BACK":
-    /// ```
-    ///     B A C K
-    ///   0 1 2 3 4
-    /// T 1 1 2 3 4
-    /// A 2 2 1 2 3
-    /// S 3 3 2 2 3
-    /// E 4 4 3 3 3
-    /// ```
-    ///
-    /// 1. The grid is first populated with numbers 0-4 across the first row and column.
-    /// 2. Work rows then go down a column.
-    /// 3. Compare T vs B at (1,1). Take the minimum value from the surroundings (0, 1, 1), and add 1 since T and B differ.
-    ///    Thus 0 + 1 = 1.
-    /// 4. Compare T vs A at (1,2). Take the minimum value from the surroundings (1, 1, 2), and add 1 since T and A differ.
-    ///    Thus 1 + 1 = 2.
-    /// 5. Skipping ahead, compare A vs A at (2,2). Since the characters match, pull directly from the diagonal (1) with no
-    ///    added cost.
-    /// 6. Once the matrix is filled out, the bottom-right value is the score, where lower indicates greater similarity.
-    ///
-    /// ## Notes
-    /// - Diagonal: same character (match, cost 0) or different character (substitution, cost 1).
-    /// - Taking from above indicates a deletion.
-    /// - Taking from the left indicates an insertion.
-    ///
-    /// - Parameter structuredTarget: String to compare against. The `structuredTarget` string dictates the length to check
-    /// against.
-    /// - Returns: The edit distance score. Lower values indicate greater similarity; `0` is a perfect match.
-    func slidingLevenshteinDistance(to structuredTarget: String) -> Int {
-        // Normalize both strings
-        let selfLower = self.lowercased()
-        let targetLower = structuredTarget.lowercased()
+/// What the user searched for, normalized and ready to be compared against media
+fileprivate struct SearchQuery {
+    /// The normalized search text
+    let text: String
+    /// The individual words in ``text``
+    private let words: [String]
+    /// How many typos a match may contain. Short searches allow none, otherwise a couple of letters would match nearly everything
+    private let allowedTypos: Int
 
-        // Short circuit if they're identical
-        if selfLower == targetLower { return 0 }
+    /// Normalizes what the user typed so it can be compared against titles.
+    /// - Parameter rawText: Search text exactly as the user typed it
+    init(_ rawText: String) {
+        self.text = rawText.normalizeForSearch()
+        self.words = self.text.split(separator: " ").map { $0.base }
 
-        let targetChars = Array(targetLower)
-        let sourceChars = Array(selfLower.prefix(targetChars.count)) // Shorten string to be the same length as compared string
-        let length = min(sourceChars.count, targetChars.count)
+        // Setup max typos
+        if rawText.count < 4 { self.allowedTypos = 0 }
+        else if rawText.count >= 4 && rawText.count < 8 { self.allowedTypos = 1 }
+        else { self.allowedTypos = 2 }
+    }
 
-        // Short circuit if the search term is blank
-        if length == 0 { return 0 }
+    /// Checks whether the query matches at least one of several titles (ex. display title and sort title, or episode titles)
+    /// - Parameter titles: Titles to compare against
+    /// - Returns: True if any title matches
+    func matches(anyOf titles: [String]) -> Bool {
+        titles.contains { self.matches($0) }
+    }
 
-        // This Levenshtein Distance calculator is heavily optimized to only keep two rows of the matrix in memory at a time
-        var previousRow = Array(0...length)
-        var currentRow = Array(repeating: 0, count: length + 1)
+    /// Checks whether the query matches a single title.
+    /// - Parameter title: Title to compare against
+    /// - Returns: True if the title matches
+    private func matches(_ title: String) -> Bool {
+        let title = title.normalizeForSearch()
 
-        for i in 1...length {
-            currentRow[0] = i
-
-            for j in 1...length {
-                let cost = sourceChars[j - 1] == targetChars[i - 1] ? 0 : 1
-                currentRow[j] = Swift.min(
-                    previousRow[j] + 1,
-                    currentRow[j - 1] + 1,
-                    previousRow[j - 1] + cost
-                )
-            }
-
-            swap(&previousRow, &currentRow)
+        // "Does some word start with the search query?"
+        let titleWords = title.split(separator: " ")
+        let allWordsMatch = self.words.allSatisfy { word in
+            return titleWords.contains { $0.hasPrefix(word) }
         }
 
-        return previousRow[length]
-    }
-}
+        if allWordsMatch { return true }
 
-/// Scores a piece of media based on the sortTitle for searching
-public struct MediaScore {
-    /// Associated media
-    public let media: MediaStorage
-    /// Score of the media
-    public let score: Int
-    /// Title the score is based on
-    public let sortTitle: String
+        // Otherwise the search can be anywhere in the title, give or take a few typos. Ex. "trix" or "matrx" for "The Matrix"
+        return self.text.calculateTypos(whenFoundIn: title) <= self.allowedTypos
+    }
 }
 
 #if DEBUG
