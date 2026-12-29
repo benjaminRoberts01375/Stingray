@@ -63,11 +63,18 @@ public final class LibraryModel: LibraryProtocol, Decodable {
     public init(from decoder: Decoder) throws(JSONError) {
         do {
             let container = try decoder.container(keyedBy: CodingKeys.self)
-            
-            self.title = try container.decode(String.self, forKey: .title)
-            self.sortTitle = try container.decode(String.self, forKey: .sortTitle)
-            self.id = try container.decode(String.self, forKey: .id)
-            self.parentID = try container.decode(String.self, forKey: .parentID)
+
+            let title = try container.decode(String.self, forKey: .title)
+            self.title = title
+            self.sortTitle = (try? container.decodeIfPresent(String.self, forKey: .sortTitle)) ?? title
+            let id = try container.decode(String.self, forKey: .id)
+            self.id = id
+            if let parentID = try? container.decodeIfPresent(String.self, forKey: .parentID) { self.parentID = parentID }
+            else { // The parent ID is somewhat critical, so I want it logged for the user
+                let generatedParentID = UUID().uuidString
+                Log.warning("No parent ID for \(title) - \(id). Using the generated ID \"\(generatedParentID)\"")
+                self.parentID = generatedParentID
+            }
             self.media = .unloaded
             self.genres = []
             self.maturity = []
