@@ -132,36 +132,32 @@ public struct PlayerStreamingStatsView: View {
 
     public var body: some View {
         HStack {
-            VStack {
-                VStack(alignment: .leading) {
-                    Text("Metadata")
-                        .font(.title3.bold())
-                        .padding(.bottom)
-                    (Text("Media Source Name" + ": ").bold() + Text(self.mediaSourceTitle))
-                        .lineLimit(2)
-                        .fixedSize(horizontal: false, vertical: true)
-                    (Text("Media Source ID" + ": ").bold() + Text(self.mediaSourceID))
-                        .lineLimit(2)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Text("Video Stream" + ": ").bold() + Text(self.videoStreamID)
-                    Text("Audio Stream" + ": ").bold() + Text(self.audioStreamID)
-                    Text("Subtitle Stream" + ": ").bold() + Text(self.subtitleStreamID ?? "None")
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                .availableGlass()
-                .padding(.bottom)
-                VStack(alignment: .leading) {
-                    Text("Live Data")
-                        .font(.title3.bold())
-                        .padding(.bottom)
-                    Text("Typical Network Usage" + ": ").bold() + Text("\(self.networkThroughput) bits per second")
-                    Text("Video Bitrate" + ": ").bold() + Text("\(self.bitrate) bits per second")
-                    Text("Buffer Duration" + ": ").bold() + Text("\(bufferDuration) seconds")
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                .availableGlass()
-                .padding(.top)
+            VStack(alignment: .leading) {
+                Text("Metadata")
+                    .font(.title3.bold())
+                    .padding(.bottom)
+                (Text("Media Source Name" + ": ").bold() + Text(self.mediaSourceTitle))
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
+                (Text("Media Source ID" + ": ").bold() + Text(self.mediaSourceID))
+                    .lineLimit(3)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text("Video Stream" + ": ").bold() + Text(self.videoStreamID)
+                Text("Audio Stream" + ": ").bold() + Text(self.audioStreamID)
+                Text("Subtitle Stream" + ": ").bold() + Text(self.subtitleStreamID ?? "None")
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .availableGlass()
+            VStack(alignment: .leading) {
+                Text("Live Data")
+                    .font(.title3.bold())
+                    .padding(.bottom)
+                Text("Typical Network Usage" + ": ").bold() + Text("\(self.networkThroughput) bits per second")
+                Text("Video Bitrate" + ": ").bold() + Text("\(self.bitrate) bits per second")
+                Text("Buffer Duration" + ": ").bold() + Text("\(bufferDuration) seconds")
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .availableGlass()
             VStack(alignment: .leading) {
                 Text("Playback Metadata")
                     .font(.title3.bold())
@@ -188,7 +184,7 @@ public struct PlayerStreamingStatsView: View {
 // There's no real stream to read, so the live numbers stay at zero
 #Preview("Stats") {
     PlayerStreamingStatsView(vm: PreviewPlayerViewModel())
-        .frame(height: 600)
+        .frame(height: 350)
         .padding(64)
         .stingrayBackground()
         .previewEnvironment()

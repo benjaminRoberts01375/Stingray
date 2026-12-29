@@ -16,6 +16,13 @@ public protocol MediaImageProviding {
     ///   - width: Target width of the image
     /// - Returns: A formatted URL to the image
     func getImageURL(imageType: MediaImageType, mediaID: String, width: Int) -> URL?
+    
+    /// Formats a URL based on a chapter from some media
+    /// - Parameters:
+    ///   - mediaID: Media the chapter resides in
+    ///   - chapterIndex: Which chapter to pull
+    /// - Returns: Formatted URL
+    func getChapterImageURL(mediaID: String, chapterIndex: Int) -> URL?
 }
 
 /// Allows retrieval of recommendations for the user

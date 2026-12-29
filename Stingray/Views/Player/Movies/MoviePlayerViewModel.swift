@@ -138,6 +138,25 @@ public final class MoviePlayerViewModel: AVPlayerViewModelProtocol, Hashable {
             player: self.player
         )
 
+        // Special features and other non-movie media have no chapters
+        let chapters = (self.media as? any MovieProtocol)?.chapters ?? []
+        if let item = self.player.currentItem, !chapters.isEmpty {
+            let duration = self.mediaSource.duration
+            item.setChapters(chapters, duration: duration)
+
+            // Titles show right away. Thumbnails are added once they've downloaded
+            let mediaID = self.media.id
+            let streamingService = self.streamingService
+            Task {
+                await item.addChapterThumbnails(
+                    for: chapters,
+                    mediaID: mediaID,
+                    duration: duration,
+                    streamingService: streamingService
+                )
+            }
+        }
+
         self.player.preventsDisplaySleepDuringVideoPlayback = true // Should be default, but oh well
         self.playerProgress = streamingService.playerProgress // Sync to view model
         self.player.seek(to: startTime, toleranceBefore: .zero, toleranceAfter: .zero)

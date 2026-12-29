@@ -783,9 +783,9 @@ fileprivate func previewSeasons(startPoint: TimeInterval = 0, sourcesPerEpisode:
                 overview: hasOverview ? "Our heroes face a new challenge that tests their friendship and resolve." : nil,
                 people: [],
                 chapters: [
-                    MediaChapter(title: "Chapter 1", startPoint: 0),
-                    MediaChapter(title: "Chapter 2", startPoint: 10),
-                    MediaChapter(title: "Chapter 3", startPoint: 20)
+                    MediaChapter(title: "Chapter 1", startPoint: 0, index: 0),
+                    MediaChapter(title: "Chapter 2", startPoint: 10, index: 1),
+                    MediaChapter(title: "Chapter 3", startPoint: 20, index: 2)
                 ]
             )
         })

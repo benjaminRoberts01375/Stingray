@@ -289,9 +289,9 @@ fileprivate final class PreviewMovie: MovieProtocol {
     }
 
     var chapters: [any MediaChapterProtocol] = [
-        MediaChapter(title: "Chapter 1", startPoint: 0),
-        MediaChapter(title: "Chapter 2", startPoint: 10),
-        MediaChapter(title: "Chapter 3", startPoint: 20)
+        MediaChapter(title: "Chapter 1", startPoint: 0, index: 0),
+        MediaChapter(title: "Chapter 2", startPoint: 10, index: 1),
+        MediaChapter(title: "Chapter 3", startPoint: 20, index: 2)
     ]
 
     /// Creates a placeholder movie

@@ -146,6 +146,10 @@ public final class PreviewStreamingService: PlayerProviding, MediaImageProviding
         }
     }
 
+    public func getChapterImageURL(mediaID: String, chapterIndex: Int) -> URL? {
+        return Bundle.main.url(forResource: "Sintel-poster", withExtension: "jpg")
+    }
+
     public func playbackStart(
         mediaSource: any MediaSourceProtocol,
         videoID: String,
@@ -309,6 +313,10 @@ public final class PreviewLibraryService: SystemInfoProviding, LibraryProviding,
     }
 
     public func getImageURL(imageType: MediaImageType, mediaID: String, width: Int) -> URL? {
+        Bundle.main.url(forResource: mediaID, withExtension: "jpg")
+    }
+
+    public func getChapterImageURL(mediaID: String, chapterIndex: Int) -> URL? {
         Bundle.main.url(forResource: mediaID, withExtension: "jpg")
     }
 

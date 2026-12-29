@@ -18,18 +18,21 @@ public struct PlayerPeopleView: View {
     public let streamingService: MediaImageProviding
 
     public var body: some View {
-        PeopleBrowserView(people: self.people, streamingService: self.streamingService, navigation: $navigation)
-            .padding()
-            .padding(.horizontal, 24)
-            .clipped()
-            .availableGlass()
+        PeopleBrowserView(
+            people: self.people,
+            streamingService: self.streamingService,
+            navigation: $navigation,
+            photoSize: CGSize(width: 210, height: 350)
+        )
+        .clipped()
+        .availableGlass()
     }
 }
 
 #if DEBUG
 #Preview("People") {
     PlayerPeopleView(navigation: .constant(NavigationPath()), people: previewPeople, streamingService: PreviewStreamingService())
-        .frame(height: 800)
+        .frame(height: 450)
         .padding(64)
         .stingrayBackground()
         .previewEnvironment()

@@ -542,12 +542,14 @@ public final class MediaStream: Decodable, Equatable, MediaStreamProtocol {
 public typealias SpecialFeaturesStatus = LoadingStatus<[[any SpecialFeatureProtocol]]>
 
 public struct MediaChapter: MediaChapterProtocol, Decodable {
-    public var title: String
-    public var startPoint: TimeInterval
+    public let title: String
+    public let startPoint: TimeInterval
+    public let index: Int
 
     public enum CodingKeys: String, CodingKey {
         case title = "Name"
         case startPoint = "StartPositionTicks"
+        // There is no Index field :I
     }
     
     /// Create a media chapter from JSON, assuming time is measured in ticks which is converted to a ``TimeInterval``
@@ -557,14 +559,16 @@ public struct MediaChapter: MediaChapterProtocol, Decodable {
         self.title = try container.decode(String.self, forKey: .title)
         let startTicks = try container.decode(Int.self, forKey: .startPoint)
         self.startPoint = TimeInterval(ticks: startTicks)
+        self.index = decoder.codingPath.last?.intValue ?? 0
     }
     
     /// An explicit default constructor for a Media Chapter
     /// - Parameters:
     ///   - title: Name of the chapter
     ///   - startPoint: Where it starts from
-    public init(title: String, startPoint: TimeInterval) {
+    public init(title: String, startPoint: TimeInterval, index: Int) {
         self.title = title
         self.startPoint = startPoint
+        self.index = index
     }
 }

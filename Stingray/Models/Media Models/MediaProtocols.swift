@@ -147,4 +147,6 @@ public protocol MediaChapterProtocol {
     var startPoint: TimeInterval { get }
     /// Name of the chapter
     var title: String { get }
+    /// Which chapter this is in the sequence
+    var index: Int { get }
 }

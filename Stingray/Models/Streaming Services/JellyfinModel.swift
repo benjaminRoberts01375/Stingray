@@ -673,6 +673,10 @@ public final class JellyfinModel: SystemInfoProviding, LibraryProviding, PlayerP
         return networkAPI.getMediaImageURL(accessToken: accessToken, imageType: imageType, mediaID: mediaID, width: width)
     }
 
+    public func getChapterImageURL(mediaID: String, chapterIndex: Int) -> URL? {
+        return self.networkAPI.getMediaChapterImageURL(mediaID: mediaID, chapterIndex: chapterIndex)
+    }
+
     public func getExtraMediaData(for media: any SpecialFeaturesProtocol & MediaMetadataProtocol, priority: RequestPriority) {
         if let show = media as? any TVShowProtocol { // Episodes
             switch show.seasons {

@@ -612,6 +612,10 @@ fileprivate final class PreviewHomeService: RecommendationProviding, MediaImageP
         self.posters.getImageURL(imageType: imageType, mediaID: mediaID, width: width)
     }
 
+    func getChapterImageURL(mediaID: String, chapterIndex: Int) -> URL? {
+        self.posters.getImageURL(imageType: .backdrop, mediaID: mediaID, width: 256)
+    }
+
     func resync(library: any LibraryProtocol, flatten: Bool) async { }
     func retrieveLibraries(flatten: Bool, hiddenLibraryIDs: [String]) async { }
     func retrievePeople() async { }

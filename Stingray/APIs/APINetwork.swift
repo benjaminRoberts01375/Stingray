@@ -53,6 +53,12 @@ public protocol AdvancedNetworkProtocol {
     ///   - width: Ideal width of the image
     /// - Returns: Formatted URL if possible
     func getMediaImageURL(accessToken: String, imageType: MediaImageType, mediaID: String, width: Int) -> URL?
+    /// Generates a URL for a chapter image
+    /// - Parameters:
+    ///   - mediaID: Media the chapter's from
+    ///   - chapterIndex: Which chapter to pull
+    /// - Returns: The generated URL to the image
+    func getMediaChapterImageURL(mediaID: String, chapterIndex: Int) -> URL?
     /// Generates a player for a media stream
     /// - Parameters:
     ///   - accessToken: Access token for the server
@@ -740,6 +746,14 @@ public final class JellyfinAdvancedNetwork: AdvancedNetworkProtocol {
         ]
 
         return network.buildURL(path: "/Items/\(mediaID)/Images/\(imageType.rawValue)", urlParams: params)
+    }
+
+    public func getMediaChapterImageURL(mediaID: String, chapterIndex: Int) -> URL? {
+        let params : [URLQueryItem] = [
+            URLQueryItem(name: "fillWidth", value: "256"),
+            URLQueryItem(name: "quality", value: "95")
+        ]
+        return self.network.buildURL(path: "/Items/\(mediaID)/Images/Chapter/\(chapterIndex)", urlParams: params)
     }
 
     public func buildAVPlayerItem(path: String, urlParams: [URLQueryItem]?, headers: [String : String]?) -> AVPlayerItem? {

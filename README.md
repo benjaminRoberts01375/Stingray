@@ -67,6 +67,8 @@ Configure Stingray to look and feel how you want it.
     - The "Library" counter is now sorted with the other counters
     - Support displaying libraries outside just nav bar
       - When there are more than 7 libraries, an "All Libraries" tab is created
+    - Shrink player tab heights to 350pt
+    - Support the built-in chapter selector
   - Library
     - Libraries can be nested
     - Overhaul searching

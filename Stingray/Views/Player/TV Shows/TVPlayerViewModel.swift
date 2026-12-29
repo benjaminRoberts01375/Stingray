@@ -161,6 +161,24 @@ public final class TVPlayerViewModel: AVPlayerViewModelProtocol, Hashable {
             player: self.player
         )
 
+        if let item = self.player.currentItem, let currentEpisode, !currentEpisode.chapter.isEmpty {
+            let chapters = currentEpisode.chapter
+            let duration = self.mediaSource.duration
+            item.setChapters(chapters, duration: duration)
+
+            // Titles show right away. Thumbnails are added once they've downloaded
+            let episodeID = currentEpisode.id
+            let streamingService = self.streamingService
+            Task {
+                await item.addChapterThumbnails(
+                    for: chapters,
+                    mediaID: episodeID,
+                    duration: duration,
+                    streamingService: streamingService
+                )
+            }
+        }
+
         self.player.preventsDisplaySleepDuringVideoPlayback = true // Should be default, but oh well
         self.playerProgress = streamingService.playerProgress // Sync to view model
         self.player.seek(to: startTime, toleranceBefore: .zero, toleranceAfter: .zero)

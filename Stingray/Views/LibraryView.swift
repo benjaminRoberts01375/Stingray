@@ -590,6 +590,10 @@ public final class PreviewPosterService: MediaImageProviding {
     public func getImageURL(imageType: MediaImageType, mediaID: String, width: Int) -> URL? {
         Bundle.main.url(forResource: mediaID, withExtension: "jpg")
     }
+
+    public func getChapterImageURL(mediaID: String, chapterIndex: Int) -> URL? {
+        Bundle.main.url(forResource: mediaID, withExtension: "jpg")
+    }
 }
 
 /// A placeholder movie with configurable genres and maturity, forwarding the rest of its metadata to `PreviewMedia`
