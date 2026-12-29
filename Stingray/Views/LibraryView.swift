@@ -9,34 +9,43 @@ import SwiftUI
 
 /// One library tab: a filterable, sortable grid of its media with a refresh button.
 public struct LibraryView: View {
-    /// Library being displayed. Media streams into it while the view is open
-    @State public var library: any LibraryProtocol
+    @Environment(SettingsModel.self) private var settings
 
     /// App navigation, forwarded to each media card
     @Binding public var navigation: NavigationPath
 
+    /// Library being displayed. Media streams into it while the view is open
+    public let library: any LibraryProtocol
     /// Streaming service used for artwork and for resyncing the library
     public let streamingService: MediaImageProviding & LibraryProviding
+
+    /// Whether any library is still being fetched, in which case refreshing has to wait
+    private var isSyncing: Bool {
+        if case .complete = self.streamingService.libraryStatus { return false }
+        return true
+    }
 
     public var body: some View {
         ScrollView {
             switch self.library.media {
-            case .waiting: ProgressView()
-            case .error(let err): ErrorView(error: err, summary: "The server formatted the library's media unexpectedly.")
-            case .available(let allMedia):
+            case .unloaded, .loading: LoadingView("Loading Media for \(self.library.title)...")
+            case .complete(let allMedia, let errors), .partial(let allMedia, let errors):
                 if !allMedia.isEmpty {
                     FilteredMediaGridView(
                         availableGenres: self.library.genres,
-                        availableMaturityRatings: self.library.maturityRatings,
+                        availableMaturityRatings: self.library.maturity,
                         streamingService: self.streamingService,
                         allMedia: allMedia,
                         navigation: $navigation
                     ) {
                         Button {
-                            Task { await self.streamingService.resync(library: self.library) }
+                            Task {
+                                await self.streamingService.resync(library: self.library, flatten: self.settings.flattenFolders)
+                            }
                         }
                         label: { Text(String(localized: "Refresh")) }
-
+                            .disabled(self.isSyncing)
+                        if !errors.isEmpty { ErrorButtonView(errors: errors, summary: "Failed to load some media") }
                     }
                     LibraryInfoView(library: self.library)
                         .padding(.top)
@@ -53,19 +62,12 @@ public struct LibraryView: View {
     }
 }
 
-/// A media grid preceded by a scrolling row of filter, sort, and caller-supplied buttons. Filtering and sorting happen here rather than on
-/// the server, since all media is already local.
+/// A media grid preceded by a scrolling row of filter, sort, and caller-supplied buttons. Filtering and sorting happen here
+/// rather than on the server, since all media is already local.
 public struct FilteredMediaGridView<ButtonContent: View>: View {
-    /// Every genre available to filter by
-    public let availableGenres: Set<String>
-    /// Every maturity rating available to filter by
-    public let availableMaturityRatings: Set<String>
-    /// Streaming service used for card artwork
-    public let streamingService: any MediaImageProviding
-    /// Unfiltered, unsorted media. `filteredMedia` derives the displayed list from it
-    public let allMedia: [any MediaRepresentableProtocol]
-    /// Extra buttons appended to the button row, ex. the library refresh button
-    public var additionalButtons: () -> ButtonContent
+    @Environment(SettingsModel.self) private var settings
+    @Environment(ThemeModel.self) private var theme
+
     /// Selected genres. Media must match every one of them
     @State private var appliedGenreFilters: Set<String> = []
     /// Selected maturity ratings. Media must match any one of them
@@ -74,101 +76,54 @@ public struct FilteredMediaGridView<ButtonContent: View>: View {
     @State private var sortBy: SortType = .sortTitle
     /// Sort direction. Ignored when sorting randomly
     @State private var sortOrderAscending: Bool = true
-    /// Seed for the random sort. Kept in state so the shuffle is stable across re-renders and only changes when Random is (re)selected.
+    /// Seed for the random sort. Kept in state so the shuffle is stable across re-renders and only changes when Random is
+    /// (re)selected.
     @State private var randomSeed: UInt64 = .random(in: .min ... .max)
-
-    @Binding public var navigation: NavigationPath
-
-    @Environment(SettingsModel.self) private var settings
     /// Width of the button row's scroll view. A `ScrollView` proposes an unbounded width to its content, so the
     /// visible width has to be measured and fed back in as a minimum to keep short rows centered.
     @State private var buttonRowContainerWidth: CGFloat = 0
 
-    /// Media matching every applied genre filter. Computed so it always reflects the current`allMedia`
-    private var filteredMedia: [any MediaRepresentableProtocol] {
-        let filtered = self.allMedia
-            .filter { model in
-                if appliedGenreFilters.isEmpty { return true }
-                // Keep only media that has every applied genre
-                return self.appliedGenreFilters.allSatisfy { model.genres.contains($0) }
-            }
-            .filter { model in
-                if self.appliedMaturityRatingFilters.isEmpty { return true }
-                return self.appliedMaturityRatingFilters.contains(model.maturity ?? "")
-            }
+    @Binding public var navigation: NavigationPath
 
-        // Random can't be expressed as a comparator (it would violate the strict weak ordering
-        // sorted(by:) requires), so shuffle with a seeded generator for a stable, repeatable order.
-        if self.sortBy == .random {
-            var generator = SeededGenerator(seed: self.randomSeed)
-            return filtered.shuffled(using: &generator)
+    /// Every genre available to filter by
+    public let availableGenres: Set<String>
+    /// Every maturity rating available to filter by
+    public let availableMaturityRatings: Set<String>
+    /// Streaming service used for card artwork
+    public let streamingService: any MediaImageProviding
+    /// Unfiltered, unsorted media. `filteredMedia` derives the displayed list from it
+    private let allMedia: [MediaStorageSection]
+    /// Extra buttons appended to the button row, ex. the library refresh button
+    public var additionalButtons: () -> ButtonContent
+
+    /// Media matching every applied filter, in the selected order. Computed so it always reflects the current `allMedia`
+    private var filteredMedia: [MediaStorageSection] {
+        var sortedMedia: [MediaStorageSection] = []
+        for media in self.allMedia {
+            sortedMedia
+                .append(
+                    media
+                        .filterAndSort(
+                            sortBy: self.sortBy,
+                            appliedGenreFilters: self.appliedGenreFilters,
+                            appliedMaturityRatingFilters: self.appliedMaturityRatingFilters,
+                            randomSeed: self.randomSeed,
+                            sortOrderAscending: self.sortOrderAscending
+                        )
+                )
         }
-
-        // Create an on-the-fly sorting function
-        let areInOrder: (any MediaRepresentableProtocol, any MediaRepresentableProtocol) -> Bool
-        switch (self.sortBy, self.sortOrderAscending) {
-        case (.sortTitle, true):  areInOrder = { $0.sortTitle < $1.sortTitle }
-        case (.sortTitle, false): areInOrder = { $0.sortTitle > $1.sortTitle }
-        case (.title, true): areInOrder = { $0.title < $1.title }
-        case (.title, false): areInOrder = { $0.title > $1.title }
-        case (.duration, true): areInOrder = { ($0.duration ?? .zero) < ($1.duration ?? .zero) }
-        case (.duration, false): areInOrder = { ($0.duration ?? .zero) > ($1.duration ?? .zero) }
-        case (.releaseDate, true): areInOrder = { ($0.releaseDate ?? .distantPast) < ($1.releaseDate ?? .distantPast) }
-        case (.releaseDate, false): areInOrder = { ($0.releaseDate ?? .distantPast) > ($1.releaseDate ?? .distantPast) }
-        case (.random, _): return filtered // Handled above
-        }
-
-        return filtered.sorted(by: areInOrder)
-    }
-    
-    /// Display media in a grid
-    /// - Parameters:
-    ///   - availableGenres: All genres in the media
-    ///   - availableMaturityRatings: All level of maturity in the media
-    ///   - streamingService: Streaming service to load images from
-    ///   - allMedia: Media to display. The leading divider is pre-calculated
-    ///   - navigation: App navigation
-    ///   - additionalButtons: Any additional buttons to show
-    public init(
-        availableGenres: Set<String>,
-        availableMaturityRatings: Set<String>,
-        streamingService: any MediaImageProviding,
-        allMedia: [any MediaRepresentableProtocol],
-        navigation: Binding<NavigationPath>,
-        @ViewBuilder additionalButtons: @escaping () -> ButtonContent = { EmptyView() }
-    ) {
-        self.availableGenres = availableGenres
-        self.availableMaturityRatings = availableMaturityRatings
-        self.additionalButtons = additionalButtons
-        self.streamingService = streamingService
-        self.allMedia = allMedia
-        self._navigation = navigation
-    }
-
-    public var body: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            self.buttonRow
-                // Centers the row when it fits, and lets it grow past the container (and scroll) when it doesn't. AI generated
-                .frame(minWidth: self.buttonRowContainerWidth)
-        }
-        .scrollClipDisabled()
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { self.buttonRowContainerWidth = $0 }
-        .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
-        .focusSection()
-        MediaGridView(allMedia: self.filteredMedia, streamingService: self.streamingService, navigation: $navigation)
-            .focusSection()
+        return sortedMedia
     }
 
     @ViewBuilder private var buttonRow: some View {
         HStack(spacing: 25) {
             if self.settings.showFilters {
-                Menu {
+                Menu { // Genres
                     // Clear action at the top, only when something is selected.
                     if !self.appliedGenreFilters.isEmpty {
                         Button(role: .destructive) { self.appliedGenreFilters = [] }
                         label: { Label("Remove all genre filters", systemImage: "xmark.circle") }
                         Divider()
-                            .padding(.horizontal)
                     }
 
                     ForEach(self.availableGenres.sorted(), id: \.self) { genre in
@@ -193,12 +148,11 @@ public struct FilteredMediaGridView<ButtonContent: View>: View {
                             .fixedSize(horizontal: true, vertical: false)
                     }
                 }
-                Menu {
+                Menu { // Maturity
                     if !self.appliedMaturityRatingFilters.isEmpty {
                         Button(role: .destructive) { self.appliedMaturityRatingFilters = [] }
                         label: { Label("Remove all maturity filters", systemImage: "xmark.circle") }
                         Divider()
-                            .padding(.horizontal)
                     }
 
                     ForEach(self.availableMaturityRatings.sorted(), id: \.self) { maturity in
@@ -224,12 +178,9 @@ public struct FilteredMediaGridView<ButtonContent: View>: View {
                     }
                 }
             }
-            if self.settings.showFilters && self.settings.showSorting {
-                Divider()
-                    .padding(.horizontal)
-            }
+            if self.settings.showFilters && self.settings.showSorting { Divider() }
             if self.settings.showSorting {
-                Menu {
+                Menu { // Sort by
                     ForEach(SortType.allCases, id: \.self) { sortBy in
                         Button {
                             // Reshuffle every time Random is chosen, even if it's already selected.
@@ -243,11 +194,11 @@ public struct FilteredMediaGridView<ButtonContent: View>: View {
                     }
                 }
                 label: { Text("Sort By: \(self.sortBy.rawValue)") }
-                if self.sortBy == .random {
+                if self.sortBy == .random { // Reshuffle
                     Button { self.randomSeed = .random(in: .min ... .max) }
                     label: { Text("Reshuffle") }
                 }
-                else {
+                else { // Sort order
                     Button { self.sortOrderAscending.toggle() }
                     label: {
                         if self.sortOrderAscending { Text("Sort Order: Ascending") }
@@ -258,6 +209,151 @@ public struct FilteredMediaGridView<ButtonContent: View>: View {
             if (self.settings.showFilters || self.settings.showSorting) && ButtonContent.self != EmptyView.self { Divider() }
             self.additionalButtons()
         }
+    }
+
+    /// Display media in a grid
+    /// - Parameters:
+    ///   - availableGenres: All genres in the media
+    ///   - availableMaturityRatings: All level of maturity in the media
+    ///   - streamingService: Streaming service to load images from
+    ///   - allMedia: Media to display. The leading divider is pre-calculated
+    ///   - navigation: App navigation
+    ///   - additionalButtons: Any additional buttons to show
+    public init(
+        availableGenres: Set<String>,
+        availableMaturityRatings: Set<String>,
+        streamingService: any MediaImageProviding,
+        allMedia: [MediaStorage],
+        navigation: Binding<NavigationPath>,
+        @ViewBuilder additionalButtons: @escaping () -> ButtonContent = { EmptyView() }
+    ) {
+        self.availableGenres = availableGenres
+        self.availableMaturityRatings = availableMaturityRatings
+        self.additionalButtons = additionalButtons
+        self.streamingService = streamingService
+        self._navigation = navigation
+
+        func rankMedia(_ mediaType: MediaStorage.MediaType) -> Int {
+            switch mediaType {
+            case .error: return 0
+            case .example: return 1
+            case .collection: return 2
+            case .subFolder: return 3
+            case .homeVideo: return 4
+            case .movie: return 5
+            case .episode: return 6
+            case .tvShow: return 7
+            }
+        }
+
+        var mediaGroups: [MediaStorageSection] = []
+        for (mediaType, groupedMedia) in Dictionary(grouping: allMedia, by: \.mediaType) {
+            mediaGroups.append(MediaStorageSection(items: groupedMedia, id: mediaType))
+        }
+        self.allMedia = mediaGroups.sorted(by: { rankMedia($0.id) < rankMedia($1.id) })
+    }
+
+    public var body: some View {
+        VStack(alignment: .leading) {
+            ScrollView(.horizontal) {
+                self.buttonRow
+                // Centers the row when it fits, and lets it grow past the container (and scroll) when it doesn't. AI generated
+                    .frame(minWidth: self.buttonRowContainerWidth)
+            }
+            .scrollClipDisabled()
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { self.buttonRowContainerWidth = $0 }
+            .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+            .focusSection()
+            ForEach(Array(self.filteredMedia.enumerated()), id: \.element.id) { index, mediaGroup in
+                if index == self.filteredMedia.count - 1 {  // Main grid view
+                    MediaGridToggleView(
+                        showLabels: self.filteredMedia.count > 1,
+                        startExpanded: true,
+                        media: mediaGroup,
+                        streamingService: self.streamingService,
+                        navigation: $navigation
+                    )
+                    .focusSection()
+                }
+                else { // Shelves
+                    MediaGridToggleView(
+                        showLabels: true,
+                        startExpanded: false,
+                        media: mediaGroup,
+                        streamingService: self.streamingService,
+                        navigation: $navigation
+                    )
+                    .focusSection()
+                }
+            }
+        }
+    }
+}
+
+/// A convienent way of storing, sorting, and filtering media
+fileprivate struct MediaStorageSection: Identifiable {
+    /// Items to of this type
+    public private(set) var items: [MediaStorage]
+    /// There should be one `MediaType` per `MediaStorageSection`
+    public var id: MediaStorage.MediaType
+
+    /// Create a `MediaStorageSection` with known items
+    /// - Parameters:
+    ///   - items: Items to store
+    ///   - id: Media type the items are
+    public init(items: [MediaStorage], id: MediaStorage.MediaType) {
+        self.items = items
+        self.id = id
+    }
+
+    /// Applies the current genre and maturity filters, then the current sort, to some media.
+    /// - Parameter media: Unfiltered, unsorted media
+    /// - Returns: The filtered and sorted media
+    public func filterAndSort(
+        sortBy: SortType,
+        appliedGenreFilters: Set<String>,
+        appliedMaturityRatingFilters: Set<String>,
+        randomSeed: UInt64,
+        sortOrderAscending: Bool
+    ) -> MediaStorageSection {
+        var filtered = self.items
+        if !appliedGenreFilters.isEmpty {
+            // Keep only media that has every applied genre
+            filtered = filtered.filter { model in
+                appliedGenreFilters.allSatisfy { model.genres?.contains($0) ?? false }
+            }
+        }
+        if !appliedMaturityRatingFilters.isEmpty {
+            // Keep only media that has every applied maturity
+            filtered = filtered.filter { model in
+                appliedMaturityRatingFilters.contains(model.mediaMetadata?.maturity ?? "")
+            }
+        }
+
+        // Random can't be expressed as a comparator (it would violate the strict weak ordering
+        // sorted(by:) requires), so shuffle with a seeded generator for a stable, repeatable order.
+        if sortBy == .random {
+            var generator = SeededGenerator(seed: randomSeed)
+            return MediaStorageSection(items: filtered.shuffled(using: &generator), id: self.id)
+        }
+
+        // Create an on-the-fly sorting function
+        let areInOrder: (MediaStorage, MediaStorage) -> Bool
+        switch (sortBy, sortOrderAscending) {
+        case (.sortTitle, true):  areInOrder = { ($0.sortTitle) < ($1.sortTitle) }
+        case (.sortTitle, false): areInOrder = { ($0.sortTitle) > ($1.sortTitle) }
+        case (.title, true): areInOrder = { ($0.title) < ($1.title) }
+        case (.title, false): areInOrder = { ($0.title) > ($1.title) }
+        case (.duration, true): areInOrder = { ($0.mediaMetadata?.duration ?? .zero) < ($1.mediaMetadata?.duration ?? .zero) }
+        case (.duration, false): areInOrder = { ($0.mediaMetadata?.duration ?? .zero) > ($1.mediaMetadata?.duration ?? .zero) }
+        case (.releaseDate, true):
+            areInOrder = { ($0.mediaMetadata?.releaseDate ?? .distantPast) < ($1.mediaMetadata?.releaseDate ?? .distantPast) }
+        case (.releaseDate, false):
+            areInOrder = { ($0.mediaMetadata?.releaseDate ?? .distantPast) > ($1.mediaMetadata?.releaseDate ?? .distantPast) }
+        case (.random, _): return MediaStorageSection(items: filtered, id: self.id) // Handled above
+        }
+
+        return MediaStorageSection(items: filtered.sorted(by: areInOrder), id: self.id)
     }
 }
 
@@ -291,6 +387,8 @@ fileprivate enum SortType: CaseIterable {
 fileprivate struct SeededGenerator: RandomNumberGenerator {
     private var state: UInt64
 
+    /// Random number to base randomness on
+    /// - Parameter seed: Some non-zero number
     init(seed: UInt64) {
         // Avoid an all-zero state, which would produce a degenerate sequence.
         self.state = seed == 0 ? 0x9E3779B97F4A7C15 : seed
@@ -306,32 +404,232 @@ fileprivate struct SeededGenerator: RandomNumberGenerator {
     }
 }
 
-/// A lazily loaded, adaptive grid of media cards.
-public struct MediaGridView: View {
-    /// Gap between cards, horizontally and vertically
-    public static let cardSpacing = 50.0
-    /// Media to display, already filtered and sorted
-    public let allMedia: [any MediaRepresentableProtocol]
-    /// Streaming service used for card artwork
-    public let streamingService: any MediaImageProviding
+private struct MediaGridToggleView: View {
+    @Environment(ThemeModel.self) var theme
 
+    @State private var isExpanded: Bool
+    @State private var maxFits: Int
+    @State private var showShowAll: Bool
+
+    @Binding public var navigation: NavigationPath
+
+    private let media: MediaStorageSection
+    private let showLabels: Bool
+    public let streamingService: MediaImageProviding
+
+    /// Horizontal spacing between cards when collapsed into a shelf
+    public static let shelfCardSpacing: CGFloat = 50
+
+    /// Create a MediaGridToggleView that can show and hide media with controls and type label
+    /// - Parameters:
+    ///   - showLabels: Whether or not to show a label
+    ///   - startExpanded: Should this toggle start expanded
+    ///   - media: Media to display
+    ///   - streamingService: Streaming service that hosts the images
+    ///   - navigation: App navigation
+    public init(
+        showLabels: Bool,
+        startExpanded: Bool,
+        media: MediaStorageSection,
+        streamingService: MediaImageProviding,
+        navigation: Binding<NavigationPath>
+    ) {
+        self.isExpanded = startExpanded
+        self.media = media
+        self.showLabels = showLabels
+        self.streamingService = streamingService
+        self._navigation = navigation
+        self.maxFits = 0
+        self.showShowAll = false
+    }
+
+    var body: some View {
+        VStack {
+            HStack(spacing: 0) {
+                if self.showLabels {
+                    Text(self.media.id.readablePlural)
+                        .font(.title2.bold())
+                        .foregroundStyle(self.theme.currentTheme.header1)
+                    if self.media.items.count > self.maxFits {
+                        Button { self.isExpanded.toggle() }
+                        label: { Text(self.isExpanded ? "Show Less" : "Show All") }
+                            .padding(.horizontal)
+                    }
+                }
+                Spacer(minLength: 0)
+            }
+            .focusSection()
+            if self.isExpanded { // Expanded grid-mode
+                MediaGridView(
+                    allMedia: self.media.items,
+                    streamingService: self.streamingService,
+                    navigation: $navigation
+                )
+            }
+            else { // Shelf-mode
+                ScrollView(.horizontal) { // Only shows one row of items
+                    LazyHStack(spacing: Self.shelfCardSpacing) {
+                        ForEach(Array(self.media.items.prefix(self.maxFits)), id: \.id) { mediaStore in
+                            MediaCardView(
+                                media: mediaStore,
+                                streamingService: self.streamingService,
+                                navigation: $navigation,
+                                scale: .shelf
+                            )
+                        }
+                    }
+                }
+                .scrollClipDisabled()
+                .focusSection()
+            }
+        }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } // Calculate the available space for MediaCards
+        action: { _, newWidth in
+            let mediaDimension = MediaCardView.size(for: self.media.id, size: .shelf).width
+            self.maxFits = Int(newWidth / (mediaDimension + Self.shelfCardSpacing))
+        }
+    }
+}
+
+/// A lazily loaded, adaptive grid of media cards.
+private struct MediaGridView: View {
     /// App navigation, forwarded to each media card
     @Binding public var navigation: NavigationPath
 
+    /// Gap between cards, horizontally and vertically
+    public static let cardSpacing = 50.0
+    /// Media to display, already filtered and sorted
+    public let allMedia: [MediaStorage]
+    /// Streaming service used for card artwork
+    public let streamingService: any MediaImageProviding
+
     /// Columns sized to exactly one card, so cards never stretch to fill the row
-    private static let columns = [
-        GridItem(.adaptive(minimum: MediaCard.cardSize.width, maximum: MediaCard.cardSize.width), spacing: Self.cardSpacing)
-    ]
+    private let columns: [GridItem]
+
+    /// Create a grid of media
+    /// - Parameters:
+    ///   - allMedia: Media to create a grid from
+    ///   - streamingService: Streaming service that owns the original data, like images
+    ///   - navigation: App navigation
+    public init(
+        allMedia: [MediaStorage],
+        streamingService: any MediaImageProviding,
+        navigation: Binding<NavigationPath>
+    ) {
+        self.allMedia = allMedia
+        self.streamingService = streamingService
+        self._navigation = navigation
+
+        let gridSize = MediaCardView.size(for: allMedia.first?.mediaType ?? .movie, size: .full).width
+        self.columns = [GridItem(.adaptive(minimum: gridSize, maximum: gridSize), spacing: Self.cardSpacing)]
+    }
 
     public var body: some View {
-        LazyVGrid(columns: Self.columns, spacing: Self.cardSpacing) {
-            ForEach(allMedia, id: \.id) { media in
-                MediaCard(media: media, streamingService: self.streamingService, navigation: $navigation)
+        LazyVGrid(columns: self.columns, spacing: Self.cardSpacing) {
+            ForEach(self.allMedia, id: \.id) { media in
+                MediaCardView(media: media, streamingService: self.streamingService, navigation: $navigation)
             }
         }
         .scrollTargetLayout()
     }
 }
+
+#if DEBUG
+#Preview("Movies") {
+    ScrollView {
+        FilteredMediaGridView(
+            availableGenres: ["Action", "Adventure", "Comedy", "Drama"],
+            availableMaturityRatings: ["PG", "PG-13", "R"],
+            streamingService: PreviewPosterService(),
+            allMedia: [
+                .movie(PreviewGridMovie(title: "Sintel", poster: "Sintel-poster", genres: ["Adventure"], maturity: "PG")),
+                .movie(PreviewGridMovie(title: "Big Buck Bunny", poster: "BBB-poster", genres: ["Comedy"], maturity: "PG")),
+                .movie(
+                    PreviewGridMovie(
+                        title: "Tears of Steel",
+                        poster: "TOS-poster",
+                        genres: ["Action", "Drama"],
+                        maturity: "PG-13"
+                    )
+                ),
+                .movie(PreviewGridMovie(title: "Cosmos Laundromat", poster: "Cosmos-poster", genres: ["Drama"], maturity: "R")),
+                .movie(
+                    PreviewGridMovie(title: "Spring", poster: "Spring-poster", genres: ["Adventure", "Drama"], maturity: "PG")
+                ),
+                .movie(
+                    PreviewGridMovie(title: "Agent 327", poster: "Agent-poster", genres: ["Action", "Comedy"], maturity: "PG-13")
+                )
+            ],
+            navigation: .constant(NavigationPath())
+        ) {
+            Button { } label: { Text("Refresh") }
+        }
+    }
+    .previewEnvironment()
+}
+
+#Preview("With Error Card") {
+    ScrollView {
+        FilteredMediaGridView(
+            availableGenres: ["Action"],
+            availableMaturityRatings: ["PG-13"],
+            streamingService: PreviewPosterService(),
+            allMedia: [
+                .movie(PreviewGridMovie(title: "Sintel", poster: "Sintel-poster", genres: ["Action"], maturity: "PG-13")),
+                .error(MediaError.unknownMediaType("Preview"))
+            ],
+            navigation: .constant(NavigationPath())
+        )
+    }
+    .previewEnvironment()
+}
+
+/// Serves a bundled poster by name. `PreviewGridMovie` uses its poster's file name as its ID, so each card gets its own art.
+public final class PreviewPosterService: MediaImageProviding {
+    public func getImageURL(imageType: MediaImageType, mediaID: String, width: Int) -> URL? {
+        Bundle.main.url(forResource: mediaID, withExtension: "jpg")
+    }
+}
+
+/// A placeholder movie with configurable genres and maturity, forwarding the rest of its metadata to `PreviewMedia`
+public final class PreviewGridMovie: MovieProtocol {
+    private let base: PreviewMedia
+    /// Bundled poster file name, doubling as the ID so `PreviewPosterService` can find the art
+    public let id: String
+    public let mediaSources: [any MediaSourceProtocol] = []
+
+    public var parentID: String { self.base.parentID }
+    public var title: String { self.base.title }
+    public var sortTitle: String { self.base.sortTitle }
+    public var genres: Set<String> {
+        get { self.base.genres }
+        set { self.base.genres = newValue }
+    }
+    public var maturity: String? { self.base.maturity }
+    public var releaseDate: Date? { self.base.releaseDate }
+    public var duration: Duration? { self.base.duration }
+    public var description: String { self.base.description }
+    public var people: [any MediaPersonProtocol] { self.base.people }
+    public var tagline: String? { self.base.tagline }
+    public var imageBlurHashes: (any MediaImagesProtocol)? { self.base.imageBlurHashes }
+    public var imageTags: (any MediaImagesProtocol)? { self.base.imageTags }
+    public var specialFeatures: SpecialFeaturesStatus {
+        get { self.base.specialFeatures }
+        set { self.base.specialFeatures = newValue }
+    }
+
+    /// Creates a placeholder movie
+    /// - Parameters:
+    ///   - title: Title of the movie
+    ///   - poster: File name of the bundled poster, without extension
+    ///   - genres: Genres the movie belongs to
+    ///   - maturity: Maturity rating of the movie
+    public init(title: String, poster: String, genres: Set<String>, maturity: String) {
+        self.id = poster
+        self.base = PreviewMedia(title: title, genres: genres, maturity: maturity)
+    }
+}
+#endif
 
 /// Displays some high-level info about libraries.
 public struct LibraryInfoView: View {
@@ -341,7 +639,9 @@ public struct LibraryInfoView: View {
     public var body: some View {
         HStack(spacing: 0) {
             switch self.library.media {
-            case .available(let media): Text("\(media.count) Items")
+            case .complete(let media, _), .partial(let media, _):
+                if media.count == 1 { Text("\(media.count.formatted()) Item") }
+                else { Text("\(media.count.formatted()) Items") }
             default: Text("0 Items")
             }
         }

@@ -10,9 +10,9 @@ import UIKit
 
 /// Bridges `AVPlayerViewController`'s Picture in Picture delegate callbacks back into SwiftUI, and logs playback failures.
 ///
-/// tvOS tears the player view controller down when PiP starts, so `activePiPCoordinator` holds the coordinator alive for the duration.
-/// That also means callers must check `activePiPCoordinator` before stopping a player on disappear, or backgrounding into PiP would kill
-/// the stream it just created.
+/// tvOS tears the player view controller down when PiP starts, so `activePiPCoordinator` holds the coordinator alive for the
+/// duration. That also means callers must check `activePiPCoordinator` before stopping a player on disappear, or
+/// backgrounding into PiP would kill the stream it just created.
 public class AVPlayerCoordinator: NSObject, AVPlayerViewControllerDelegate {
     /// Function to call when PiP first begins
     public let onStartPiP: () -> Void

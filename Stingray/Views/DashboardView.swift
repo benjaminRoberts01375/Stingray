@@ -11,11 +11,11 @@ import SwiftUI
 ///
 /// Also owns every `navigationDestination` for media, so both deep links and in-app cards resolve to a detail view from here.
 public struct DashboardView: View {
-    /// Streaming service backing every tab
-    public var streamingService: UserProviding & LibraryProviding & SystemInfoProviding & MediaImageProviding & MediaProviding &
-    PlayerProviding & RecommendationProviding
+    @Environment(SettingsModel.self) public var settings: SettingsModel
+
     /// Selected tab. Holds either a fixed name or a library ID
     @State private var selectedTab: String = "home"
+
     /// App navigation, shared with every tab and detail view
     @Binding public var navigationPath: NavigationPath
     /// A pending deep link. Appended to the navigation path and then cleared
@@ -23,23 +23,25 @@ public struct DashboardView: View {
     /// Login state, so the settings tab can sign the user out or switch profiles
     @Binding public var loggedIn: LoginState
 
+    /// Streaming service backing every tab
+    public var streamingService: UserProviding & LibraryProviding & SystemInfoProviding & MediaImageProviding & MediaProviding &
+    PlayerProviding & RecommendationProviding
     /// Currently signed-in user
     public let user: UserProtocol
     /// Location where all users are stored
     public let userModel: UserModelProtocol
 
-    @Environment(SettingsModel.self) public var settings: SettingsModel
-
     public var body: some View {
         VStack {
             switch self.streamingService.libraryStatus {
-            case .retrieving: ProgressView()
-            case .error(let err):
+            case .unloaded, .loading: LoadingView("Loading Your Dashboard...")
+            case .complete(_, let errors) where self.streamingService.libraryStatus.failed:
+                let err = errors[0]
                 VStack {
                     Text("Failed to Load Libraries")
                         .font(.title)
                         .bold()
-                    Spacer()
+                    Spacer(minLength: 0)
                     ProfilePickerView(loginState: $loggedIn, userModel: self.userModel)
                         .padding(.vertical)
                     VStack(alignment: .center) {
@@ -57,19 +59,21 @@ public struct DashboardView: View {
                                             serviceID: self.user.serviceID,
                                             accessToken: userJellyfin.accessToken,
                                             sessionID: userJellyfin.sessionID,
-                                            serviceURL: self.user.serviceURL
+                                            serviceURL: self.user.serviceURL,
+                                            flattenFolders: self.user.flattenFolders,
+                                            hiddenLibraryIDs: self.user.hiddenLibraryIDs
                                         ), self.user
                                     )
                                 }
                             }
-                                label: { Text("Retry") }
+                            label: { Text("Retry") }
                         }
                     }
                     .padding(.vertical)
-                    Spacer()
+                    Spacer(minLength: 0)
                     SystemInfoView(streamingService: self.streamingService)
                 }
-            case .available(let libraries), .complete(let libraries):
+            case .partial(let libraries, _), .complete(let libraries, _):
                 TabView(selection: $selectedTab) {
                     Tab(value: "users") {
                         SettingsView(
@@ -85,54 +89,55 @@ public struct DashboardView: View {
                     label: { Text("Search") }
                     Tab(value: "home") {
                         ScrollView {
-                            HomeView(streamingService: self.streamingService, navigation: $navigationPath)
+                            HomeView(navigation: $navigationPath, streamingService: self.streamingService)
                                 .scrollClipDisabled()
                         }
                     }
                     label: { Text("Home") }
                     ForEach(libraries.indices, id: \.self) { index in
-                        Tab(value: libraries[index].id) {
-                            LibraryView(library: libraries[index], navigation: $navigationPath, streamingService: self.streamingService)
+                        if !self.settings.hiddenLibraryIDs.contains(libraries[index].id) {
+                            Tab(value: libraries[index].id) {
+                                LibraryView(
+                                    navigation: $navigationPath,
+                                    library: libraries[index],
+                                    streamingService: self.streamingService
+                                )
+                            }
+                            label: { Text(libraries[index].title) }
                         }
-                        label: { Text(libraries[index].title) }
                     }
                 }
             }
         }
         .navigationDestination(for: DeepLinkRequest.self) { request in
-            MediaDetailLoader(
+            MediaDetailLoaderView(
+                navigation: $navigationPath,
                 mediaID: request.mediaID,
                 parentID: request.parentID,
-                streamingService: self.streamingService,
-                navigation: $navigationPath
+                streamingService: self.streamingService
             )
         }
-        .navigationDestination(for: MediaModelRepresentable.self) { representableMedia in
-            MediaDetailLoader(
-                mediaID: representableMedia.id,
-                parentID: representableMedia.parentID,
-                streamingService: self.streamingService,
-                navigation: $navigationPath
-            )
-        }
-        .navigationDestination(for: AnyMedia.self) { anyMedia in
-            switch anyMedia.media.mediaType {
-            case .tv(let seasonsAvailable):
-                TVShowDetailView(
-                    media: anyMedia.media,
-                    streamingService: self.streamingService,
-                    seasons: seasonsAvailable,
-                    navigation: $navigationPath
+        .navigationDestination(for: MediaStorage.self) { media in
+            switch media {
+            case .error(let error): ErrorView(error: error, summary: "Failed to load library media")
+            default:
+                // Always resolve through the libraries, since media from the dashboard is a slim copy without sources or seasons
+                MediaDetailLoaderView(
+                    navigation: $navigationPath,
+                    mediaID: media.id ?? "",
+                    parentID: media.parentID,
+                    streamingService: self.streamingService
                 )
-            case .movies(let movies):
-                MovieDetailView(
-                    media: anyMedia.media,
-                    streamingService: self.streamingService,
-                    mediaSources: movies,
-                    navigation: $navigationPath
-                )
-            case .error(let error): ErrorView(error: error, summary: (String(localized: "Failed to load library")))
             }
+        }
+        .navigationDestination(for: MoviePlayerViewModel.self) { vm in
+            MoviePlayerView(vm: vm, navigation: $navigationPath)
+        }
+        .navigationDestination(for: TVPlayerViewModel.self) { vm in
+            TVPlayerView(vm: vm, navigation: $navigationPath)
+        }
+        .navigationDestination(for: MediaPerson.self) { person in
+            PersonLoaderView(person: person, streamingService: self.streamingService, navigation: $navigationPath)
         }
         .onChange(of: deepLinkRequest) { _, newValue in
             guard let request = newValue else { return }
@@ -142,17 +147,62 @@ public struct DashboardView: View {
     }
 }
 
-/// A type-erased wrapper for MediaProtocol that conforms to Hashable
-/// `NavigationPath` requires concrete `Hashable` values, which `any MediaProtocol` can't satisfy on its own.
-public struct AnyMedia: Hashable {
-    /// The wrapped media. Identity is its `id` alone
-    public let media: any MediaProtocol
-
-    public static func == (lhs: AnyMedia, rhs: AnyMedia) -> Bool {
-        lhs.media.id == rhs.media.id
+#if DEBUG
+#Preview("Loaded") {
+    let user = previewUser()
+    let service = PreviewLibraryService(userID: user.id)
+    NavigationStack {
+        DashboardView(
+            navigationPath: .constant(NavigationPath()),
+            deepLinkRequest: .constant(nil),
+            loggedIn: .constant(.loggedIn(service, user)),
+            streamingService: service,
+            user: user,
+            userModel: PreviewUserModel(users: [user])
+        )
     }
-
-    public func hash(into hasher: inout Hasher) {
-        hasher.combine(media.id)
-    }
+    .stingrayBackground()
+    .ignoresSafeArea()
+    .previewEnvironment()
+    .environment(PurchasesModel())
 }
+
+#Preview("Loading") {
+    let user = previewUser()
+    NavigationStack {
+        DashboardView(
+            navigationPath: .constant(NavigationPath()),
+            deepLinkRequest: .constant(nil),
+            loggedIn: .constant(.pickingUser),
+            streamingService: PreviewLibraryService(userID: user.id, libraryStatus: .loading),
+            user: user,
+            userModel: PreviewUserModel(users: [user])
+        )
+    }
+    .stingrayBackground()
+    .ignoresSafeArea()
+    .previewEnvironment()
+    .environment(PurchasesModel())
+}
+
+#Preview("Failed to Load Libraries") {
+    let user = previewUser()
+    NavigationStack {
+        DashboardView(
+            navigationPath: .constant(NavigationPath()),
+            deepLinkRequest: .constant(nil),
+            loggedIn: .constant(.pickingUser),
+            streamingService: PreviewLibraryService(
+                userID: user.id,
+                libraryStatus: .complete([], [NetworkError.decodeJSONFailed(nil, url: nil)])
+            ),
+            user: user,
+            userModel: PreviewUserModel(users: [user])
+        )
+    }
+    .stingrayBackground()
+    .ignoresSafeArea()
+    .previewEnvironment()
+    .environment(PurchasesModel())
+}
+#endif

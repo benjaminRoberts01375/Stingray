@@ -8,22 +8,22 @@
 import SwiftUI
 
 /// A non-interactive preview of the current theme, showing a sample card alongside the theme's name and description.
-/// Reads the theme from the environment, so wrapping it in `.environment(someThemeModel)` renders that theme instead of the user's.
+/// Reads the theme from the environment, so wrapping it in `.environment(someThemeModel)` renders that theme instead of the
+/// user's.
 public struct ThemeExampleView: View {
+    @Environment(ThemeModel.self) private var theme
+
     /// Placeholder media so the card has a title and artwork to render
-    private let exampleMedia = ExampleMedia(title: "Example")
+    private let exampleMedia = MediaStorage.example(ExampleMedia(title: "Example"))
     /// Serves bundled sample posters in place of a real server
     private let exampleService = ExampleStreamingService()
-    
-    @Environment(ThemeModel.self) private var theme
-    
+
     public var body: some View {
         HStack(alignment: .center, spacing: 20) {
-            MediaCard(
+            MediaCardView(
                 media: self.exampleMedia,
                 streamingService: self.exampleService,
-                reserveTextSpace: false,
-                size: CGSize(width: 150, height: 255)
+                reserveTextSpace: false
             )
             .padding(.horizontal, 17)
             VStack(alignment: .leading) {
@@ -40,10 +40,55 @@ public struct ThemeExampleView: View {
                 Text(self.theme.currentTheme.representation.description)
                     .foregroundStyle(self.theme.currentTheme.labelPrimary)
             }
-            Spacer()
+            Spacer(minLength: 0)
         }
         .allowsHitTesting(false)
         .focusable(false)
+    }
+}
+
+/// Some media designed to be displayed as an example
+fileprivate final class ExampleMedia: MovieProtocol {
+    public let sortTitle: String
+    public let tagline: String?
+    public let maturity: String?
+    public let releaseDate: Date?
+    public var genres: Set<String>
+    public let duration: Duration?
+    public let description: String
+    public let people: [any MediaPersonProtocol]
+    public let id: String
+    public let parentID: String
+    public let title: String
+    public let imageBlurHashes: (any MediaImagesProtocol)?
+    public let imageTags: (any MediaImagesProtocol)?
+    public let mediaSources: [any MediaSourceProtocol]
+    public var specialFeatures: SpecialFeaturesStatus
+
+    public static func == (lhs: ExampleMedia, rhs: ExampleMedia) -> Bool {
+        return lhs.id == rhs.id
+    }
+
+    public func hash(into hasher: inout Hasher) { hasher.combine(id) }
+
+    /// Creates example media with fixed placeholder metadata, used by the theme previews.
+    /// - Parameter title: Title to display
+    public init(title: String) {
+        self.title = title
+        self.sortTitle = title
+        self.tagline = "A short tagline"
+        self.maturity = "NA"
+        self.releaseDate = Date.now
+        self.genres = ["Drama", "Fantasy"]
+        self.duration = .seconds(90 * 60) // 90 minutes
+        self.description = "A wonderful story"
+        self.people = []
+        self.id = UUID().uuidString
+        self.parentID = UUID().uuidString
+        self.imageBlurHashes = nil
+        self.imageTags = MediaImages(thumbnail: "Example", logo: "Example", primary: "Example")
+        self.mediaSources = []
+        self.specialFeatures = .complete([])
     }
 }
 
@@ -70,3 +115,38 @@ fileprivate final class ExampleStreamingService: MediaImageProviding {
         return Bundle.main.url(forResource: poster, withExtension: "jpg")
     }
 }
+
+#if DEBUG
+#Preview("Deep Sea") {
+    ThemeExamplePreviewView(theme: ThemeModel(darkTheme: .deepSea, lightTheme: .deepSea, colorScheme: .dark))
+        .previewEnvironment()
+}
+
+#Preview("Beach") {
+    ThemeExamplePreviewView(theme: ThemeModel(darkTheme: .beach, lightTheme: .beach, colorScheme: .light))
+        .previewEnvironment()
+}
+
+#Preview("Synth") {
+    ThemeExamplePreviewView(theme: ThemeModel(darkTheme: .retro, lightTheme: .retro, colorScheme: .dark))
+        .previewEnvironment()
+}
+
+/// Frames a `ThemeExampleView` the way `SupportStingrayView` does, so the preview matches what the user sees
+fileprivate struct ThemeExamplePreviewView: View {
+    /// Theme to show
+    let theme: ThemeModel
+
+    var body: some View {
+        ThemeExampleView()
+            .padding(.vertical)
+            .stingrayBackground()
+            .colorScheme(self.theme.currentTheme.colorScheme)
+            .environment(self.theme)
+            .clipShape(RoundedRectangle(cornerRadius: 20))
+            .shadow(radius: 15)
+            .frame(width: 850, height: 280) // Roughly one of the three stacked examples on the support screen
+            .padding(64)
+    }
+}
+#endif

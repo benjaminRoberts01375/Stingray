@@ -26,6 +26,8 @@ public extension KeyedDecodingContainer {
     private struct LossyElement<T: Decodable>: Decodable {
         let value: T?
         
+        /// Allows a single failed decode to not propagate through an entire list
+        /// - Parameter decoder: JSON decoder
         init(from decoder: Decoder) throws {
             let container = try decoder.singleValueContainer()
             self.value = try? container.decode(T.self)

@@ -9,19 +9,33 @@ import SwiftUI
 
 /// Fuzzy search across every downloaded library, reusing the library grid for its results.
 public struct SearchView: View {
+    @Environment(SettingsModel.self) private var settings: SettingsModel
+
+    @State private var searchText: String
+
+    @Binding public var navigation: NavigationPath
+
     /// Streaming service supplying the libraries to search and the result artwork
     public var streamingService: LibraryProviding & MediaImageProviding
     /// Union of genres across every library, snapshotted at init to populate the filter menu
     public let availableGenres: Set<String>
     /// Union of maturity ratings across every library, snapshotted at init to populate the filter menu
     public let availableMaturityRatings: Set<String>
+
+    /// Search results
+    public enum SearchStatus {
+        /// Found search results
+        case found([MediaStorage])
+        /// None were found, but some may be found soon
+        case temporarilyNotFound
+        /// Nothing was found, and nothing will be found
+        case notFound
+        /// No search attempt has been made
+        case empty
+    }
+
     /// Live search results
     private var searchResults: SearchStatus { search() }
-
-    @Environment(SettingsModel.self) private var settings: SettingsModel
-
-    @State private var searchText: String
-    @Binding public var navigation: NavigationPath
 
     /// Creates the search tab, collecting the available filters from whatever libraries have loaded so far.
     /// - Parameters:
@@ -36,12 +50,12 @@ public struct SearchView: View {
         self.searchText = ""
 
         switch self.streamingService.libraryStatus {
-        case .available(let libraries), .complete(let libraries):
+        case .partial(let libraries, _), .complete(let libraries, _):
             var genres: Set<String> = []
             var maturityReating: Set<String> = []
             for library in libraries {
                 genres.formUnion(library.genres)
-                maturityReating.formUnion(library.maturityRatings)
+                maturityReating.formUnion(library.maturity)
             }
             self.availableGenres = genres
             self.availableMaturityRatings = maturityReating
@@ -51,86 +65,50 @@ public struct SearchView: View {
         }
     }
 
-    public var body: some View {
-        ScrollView {
-            switch searchResults {
-            case .found(let allMedia):
-                FilteredMediaGridView(
-                    availableGenres: self.availableGenres,
-                    availableMaturityRatings: self.availableMaturityRatings,
-                    streamingService: self.streamingService,
-                    allMedia: allMedia,
-                    navigation: $navigation,
-                    additionalButtons: { }
-                )
-            case .temporarilyNotFound:
-                ProgressView("Not found yet, but we're still getting your media...")
-            case .notFound:
-                Text("No results for \"\(self.searchText)\"")
-            case .empty:
-                EmptyView()
-            }
-        }
-        .searchable(text: $searchText)
-    }
-
-    /// Search results
-    public enum SearchStatus {
-        /// Found search results
-        case found([any MediaProtocol])
-        /// None were found, but some may be found soon
-        case temporarilyNotFound
-        /// Nothing was found, and nothing will be found
-        case notFound
-        /// No search attempt has been made
-        case empty
-    }
-
     /// Scores every downloaded media item against the current search text and keeps the close matches.
     ///
-    /// A substring hit scores `0`; otherwise the title is scored by sliding Levenshtein distance, and results worse than `2` are dropped.
-    /// When `searchEpisodeTitles` is on, shows that don't match by title are also scored against each episode title. Runs synchronously
-    /// over every library on each keystroke, so it is only viable because libraries are already in memory.
+    /// A substring hit scores `0`; otherwise the title is scored by sliding Levenshtein distance, and results worse than `2` are
+    /// dropped. When `searchEpisodeTitles` is on, shows that don't match by title are also scored against each episode
+    /// title. Runs synchronously over every library on each keystroke, so it is only viable because libraries are already in
+    /// memory.
     /// - Returns: Matches ordered best-first, or a status explaining why there are none
     public func search() -> SearchStatus {
         if self.searchText.isEmpty { return .empty }
         var scoredMedia: [MediaScore] = []
 
         switch self.streamingService.libraryStatus {
-        case .error: return .notFound
-        case .retrieving: return .temporarilyNotFound
-        case .available(let libraries), .complete(let libraries):
+        case .unloaded, .loading: return .temporarilyNotFound
+        case .complete where self.streamingService.libraryStatus.failed: return .notFound // Short circuit
+        case .partial(let libraries, _), .complete(let libraries, _):
             let libraries = libraries.compactMap(\.media)
             for library in libraries {
                 switch library {
-                case .available(let medias):
+                case .complete(let medias, _), .partial(let medias, _):
                     scoredMedia += medias
-                        .map {
+                        .compactMap { media -> MediaScore? in
+                            var sortTitle = media.title
                             var score: Int
-                            var sortTitle = $0.title
-                            if $0.title.lowercased().contains(self.searchText.lowercased()) { score = 0 }
-                            else { score = $0.title.slidingLevenshteinDistance(to: self.searchText) }
+
+                            if sortTitle.lowercased().contains(self.searchText.lowercased()) { score = 0 }
+                            else { score = sortTitle.slidingLevenshteinDistance(to: self.searchText) }
 
                             // If it's not already a perfect match, search the episodes if there are any
-                            if score != 0 && self.settings.searchEpisodeTitles {
-                                switch $0.mediaType {
-                                case .tv(let seasonsAvailable):
-                                    switch seasonsAvailable {
-                                    case .loaded(let seasons):
-                                        for season in seasons {
-                                            for episode in season.episodes {
-                                                score = min(score, episode.title.slidingLevenshteinDistance(to: self.searchText))
-                                                sortTitle = episode.title
-                                                if score == 0 { break } // If it's not already a perfect match, search more episodes
-                                            }
-                                            if score == 0 { break } // If it's not already a perfect match, search more episodes
+                            if score != 0 && self.settings.searchEpisodeTitles,
+                               case .tvShow(let tvShow) = media,
+                               case .complete(let seasons) = tvShow.seasons {
+                                for season in seasons {
+                                    for episode in season.episodes {
+                                        let episodeScore = episode.title.slidingLevenshteinDistance(to: self.searchText)
+                                        if episodeScore < score {
+                                            score = episodeScore
+                                            sortTitle = episode.title
                                         }
-                                    default: return MediaScore(media: $0, score: score, sortTitle: $0.title)
+                                        if score == 0 { break } // Stop searching once a perfect match is found
                                     }
-                                default: return MediaScore(media: $0, score: score, sortTitle: $0.title)
+                                    if score == 0 { break } // Stop searching once a perfect match is found
                                 }
                             }
-                            return MediaScore(media: $0, score: score, sortTitle: sortTitle)
+                            return MediaScore(media: media, score: score, sortTitle: sortTitle)
                         }
                         .filter { $0.score <= 2 && $0.sortTitle.count >= self.searchText.count }
                 default: break
@@ -146,14 +124,34 @@ public struct SearchView: View {
 
         return .found(finalMedia)
     }
+
+    public var body: some View {
+        ScrollView {
+            switch searchResults {
+            case .found(let allMedia):
+                FilteredMediaGridView(
+                    availableGenres: self.availableGenres,
+                    availableMaturityRatings: self.availableMaturityRatings,
+                    streamingService: self.streamingService,
+                    allMedia: allMedia,
+                    navigation: $navigation,
+                    additionalButtons: { }
+                )
+            case .temporarilyNotFound: LoadingView("Not found yet, but we're still getting your media...")
+            case .notFound: Text("No results for \"\(self.searchText)\"")
+            case .empty: EmptyView()
+            }
+        }
+        .searchable(text: $searchText)
+    }
 }
 
 /// Extend the String type to include a slidingLevenshteinDistance calculator
 fileprivate extension String {
     /// A sliding Levenshtein Distance calculator, designed to give long names no disadvantage.
     ///
-    /// For example, searching for "Assass" will have a perfect result against "Assassination Classroom" since the full title is truncated
-    /// to the length of the original search term.
+    /// For example, searching for "Assass" will have a perfect result against "Assassination Classroom" since the full title is
+    /// truncated to the length of the original search term.
     /// `0` = a perfect match, `>0` = an imperfect match.
     ///
     /// ## Example
@@ -169,9 +167,12 @@ fileprivate extension String {
     ///
     /// 1. The grid is first populated with numbers 0-4 across the first row and column.
     /// 2. Work rows then go down a column.
-    /// 3. Compare T vs B at (1,1). Take the minimum value from the surroundings (0, 1, 1), and add 1 since T and B differ. Thus 0 + 1 = 1.
-    /// 4. Compare T vs A at (1,2). Take the minimum value from the surroundings (1, 1, 2), and add 1 since T and A differ. Thus 1 + 1 = 2.
-    /// 5. Skipping ahead, compare A vs A at (2,2). Since the characters match, pull directly from the diagonal (1) with no added cost.
+    /// 3. Compare T vs B at (1,1). Take the minimum value from the surroundings (0, 1, 1), and add 1 since T and B differ.
+    ///    Thus 0 + 1 = 1.
+    /// 4. Compare T vs A at (1,2). Take the minimum value from the surroundings (1, 1, 2), and add 1 since T and A differ.
+    ///    Thus 1 + 1 = 2.
+    /// 5. Skipping ahead, compare A vs A at (2,2). Since the characters match, pull directly from the diagonal (1) with no
+    ///    added cost.
     /// 6. Once the matrix is filled out, the bottom-right value is the score, where lower indicates greater similarity.
     ///
     /// ## Notes
@@ -179,7 +180,8 @@ fileprivate extension String {
     /// - Taking from above indicates a deletion.
     /// - Taking from the left indicates an insertion.
     ///
-    /// - Parameter structuredTarget: String to compare against. The `structuredTarget` string dictates the length to check against.
+    /// - Parameter structuredTarget: String to compare against. The `structuredTarget` string dictates the length to check
+    /// against.
     /// - Returns: The edit distance score. Lower values indicate greater similarity; `0` is a perfect match.
     func slidingLevenshteinDistance(to structuredTarget: String) -> Int {
         // Normalize both strings
@@ -222,9 +224,31 @@ fileprivate extension String {
 /// Scores a piece of media based on the sortTitle for searching
 public struct MediaScore {
     /// Associated media
-    public let media: any MediaProtocol
+    public let media: MediaStorage
     /// Score of the media
     public let score: Int
     /// Title the score is based on
     public let sortTitle: String
 }
+
+#if DEBUG
+// The search text is private state, so these show the screen before anything has been typed
+// I had these made by AI, but they're kinda crap because that's the next update's problem :)
+#Preview("Libraries Loaded") {
+    NavigationStack {
+        SearchView(streamingService: PreviewLibraryService(), navigation: .constant(NavigationPath()))
+    }
+    .stingrayBackground()
+    .ignoresSafeArea()
+    .previewEnvironment()
+}
+
+#Preview("Libraries Loading") {
+    NavigationStack {
+        SearchView(streamingService: PreviewLibraryService(libraryStatus: .loading), navigation: .constant(NavigationPath()))
+    }
+    .stingrayBackground()
+    .ignoresSafeArea()
+    .previewEnvironment()
+}
+#endif

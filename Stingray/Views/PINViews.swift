@@ -8,26 +8,33 @@
 import SwiftUI
 
 /// Creates a PIN for a profile, requiring it to be typed twice.
-public struct PINSetup: View {
+public struct PINSetupView: View {
+    @Environment(SettingsModel.self) private var settings
+    @Environment(\.dismiss) private var dismiss
+
     /// First entry
     @State private var desiredPIN: String = ""
     /// Second entry, which must match
     @State private var pinConfirmation: String = ""
     @State private var contentIsFilled: Bool = false // Both the desired and confirmation fields have data
+    /// Message shown when the two entries don't match
     @State private var error: String = ""
 
     /// User the PIN is being created for
     public let user: any UserProtocol
-    /// Written to so that the new PIN reaches permanent storage
-    @Environment(SettingsModel.self) private var settings
-    @Environment(\.dismiss) private var dismiss
+
+    /// Check the provided info, show an error if there's an issue
+    public func checkPIN() {
+        if desiredPIN != pinConfirmation { self.error = "PINs do not match." }
+        else { self.error = "" }
+    }
 
     public var body: some View {
         VStack {
             Text("Enter PIN")
                 .font(.title)
                 .fontWeight(.bold)
-            Spacer()
+            Spacer(minLength: 0)
             SecureField("PIN", text: $desiredPIN)
                 .onChange(of: self.desiredPIN) { _, newValue in
                     self.contentIsFilled = !newValue.isEmpty && !self.pinConfirmation.isEmpty
@@ -40,7 +47,7 @@ public struct PINSetup: View {
                     if self.contentIsFilled { self.checkPIN() }
                 }
                 .frame(width: 400)
-            Spacer()
+            Spacer(minLength: 0)
             Button("Save PIN") {
                 self.settings.pin = self.desiredPIN
                 self.dismiss()
@@ -52,12 +59,6 @@ public struct PINSetup: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
-
-    /// Check the provided info, show an error if there's an issue
-    public func checkPIN() {
-        if desiredPIN != pinConfirmation { self.error = "PINs do not match." }
-        else { self.error = "" }
-    }
 }
 
 /// Tracks data about entering PINs
@@ -68,7 +69,7 @@ public final class PINModel {
 
     /// Resumed by `finish(_:)`; `nil` whenever nobody is waiting
     private var continuation: CheckedContinuation<Status, Never>?
-    
+
     /// User to test against
     fileprivate var user: UserProtocol
 
@@ -79,7 +80,7 @@ public final class PINModel {
         /// The user did not enter the correct PIN
         case canceled
     }
-    
+
     /// Create a model for storing PIN entry information
     public init(for user: UserProtocol) {
         self.user = user
@@ -105,9 +106,9 @@ public final class PINModel {
 }
 
 /// Prompts for a profile's PIN and reports the outcome back through its `PINModel`.
-/// Reports `.canceled` on disappear so a backing out doesn't leave the awaiting caller suspended forever, and short-circuits to `.success`
-/// when the user has no PIN set.
-public struct PINEntry: View {
+/// Reports `.canceled` on disappear so a backing out doesn't leave the awaiting caller suspended forever, and short-circuits to
+/// `.success` when the user has no PIN set.
+public struct PINEntryView: View {
     @Environment(SettingsModel.self) private var settings
 
     /// PIN attempt
@@ -123,10 +124,10 @@ public struct PINEntry: View {
             Text("Enter PIN for \(self.model.user.displayName)")
                 .font(.title)
                 .fontWeight(.bold)
-            Spacer()
+            Spacer(minLength: 0)
             SecureField("PIN", text: $pinEntry)
                 .frame(width: 400)
-            Spacer()
+            Spacer(minLength: 0)
             HStack {
                 Button("Submit") {
                     if self.model.user.pin != self.pinEntry {
@@ -150,26 +151,27 @@ public struct PINEntry: View {
 }
 
 /// Removes a profile's PIN, requiring the current PIN plus a confirmation menu first.
-public struct PINDelete: View {
+public struct PINDeleteView: View {
     @Environment(\.dismiss) private var dismiss
-    /// User the PIN is being removed from
-    public let user: any UserProtocol
-    /// Written to so that removing the PIN reaches permanent storage
     @Environment(SettingsModel.self) private var settings
+
     /// PIN attempt
     @State private var pinEntry: String = ""
     /// Reason to not allow sign-in
     @State private var error: String = ""
+
+    /// User the PIN is being removed from
+    public let user: any UserProtocol
 
     public var body: some View {
         VStack {
             Text("Delete PIN for \(self.user.displayName)")
                 .font(.title)
                 .fontWeight(.bold)
-            Spacer()
+            Spacer(minLength: 0)
             SecureField("PIN", text: $pinEntry)
                 .frame(width: 400)
-            Spacer()
+            Spacer(minLength: 0)
             HStack {
                 Menu("Delete PIN") {
                     Button("You absolutely want to delete the PIN?", role: .destructive) {
@@ -180,7 +182,7 @@ public struct PINDelete: View {
                         self.settings.pin = nil
                         self.dismiss()
                     }
-                    .disabled(pinEntry.isEmpty)
+                    .disabled(self.pinEntry.isEmpty)
                 }
             }
             Text(self.error)
@@ -190,3 +192,29 @@ public struct PINDelete: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
+
+#if DEBUG
+#Preview("Setup") {
+    PINSetupView(user: previewUser())
+        .padding(64)
+        .stingrayBackground()
+        .ignoresSafeArea()
+        .previewEnvironment()
+}
+
+#Preview("Entry") {
+    PINEntryView(model: PINModel(for: previewUser(pin: "1234")))
+        .padding(64)
+        .stingrayBackground()
+        .ignoresSafeArea()
+        .previewEnvironment()
+}
+
+#Preview("Delete") {
+    PINDeleteView(user: previewUser(pin: "1234"))
+        .padding(64)
+        .stingrayBackground()
+        .ignoresSafeArea()
+        .previewEnvironment()
+}
+#endif

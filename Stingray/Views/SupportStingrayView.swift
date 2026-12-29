@@ -12,6 +12,7 @@ import SwiftUI
 /// Doubles as the upsell shown when a locked theme is selected, so it also handles the already-purchased case.
 public struct SupportStingrayView: View {
     @Environment(PurchasesModel.self) private var purchases: PurchasesModel
+
     /// Purchase failure, shown in place of the button
     @State private var error: RError?
 
@@ -27,7 +28,7 @@ public struct SupportStingrayView: View {
             Text("Supporting Stingray")
                 .font(.title)
                 .bold()
-            Spacer()
+            Spacer(minLength: 0)
             HStack {
                 VStack {
                     ForEach(self.exampleThemes) { theme in
@@ -48,12 +49,13 @@ public struct SupportStingrayView: View {
                 VStack {
                     if self.purchases.boughtSupporter {
                         VStack {
-                            RainbowText(text: String(localized: "Thanks!"))
+                            RainbowTextView(text: String(localized: "Thanks!"))
                                 .font(.title3)
                                 .bold()
                             Text("""
-                            This really means a lot, and helps keep development and updates free for everyone else. Free and Open Source \
-                            Software (FOSS) is some of the most important software made, and you just did your part to keep it possible.
+                            This really means a lot, and helps keep development and updates free for everyone else. \
+                            Free and Open Source Software (FOSS) is some of the most important software made, \
+                            and you just did your part to keep it possible.
                             """)
                             .multilineTextAlignment(.center)
                             .padding(.vertical)
@@ -64,10 +66,10 @@ public struct SupportStingrayView: View {
                             .foregroundStyle(.secondary)
                             .padding(.top)
                     }
-                    else if let error = error { ErrorView(error: error, summary: "Failed to purchase") }
+                    else if let error = error { ErrorView(error: error, summary: "Failed to Purchase") }
                     else {
                         switch self.purchases.products {
-                        case .waiting, .fetching: ProgressView()
+                        case .waiting, .fetching: LoadingView("Checking if you're a supporter...")
                         case .ready(let products):
                             if let product = (products.first { $0.id == PurchasesModel.ProductID.supporter.rawValue }) {
                                 VStack {
@@ -99,7 +101,7 @@ public struct SupportStingrayView: View {
                 }
                 .frame(maxWidth: .infinity)
             }
-            Spacer()
+            Spacer(minLength: 0)
         }
         .padding(64)
         .onChange(of: self.purchases.boughtSupporter) { _, support in
@@ -107,3 +109,30 @@ public struct SupportStingrayView: View {
         }
     }
 }
+
+#if DEBUG
+// Products can't be faked since StoreKit's `Product` has no public initializer, so only the states that don't need one
+// are previewed
+#Preview("Loading Products") {
+    SupportStingrayView()
+        .stingrayBackground()
+        .ignoresSafeArea()
+        .previewEnvironment()
+        .environment(PurchasesModel())
+}
+
+#Preview("Already a Supporter") {
+    SupportStingrayView()
+        .stingrayBackground()
+        .ignoresSafeArea()
+        .previewEnvironment()
+        .environment(supporterPurchases())
+}
+
+/// Purchases for someone who has already bought the supporter tier
+fileprivate func supporterPurchases() -> PurchasesModel {
+    let purchases = PurchasesModel()
+    purchases.boughtSupporter = true
+    return purchases
+}
+#endif

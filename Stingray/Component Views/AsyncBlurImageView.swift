@@ -10,7 +10,7 @@ import SwiftUI
 
 /// Shows a blur hash placeholder immediately, then cross-fades to the full-resolution image once it loads.
 /// Failed loads are retried up to three times with backoff, since a large library can briefly overwhelm the server.
-public struct AsyncBlurImage: View {
+public struct AsyncBlurImageView: View {
     /// The preview image generated from a blur hash
     @State private var blurImage: UIImage?
     /// Opacity of the full-resolution image
@@ -53,9 +53,14 @@ public struct AsyncBlurImage: View {
                 AsyncImage(url: imageURL) { phase in
                     switch phase {
                     case .success(let image):
-                        image
-                            .resizable()
-                            .aspectRatio(contentMode: self.scaleType)
+                        ZStack {
+                            image
+                                .resizable()
+                                .blur(radius: 30)
+                            image
+                                .resizable()
+                                .aspectRatio(contentMode: self.scaleType)
+                        }
                             .opacity(self.fadeIn)
                             .animation(.smooth(duration: 0.5), value: self.fadeIn)
                             .onAppear { self.fadeIn = 1 }
@@ -77,6 +82,38 @@ public struct AsyncBlurImage: View {
         .clipped()
         .task(id: self.blurHash) { // Re-decode only when the hash changes, and never on the main actor.
             self.blurImage = await BlurHashImageCache.shared.image(hash: self.blurHash, size: self.blurSize)
+        }
+    }
+}
+
+#Preview {
+    let posterURL = Bundle.main.url(forResource: "Sintel-poster", withExtension: "jpg")
+    let blurHash = "LEHV6nWB2yk8pyo0adR*.7kCMdnj"
+    let blurSize = CGSize(width: 32, height: 48)
+    let frame = CGSize(width: 300, height: 600)
+    let spacing: CGFloat = 120
+
+    HStack(spacing: spacing) {
+        VStack {
+            AsyncBlurImageView(blurHash: blurHash, blurSize: blurSize, imageURL: posterURL)
+                .frame(width: frame.width, height: frame.height)
+                .clipped()
+                .background(.gray.opacity(1))
+            Text("Blur hash + image")
+        }
+        VStack {
+            AsyncBlurImageView(blurHash: blurHash, blurSize: blurSize, imageURL: nil)
+                .frame(width: frame.width, height: frame.height)
+                .clipped()
+                .background(.gray.opacity(1))
+            Text("Blur hash only")
+        }
+        VStack {
+            AsyncBlurImageView(blurHash: nil, blurSize: blurSize, imageURL: posterURL, scaleType: .fit)
+                .frame(width: frame.width, height: frame.height)
+                .clipped()
+                .background(.gray.opacity(1))
+            Text("Image only (fit)")
         }
     }
 }
