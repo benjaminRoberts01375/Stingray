@@ -76,6 +76,7 @@ Configure Stingray to look and feel how you want it.
       - Drop punctuation
       - Improved typo tolerance
       - Search word-by-word instead of entire strings
+      - Drops the translated word "and"
 - Cleanups
   - MediaStorage.readablePlural just use a LocalizedStringKey type
 

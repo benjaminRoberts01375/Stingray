@@ -125,12 +125,23 @@ extension String {
 /// Extend the `String` type with the text processing used by search
 extension String {
     /// Simplifies a string so that small differences don't stop two strings from matching
-    public func normalizeForSearch() -> String {
-        self.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
-            .replacingOccurrences(of: "&", with: " and ") // Convert "&" to "and"
+    ///
+    /// "&" is dropped like other punctuation. Titles can be in any language, so it's never rewritten into a word like "and".
+    /// Instead, the word for "and" in the user's language can be ignored too, so "Tom & Jerry" and "Tom and Jerry" both become
+    /// "tom jerry". If the connector is the only word, it's kept so typing "and" on the way to "Andromeda" still works.
+    /// - Parameter connectorWord: The user's word for "and", already run through this function. Ignored when `nil`
+    public func normalizeForSearch(ignoring connectorWord: String? = nil) -> String {
+        let words = self.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
             .filter { $0 != "'" && $0 != "’" } // Makes sure words with an apostrophe don't become two words: hello's -> hellos
-            .split(whereSeparator: { !$0.isLetter && !$0.isNumber }) // Remove all remaining non alpha-numeric whitespace chars
-            .joined(separator: " ") // Create words from remaining spaces
+            .split(whereSeparator: { !$0.isLetter && !$0.isNumber }) // Remove all other non alpha-numeric chars, "&" included
+
+        // Ignore the connector, unless it's all that was typed
+        guard let connectorWord
+        else { return words.joined(separator: " ") }
+        // Drop the connector word ("and") all together
+        let wordsWithoutConnector = words.filter { $0 != connectorWord }
+        let wordsToKeep = wordsWithoutConnector.isEmpty ? words : wordsWithoutConnector
+        return wordsToKeep.joined(separator: " ") // Create words
     }
 
     /// Finds the fewest typos needed for this string to appear somewhere inside a longer one.

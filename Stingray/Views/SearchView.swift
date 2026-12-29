@@ -67,7 +67,9 @@ public struct SearchView: View {
     /// Finds every downloaded media item that matches the current search text
     /// - Returns: Every match, or a status explaining why there are none
     public func search() -> SearchStatus {
-        let query = SearchQuery(self.searchText)
+        // Looked up with the user's locale each search, so changing their language takes effect immediately
+        let connectorWord = String(localized: "and")
+        let query = SearchQuery(self.searchText, connectorWord: connectorWord)
         if query.text.isEmpty { return .empty }
 
         // Get all the media for each of the libraries
@@ -134,11 +136,16 @@ fileprivate struct SearchQuery {
     private let words: [String]
     /// How many typos a match may contain. Short searches allow none, otherwise a couple of letters would match nearly everything
     private let allowedTypos: Int
+    /// The user's normalized word for "and", ignored in both the search and the titles it's compared against
+    private let connectorWord: String
 
     /// Normalizes what the user typed so it can be compared against titles.
-    /// - Parameter rawText: Search text exactly as the user typed it
-    init(_ rawText: String) {
-        self.text = rawText.normalizeForSearch()
+    /// - Parameters:
+    ///   - rawText: Search text exactly as the user typed it
+    ///   - connectorWord: The word for "and" in the user's language
+    init(_ rawText: String, connectorWord: String) {
+        self.connectorWord = connectorWord.normalizeForSearch()
+        self.text = rawText.normalizeForSearch(ignoring: self.connectorWord)
         self.words = self.text.split(separator: " ").map { $0.base }
 
         // Setup max typos
@@ -158,7 +165,7 @@ fileprivate struct SearchQuery {
     /// - Parameter title: Title to compare against
     /// - Returns: True if the title matches
     private func matches(_ title: String) -> Bool {
-        let title = title.normalizeForSearch()
+        let title = title.normalizeForSearch(ignoring: self.connectorWord)
 
         // "Does some word start with the search query?"
         let titleWords = title.split(separator: " ")

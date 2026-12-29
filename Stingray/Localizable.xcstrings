@@ -249,6 +249,9 @@
         }
       }
     },
+    "and" : {
+      "comment" : "A single lowercase word meaning 'and'. Search ignores it, so titles written with '&' or this word match."
+    },
     "Are you sure you want %@ to logout?" : {
       "comment" : "Alert message confirming user logout",
       "localizations" : {

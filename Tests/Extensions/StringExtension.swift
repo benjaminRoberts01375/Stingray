@@ -238,12 +238,39 @@ public struct StringExtensionSearchTests {
         #expect("Léon: The Professional".normalizeForSearch() == "leon the professional")
     }
 
-    /// Ampersands become the word "and"
+    /// Ampersands are dropped like any other punctuation, never rewritten into a (language-specific) word
     @Test
-    public func normalizedSpellsOutAmpersands() {
-        #expect("Tom & Jerry".normalizeForSearch() == "tom and jerry")
-        #expect("Tom&Jerry".normalizeForSearch() == "tom and jerry")
-        #expect("R&D".normalizeForSearch() == "r and d")
+    public func normalizedDropsAmpersands() {
+        #expect("Tom & Jerry".normalizeForSearch() == "tom jerry")
+        #expect("Tom&Jerry".normalizeForSearch() == "tom jerry")
+        #expect("R&D".normalizeForSearch() == "r d")
+    }
+
+    /// The user's word for "and" is ignored, so it matches a title written with "&"
+    @Test
+    public func normalizedDropsConnectorWord() {
+        #expect("Tom and Jerry".normalizeForSearch(ignoring: "and") == "tom jerry")
+        #expect("Tom und Jerry".normalizeForSearch(ignoring: "und") == "tom jerry")
+        #expect("Tom and Jerry".normalizeForSearch(ignoring: "and") == "Tom & Jerry".normalizeForSearch(ignoring: "and"))
+    }
+
+    /// Only the user's own word is ignored, since a title could be in any language
+    @Test
+    public func normalizedKeepsOtherLanguagesConnector() {
+        #expect("Tom and Jerry".normalizeForSearch(ignoring: "und") == "tom and jerry")
+    }
+
+    /// Only whole words are ignored
+    @Test
+    public func normalizedConnectorOnlyMatchesWholeWords() {
+        #expect("Andromeda Strain".normalizeForSearch(ignoring: "and") == "andromeda strain")
+    }
+
+    /// A search that is only the connector word is kept, so it can still find titles like "Andromeda"
+    @Test
+    public func normalizedKeepsLoneConnectorWord() {
+        #expect("and".normalizeForSearch(ignoring: "and") == "and")
+        #expect("And And".normalizeForSearch(ignoring: "and") == "and and")
     }
 
     /// Straight and curly apostrophes are removed without splitting the word
