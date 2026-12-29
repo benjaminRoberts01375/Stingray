@@ -132,6 +132,7 @@ fileprivate struct PreviewEpisode: TVEpisodeProtocol {
     let people: [any MediaPersonProtocol] = []
     let imageBlurHashes: (any MediaImagesProtocol)? = nil
     let imageTags: (any MediaImagesProtocol)? = nil
+    let chapter: [any MediaChapterProtocol] = []
 }
 
 /// A placeholder season

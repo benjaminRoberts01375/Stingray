@@ -77,6 +77,7 @@ Configure Stingray to look and feel how you want it.
       - Improved typo tolerance
       - Search word-by-word instead of entire strings
       - Drops the translated word "and"
+    - Chapters are now requested, stored, and parsed for movies and show episodes
 - Cleanups
   - MediaStorage.readablePlural just use a LocalizedStringKey type
 

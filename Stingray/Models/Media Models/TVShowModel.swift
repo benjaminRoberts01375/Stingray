@@ -41,6 +41,8 @@ public protocol TVEpisodeProtocol: Displayable {
     var overview: String? { get }
     /// People who were a part of this episode
     var people: [any MediaPersonProtocol] { get }
+    /// The chapters for just this episode
+    var chapter: [any MediaChapterProtocol] { get }
 }
 
 /// Track the loading status of TV Seasons
@@ -194,6 +196,7 @@ public final class TVSeason: TVSeasonProtocol {
             case mediaSources = "MediaSources"
             case userData = "UserData"
             case people = "People"
+            case chapters = "Chapters"
 
             case seasonID = "SeasonId" // The actual season ID
             case seasonTitle = "SeasonName" // The actual season name
@@ -231,7 +234,8 @@ public final class TVSeason: TVSeasonProtocol {
                         return ISO8601DateFormatter.jellyfin.date(from: dateString)
                     }(),
                     overview: try episodeContainer.decodeIfPresent(String.self, forKey: .episodeOverview),
-                    people: try episodeContainer.decodeIfPresent([MediaPerson].self, forKey: .people) ?? []
+                    people: try episodeContainer.decodeIfPresent([MediaPerson].self, forKey: .people) ?? [],
+                    chapters: episodeContainer.decodeAllAvailable([MediaChapter].self, forKey: .chapters)
                 )
                 let seasonID = try episodeContainer.decodeIfPresent(String.self, forKey: .seasonID) ??
                 episodeContainer.decode(String.self, forKey: .seriesID)
@@ -299,6 +303,7 @@ public final class TVEpisode: TVEpisodeProtocol {
     public var lastPlayed: Date?
     public var overview: String?
     public let people: [any MediaPersonProtocol]
+    public let chapter: [any MediaChapterProtocol]
 
     /// Creates an episode. Built by `TVSeason.decodeSeasons(from:)` rather than decoded directly.
     /// - Parameters:
@@ -318,7 +323,8 @@ public final class TVEpisode: TVEpisodeProtocol {
         mediaSources: [any MediaSourceProtocol],
         lastPlayed: Date? = nil,
         overview: String? = nil,
-        people: [any MediaPersonProtocol]
+        people: [any MediaPersonProtocol],
+        chapters: [any MediaChapterProtocol]
     ) {
         self.id = id
         self.imageBlurHashes = blurHashes
@@ -328,5 +334,6 @@ public final class TVEpisode: TVEpisodeProtocol {
         self.lastPlayed = lastPlayed
         self.overview = overview
         self.people = people
+        self.chapter = chapters
     }
 }

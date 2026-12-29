@@ -288,6 +288,12 @@ fileprivate final class PreviewMovie: MovieProtocol {
         set { self.base.specialFeatures = newValue }
     }
 
+    var chapters: [any MediaChapterProtocol] = [
+        MediaChapter(title: "Chapter 1", startPoint: 0),
+        MediaChapter(title: "Chapter 2", startPoint: 10),
+        MediaChapter(title: "Chapter 3", startPoint: 20)
+    ]
+
     /// Creates a placeholder movie
     /// - Parameter mediaSources: Versions of the movie
     init(mediaSources: [any MediaSourceProtocol]) { self.mediaSources = mediaSources }

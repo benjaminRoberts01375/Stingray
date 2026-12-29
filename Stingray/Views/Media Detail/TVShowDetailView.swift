@@ -719,7 +719,8 @@ fileprivate enum ButtonType: Hashable {
                 episodeNumber: 2,
                 mediaSources: [PreviewMediaSource(name: "Version 1", duration: 45 * 60)],
                 overview: nil,
-                people: []
+                people: [],
+                chapters: []
             )
         ])
     ]
@@ -780,7 +781,12 @@ fileprivate func previewSeasons(startPoint: TimeInterval = 0, sourcesPerEpisode:
                     PreviewMediaSource(name: "Version \($0)", startPoint: startPoint, duration: 45 * 60)
                 } : [],
                 overview: hasOverview ? "Our heroes face a new challenge that tests their friendship and resolve." : nil,
-                people: []
+                people: [],
+                chapters: [
+                    MediaChapter(title: "Chapter 1", startPoint: 0),
+                    MediaChapter(title: "Chapter 2", startPoint: 10),
+                    MediaChapter(title: "Chapter 3", startPoint: 20)
+                ]
             )
         })
     }

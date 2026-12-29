@@ -64,6 +64,7 @@ fileprivate final class ExampleMedia: MovieProtocol {
     public let imageTags: (any MediaImagesProtocol)?
     public let mediaSources: [any MediaSourceProtocol]
     public var specialFeatures: SpecialFeaturesStatus
+    public var chapters: [any MediaChapterProtocol]
 
     public static func == (lhs: ExampleMedia, rhs: ExampleMedia) -> Bool {
         return lhs.id == rhs.id
@@ -89,6 +90,7 @@ fileprivate final class ExampleMedia: MovieProtocol {
         self.imageTags = MediaImages(thumbnail: "Example", logo: "Example", primary: "Example")
         self.mediaSources = []
         self.specialFeatures = .complete([])
+        self.chapters = []
     }
 }
 

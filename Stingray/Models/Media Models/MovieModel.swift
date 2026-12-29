@@ -10,6 +10,8 @@ import SwiftUI
 public protocol MovieProtocol: MediaMetadataProtocol, SpecialFeaturesProtocol {
     /// All available content sources for this movie and its various versions
     var mediaSources: [any MediaSourceProtocol] { get }
+    /// All available chapters for this content
+    var chapters: [any MediaChapterProtocol] { get }
 }
 
 @Observable
@@ -29,6 +31,7 @@ public final class MovieModel: MovieProtocol, Decodable {
     public var people: [any MediaPersonProtocol]
     public var mediaSources: [any MediaSourceProtocol]
     public var specialFeatures: SpecialFeaturesStatus
+    public var chapters: [any MediaChapterProtocol]
 
     // Hashable conformance
     public func hash(into hasher: inout Hasher) { hasher.combine(id) }
@@ -50,6 +53,7 @@ public final class MovieModel: MovieProtocol, Decodable {
         case duration = "RunTimeTicks"
         case people = "People"
         case userData = "UserData"
+        case chapters = "Chapters"
     }
 
     /// Creates a movie from JSON
@@ -74,6 +78,7 @@ public final class MovieModel: MovieProtocol, Decodable {
         self.genres = (try? container.decodeIfPresent(Set<String>.self, forKey: .genres)) ?? []
         self.maturity = try? container.decodeIfPresent(String.self, forKey: .maturity)
         self.people = (try? container.decodeIfPresent([MediaPerson].self, forKey: .people)) ?? []
+        self.chapters = container.decodeAllAvailable([MediaChapter].self, forKey: .chapters)
 
         // Runtime ticks need conversion
         if let runtimeTicks = try? container.decodeIfPresent(Int.self, forKey: .duration), runtimeTicks != 0 {

@@ -576,6 +576,7 @@ public final class JellyfinAdvancedNetwork: AdvancedNetworkProtocol {
             URLQueryItem(name: "fields", value: "Overview"),
             URLQueryItem(name: "fields", value: "people"),
             URLQueryItem(name: "fields", value: "ParentId"),
+            URLQueryItem(name: "fields", value: "Chapters"),
             URLQueryItem(name: "enableUserData", value: "true"),
             URLQueryItem(name: "recursive", value: "\(recursive ? "true" : "false")")
         ]
@@ -706,6 +707,7 @@ public final class JellyfinAdvancedNetwork: AdvancedNetworkProtocol {
             URLQueryItem(name: "fields", value: "MediaSources"),
             URLQueryItem(name: "fields", value: "Overview"),
             URLQueryItem(name: "fields", value: "People"),
+            URLQueryItem(name: "fields", value: "Chapters"),
             URLQueryItem(name: "sortBy", value: "AiredEpisodeOrder")
         ]
         do {

@@ -618,6 +618,7 @@ public final class PreviewGridMovie: MovieProtocol {
         get { self.base.specialFeatures }
         set { self.base.specialFeatures = newValue }
     }
+    public var chapters: [any MediaChapterProtocol] = []
 
     /// Creates a placeholder movie
     /// - Parameters:

@@ -140,3 +140,11 @@ public protocol MediaStreamProtocol: Identifiable {
     /// Is considered the default stream by the server.
     var isDefault: Bool { get }
 }
+
+/// Describes a chapter of content within a piece of media
+public protocol MediaChapterProtocol {
+    /// When the chapter begins
+    var startPoint: TimeInterval { get }
+    /// Name of the chapter
+    var title: String { get }
+}
