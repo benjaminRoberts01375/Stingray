@@ -233,7 +233,31 @@ fileprivate struct PlayNavigationView: View {
         )
     }
 
+    /// Full runtime of the next episode's first source, independent of the resume position.
+    /// Implemented with assistance from OpenAI Codex.
+    private var nextEpisodeDuration: String? {
+        guard case .complete(let seasons) = self.media.seasons,
+              let duration = seasons.nextUp()?.mediaSources.first?.duration,
+              duration > 0, duration < Double(Int.max)
+        else { return nil }
+        return String(from: duration)
+    }
+
     var body: some View {
+        HStack {
+            self.playControl
+
+            if let nextEpisodeDuration {
+                Text(nextEpisodeDuration)
+                    .foregroundStyle(.secondary)
+                    .fixedSize()
+                    .focusable(false)
+            }
+        }
+    }
+
+    /// The play button or menu for the next episode
+    @ViewBuilder private var playControl: some View {
         switch self.media.seasons {
         case .unloaded, .loading:
             Button { }
