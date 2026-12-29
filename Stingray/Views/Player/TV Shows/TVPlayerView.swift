@@ -138,6 +138,7 @@ fileprivate struct AVPlayerViewControllerRepresentableView: UIViewControllerRepr
 
         let streamingStatsTab = UIHostingController(rootView: PlayerStreamingStatsView(vm: self.vm))
         streamingStatsTab.title = "Stats"
+        streamingStatsTab.preferredContentSize = CGSize(width: 0, height: 350)
         playerTabs.append(streamingStatsTab)
 
         controller.customInfoViewControllers = playerTabs

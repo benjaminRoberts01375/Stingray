@@ -137,7 +137,7 @@ fileprivate struct PlayerViewControllerRepresentableView: UIViewControllerRepres
 
         if !self.vm.media.description.isEmpty {
             // Series & episode description
-            let descTab = UIHostingController(rootView: MoviePlayerDescriptionView(media: self.vm.media))
+            let descTab = UIHostingController(rootView: MoviePlayerDescriptionView(media: self.vm.media).frame(height: 350))
             descTab.title = "Description"
             descTab.preferredContentSize = CGSize(width: 0, height: 350)
             playerTabs.append(descTab)
@@ -151,14 +151,16 @@ fileprivate struct PlayerViewControllerRepresentableView: UIViewControllerRepres
                     streamingService: self.vm.streamingService
                 )
                 .environment(self.theme)
+                .frame(height: 450)
             )
             peopleTab.title = "People"
-            peopleTab.preferredContentSize = CGSize(width: 0, height: 350)
+            peopleTab.preferredContentSize = CGSize(width: 0, height: 450)
             playerTabs.append(peopleTab)
         }
 
-        let streamingStatsTab = UIHostingController(rootView: PlayerStreamingStatsView(vm: self.vm))
+        let streamingStatsTab = UIHostingController(rootView: PlayerStreamingStatsView(vm: self.vm).frame(height: 350))
         streamingStatsTab.title = "Stats"
+        streamingStatsTab.preferredContentSize = CGSize(width: 0, height: 350)
         playerTabs.append(streamingStatsTab)
 
         controller.customInfoViewControllers = playerTabs

@@ -19,16 +19,25 @@ public struct PeopleBrowserView: View {
     public let people: [any MediaPersonProtocol]
     /// Streaming service used to load each person's photo
     public let streamingService: MediaImageProviding
+    /// Size of each person's photo
+    public let photoSize: CGSize
 
     /// Displays a list of people's photos, names, and roles
     /// - Parameters:
     ///   - people: People to render
     ///   - streamingService: Location to load media from
     ///   - navigation: App navigation
-    public init(people: [any MediaPersonProtocol], streamingService: MediaImageProviding, navigation: Binding<NavigationPath>) {
+    ///   - photoSize: Size of each person's photo
+    public init(
+        people: [any MediaPersonProtocol],
+        streamingService: MediaImageProviding,
+        navigation: Binding<NavigationPath>,
+        photoSize: CGSize = CGSize(width: 350, height: 600)
+    ) {
         self.people = people
         self.streamingService = streamingService
         self._navigation = navigation
+        self.photoSize = photoSize
     }
 
     public var body: some View {
@@ -39,7 +48,7 @@ public struct PeopleBrowserView: View {
                     label: {
                         VStack(spacing: 0) {
                             PersonImageView(person: person, streamingService: self.streamingService)
-                                .frame(width: 350, height: 600)
+                                .frame(width: self.photoSize.width, height: self.photoSize.height)
                                 .clipShape(RoundedRectangle(cornerRadius: 16))
                             MarqueeTextView(text: person.name, animate: self.focusedPerson == offset, font: .headline)
                                 .foregroundStyle(
@@ -50,7 +59,7 @@ public struct PeopleBrowserView: View {
                     }
                     .buttonStyle(.plain)
                     .focused($focusedPerson, equals: offset)
-                    .frame(width: 350)
+                    .frame(width: self.photoSize.width)
                 }
             }
         }
