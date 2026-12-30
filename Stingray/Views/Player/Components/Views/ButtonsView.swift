@@ -156,7 +156,7 @@ public final class PlayerButtons {
     ///   - vm: View model containing the playing content
     ///   - videoStream: The currently playing video stream
     /// - Returns: Formatted menu with relevant bitrate options
-    public static func bitratePicker(vm: AVPlayerViewModelProtocol, videoStream: any MediaStreamProtocol) -> UIMenu {
+    public static func bitratePicker(vm: AVPlayerViewModelProtocol, videoStream: any MediaVideoStreamProtocol) -> UIMenu {
         let numberFormatter = NumberFormatter()
         numberFormatter.numberStyle = .decimal
 

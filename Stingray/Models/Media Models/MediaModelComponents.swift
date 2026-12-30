@@ -407,26 +407,14 @@ public final class SpecialFeature: SpecialFeatureProtocol, Decodable {
     }
 }
 
-/// Quickly denotes the type of stream a stream is.
-public enum StreamType: String, Decodable, Equatable {
-    /// Denotes a visual stream.
-    case video = "Video"
-    /// Denotes an sonic stream.
-    case audio = "Audio"
-    /// Denotes a stream that visually describes the audio.
-    case subtitle = "Subtitle"
-    /// Unknown stream.
-    case unknown
-}
-
 /// Holds information about all of a media's sources.
 @Observable
 public final class MediaSource: Decodable, MediaSourceProtocol {
     public var id: String
     public var name: String
-    public var videoStreams: [any MediaStreamProtocol]
-    public var audioStreams: [any MediaStreamProtocol]
-    public var subtitleStreams: [any MediaStreamProtocol]
+    public var videoStreams: [any MediaVideoStreamProtocol]
+    public var audioStreams: [any MediaAudioStreamProtocol]
+    public var subtitleStreams: [any MediaSubtitleStreamProtocol]
     public var startPoint: TimeInterval
     public var duration: TimeInterval
 
@@ -438,6 +426,8 @@ public final class MediaSource: Decodable, MediaSourceProtocol {
         case defaultAudioIndex = "DefaultAudioStreamIndex"
     }
 
+    private enum StreamKeys: String, CodingKey { case type = "Type" }
+
     /// Create a `MediaSource` from JSON.
     /// Splits the server's single `MediaStreams` array into video, audio, and subtitle collections, and marks the
     /// server's default audio stream so playback can start on the right track.
@@ -447,16 +437,39 @@ public final class MediaSource: Decodable, MediaSourceProtocol {
             let container = try decoder.container(keyedBy: CodingKeys.self)
             self.startPoint = .zero
 
-            id = try container.decode(String.self, forKey: .id)
-            name = try container.decode(String.self, forKey: .name)
+            self.id = try container.decode(String.self, forKey: .id)
+            let name = try container.decode(String.self, forKey: .name)
+            self.name = name
             let durationTicks = try container.decodeIfPresent(Int.self, forKey: .duration) ?? .zero
             self.duration = TimeInterval(ticks: durationTicks)
 
-            let allStreams = try container.decodeIfPresent([MediaStream].self, forKey: .mediaStreams) ?? []
+            // Decode streams
+            var list = try container.nestedUnkeyedContainer(forKey: .mediaStreams)
+            var videoStreams: [any MediaVideoStreamProtocol] = []
+            var audioStreams: [any MediaAudioStreamProtocol] = []
+            var subtitleStreams: [any MediaSubtitleStreamProtocol] = []
+            while !list.isAtEnd {
+                let element = try list.superDecoder()
+                let type = try element.container(keyedBy: StreamKeys.self).decode(String.self, forKey: .type)
 
-            videoStreams = allStreams.filter { $0.type == .video }
-            let audioStreams = allStreams.filter { $0.type == .audio }
-            subtitleStreams = allStreams.filter { $0.type == .subtitle }
+                if type == "Video" {
+                    if let videoStream = try? MediaVideoStream(from: element) { videoStreams.append(videoStream) }
+                    else { Log.warning("Failed to decode video stream from \(name)") }
+                }
+                else if type == "Audio" {
+                    if let audioStream = try? MediaAudioStream(from: element) { audioStreams.append(audioStream) }
+                    else { Log.warning("Failed to decode audio stream from \(name)") }
+                }
+                else if type == "Subtitle" {
+                    if let subtitleStream = try? MediaSubtitleStream(from: element) { subtitleStreams.append(subtitleStream) }
+                    else { Log.warning("Failed to decode subtitle stream from \(name)") }
+                }
+                else if type == "Data" || type == "EmbeddedImage" { /* Do nothing for known unusable data */ }
+                else { Log.warning("Unknown media stream for media source \(name): \"\(type)\"") } // Log bad streams
+            }
+            self.videoStreams = videoStreams
+            self.audioStreams = audioStreams
+            self.subtitleStreams = subtitleStreams
 
             if let defaultAudioIndexInt = try container.decodeIfPresent(Int.self, forKey: .defaultAudioIndex) {
                 let defaultAudioIndex = String(defaultAudioIndexInt)
@@ -480,14 +493,63 @@ public final class MediaSource: Decodable, MediaSourceProtocol {
     }
 }
 
-/// Holds information about a particular media stream.
+/// A single stream containing video content
 @Observable
-public final class MediaStream: Decodable, Equatable, MediaStreamProtocol {
-    public var id: String
-    public var title: String
-    public var type: StreamType
-    public var bitrate: Int
-    public var codec: String
+public final class MediaVideoStream: Decodable, MediaVideoStreamProtocol {
+    public let id: String
+    public let title: String
+    public let bitrate: Int
+    public let codec: String
+    public var isDefault: Bool
+    public let width: Int
+    public let height: Int
+
+    public enum CodingKeys: String, CodingKey {
+        case id = "Index"
+        case title = "DisplayTitle"
+        case type = "Type"
+        case bitrate = "BitRate"
+        case codec = "Codec"
+        case isDefault = "IsDefault"
+        case width = "Width"
+        case height = "Height"
+    }
+
+    /// Create a video stream from Jellfin JSON
+    /// - Parameter decoder: JSON decoder
+    public init(from decoder: Decoder) throws(JSONError) {
+        do {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+
+            let intID = try container.decodeIfPresent(Int.self, forKey: .id) ?? Int.random(in: 0..<Int.max)
+            self.id = String(intID)
+            self.title = try container.decodeIfPresent(String.self, forKey: .title) ?? "Unknown stream"
+            self.codec = try container.decodeIfPresent(String.self, forKey: .codec) ?? ""
+            self.isDefault = try container.decodeIfPresent(Bool.self, forKey: .isDefault) ?? false
+            self.width = try container.decodeIfPresent(Int.self, forKey: .width) ?? 0
+            self.height = try container.decodeIfPresent(Int.self, forKey: .height) ?? 0
+            var bitrate = try container.decodeIfPresent(Int.self, forKey: .bitrate) ?? 10_000_000 // 10Mb/sec
+            if codec == "av1" && !AppleTVCapabilities.current.supportsAV1 {
+                bitrate = Int(Double(bitrate) * 1.75) // AV1 isn't broadly supported, but it's so good that we need way more bits
+            }
+            self.bitrate = bitrate
+        }
+        catch DecodingError.keyNotFound(let key, _) { throw JSONError.missingKey(key.stringValue, "MediaVideoStream") }
+        catch DecodingError.valueNotFound(_, let context) {
+            if let key = context.codingPath.last { throw JSONError.missingContainer(key.stringValue, "MediaVideoStream") }
+            else { throw JSONError.failedJSONDecode("MediaVideoStream", DecodingError.valueNotFound(Any.self, context)) }
+        }
+        catch let error { throw JSONError.failedJSONDecode("MediaVideoStream", error) }
+    }
+}
+
+/// A single stream containing video content
+@Observable
+public final class MediaAudioStream: Decodable, MediaAudioStreamProtocol {
+    public let id: String
+    public let title: String
+    public let bitrate: Int
+    public let codec: String
     public var isDefault: Bool
 
     public enum CodingKeys: String, CodingKey {
@@ -497,44 +559,68 @@ public final class MediaStream: Decodable, Equatable, MediaStreamProtocol {
         case bitrate = "BitRate"
         case codec = "Codec"
         case isDefault = "IsDefault"
+        case width = "Width"
+        case height = "Height"
     }
-
-    /// Create a `MediaStream` from JSON.
-    /// Bitrate is inflated for AV1, which the Apple TV cannot decode: the stream will be transcoded, so it needs a higher target
-    /// bitrate to come out looking comparable.
+    
+    /// Create an audio stream from Jellfin JSON
     /// - Parameter decoder: JSON decoder
     public init(from decoder: Decoder) throws(JSONError) {
         do {
             let container = try decoder.container(keyedBy: CodingKeys.self)
 
-            let rawType = try container.decodeIfPresent(String.self, forKey: .type) ?? ""
-            type = StreamType(rawValue: rawType) ?? .unknown
-
             let intID = try container.decodeIfPresent(Int.self, forKey: .id) ?? Int.random(in: 0..<Int.max)
-            id = String(intID)
-            title = try container.decodeIfPresent(String.self, forKey: .title) ?? "Unknown stream"
-            codec = try container.decodeIfPresent(String.self, forKey: .codec) ?? ""
-            isDefault = try container.decodeIfPresent(Bool.self, forKey: .isDefault) ?? false
-            bitrate = try container.decodeIfPresent(Int.self, forKey: .bitrate) ?? 10000
-            if codec == "av1" && !AppleTVCapabilities.current.supportsAV1 {
-                bitrate = Int(Double(bitrate) * 1.75) // AV1 isn't broadly supported, but it's so good that we need way more bits
-            }
+            self.id = String(intID)
+            self.title = try container.decodeIfPresent(String.self, forKey: .title) ?? "Unknown stream"
+            self.codec = try container.decodeIfPresent(String.self, forKey: .codec) ?? ""
+            self.isDefault = try container.decodeIfPresent(Bool.self, forKey: .isDefault) ?? false
+            self.bitrate = try container.decodeIfPresent(Int.self, forKey: .bitrate) ?? 320_000 // 320kb/sec
         }
-        catch DecodingError.keyNotFound(let key, _) { throw JSONError.missingKey(key.stringValue, "MediaStream") }
+        catch DecodingError.keyNotFound(let key, _) { throw JSONError.missingKey(key.stringValue, "MediaVideoStream") }
         catch DecodingError.valueNotFound(_, let context) {
-            if let key = context.codingPath.last { throw JSONError.missingContainer(key.stringValue, "MediaStream") }
-            else { throw JSONError.failedJSONDecode("MediaStream", DecodingError.valueNotFound(Any.self, context)) }
+            if let key = context.codingPath.last { throw JSONError.missingContainer(key.stringValue, "MediaVideoStream") }
+            else { throw JSONError.failedJSONDecode("MediaVideoStream", DecodingError.valueNotFound(Any.self, context)) }
         }
-        catch let error { throw JSONError.failedJSONDecode("MediaStream", error) }
+        catch let error { throw JSONError.failedJSONDecode("MediaVideoStream", error) }
+    }
+}
+
+/// A single stream containing video content
+@Observable
+public final class MediaSubtitleStream: Decodable, MediaSubtitleStreamProtocol {
+    public let id: String
+    public let title: String
+    public let codec: String
+    public var isDefault: Bool
+
+    public enum CodingKeys: String, CodingKey {
+        case id = "Index"
+        case title = "DisplayTitle"
+        case type = "Type"
+        case codec = "Codec"
+        case isDefault = "IsDefault"
+        case width = "Width"
+        case height = "Height"
     }
 
-    public static func == (lhs: MediaStream, rhs: MediaStream) -> Bool {
-        lhs.id == rhs.id &&
-        lhs.title == rhs.title &&
-        lhs.type == rhs.type &&
-        lhs.bitrate == rhs.bitrate &&
-        lhs.codec == rhs.codec &&
-        lhs.isDefault == rhs.isDefault
+    /// Create a subtitle stream from Jellfin JSON
+    /// - Parameter decoder: JSON decoder
+    public init(from decoder: Decoder) throws(JSONError) {
+        do {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+
+            let intID = try container.decodeIfPresent(Int.self, forKey: .id) ?? Int.random(in: 0..<Int.max)
+            self.id = String(intID)
+            self.title = try container.decodeIfPresent(String.self, forKey: .title) ?? "Unknown stream"
+            self.codec = try container.decodeIfPresent(String.self, forKey: .codec) ?? ""
+            self.isDefault = try container.decodeIfPresent(Bool.self, forKey: .isDefault) ?? false
+        }
+        catch DecodingError.keyNotFound(let key, _) { throw JSONError.missingKey(key.stringValue, "MediaVideoStream") }
+        catch DecodingError.valueNotFound(_, let context) {
+            if let key = context.codingPath.last { throw JSONError.missingContainer(key.stringValue, "MediaVideoStream") }
+            else { throw JSONError.failedJSONDecode("MediaVideoStream", DecodingError.valueNotFound(Any.self, context)) }
+        }
+        catch let error { throw JSONError.failedJSONDecode("MediaVideoStream", error) }
     }
 }
 

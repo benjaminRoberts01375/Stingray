@@ -111,9 +111,9 @@ public final class PreviewMedia: MediaMetadataProtocol, SpecialFeaturesProtocol 
 public final class PreviewMediaSource: MediaSourceProtocol {
     public let id = UUID().uuidString
     public let name: String
-    public let videoStreams: [any MediaStreamProtocol] = []
-    public let audioStreams: [any MediaStreamProtocol] = []
-    public let subtitleStreams: [any MediaStreamProtocol] = []
+    public let videoStreams: [any MediaVideoStreamProtocol] = []
+    public let audioStreams: [any MediaAudioStreamProtocol] = []
+    public let subtitleStreams: [any MediaSubtitleStreamProtocol] = []
     public var startPoint: TimeInterval
     public let duration: TimeInterval
 

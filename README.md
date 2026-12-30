@@ -84,6 +84,7 @@ Configure Stingray to look and feel how you want it.
     - Chapters are now requested, stored, and parsed for movies and show episodes
 - Cleanups
   - MediaStorage.readablePlural just use a LocalizedStringKey type
+  - Separate the three main stream types from `MediaStream` into `MediaVideoStream`, `MediaAudioStream`, and `MediaSubtitleStream`
 
 ## TO-DO List
 

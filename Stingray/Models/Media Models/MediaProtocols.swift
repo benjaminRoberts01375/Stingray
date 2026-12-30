@@ -94,11 +94,11 @@ public protocol MediaSourceProtocol: Identifiable {
     /// Name of the media source. Ex. different versions of the same movie.
     var name: String { get }
     /// All available video streams for the source.
-    var videoStreams: [any MediaStreamProtocol] { get }
+    var videoStreams: [any MediaVideoStreamProtocol] { get }
     /// All available audio streams for the source. Ex. Different languages
-    var audioStreams: [any MediaStreamProtocol] { get }
+    var audioStreams: [any MediaAudioStreamProtocol] { get }
     /// All available subtitle streams for the source. Ex. Different languages, signs and songs, etc.
-    var subtitleStreams: [any MediaStreamProtocol] { get }
+    var subtitleStreams: [any MediaSubtitleStreamProtocol] { get }
     /// Where in the media source to begin playback.
     var startPoint: TimeInterval { get set }
     /// How long this media source is.
@@ -110,18 +110,26 @@ extension MediaSourceProtocol {
     /// Gets a streams based on stream type and title. This is good for having an existing stream for an episode, and finding a
     /// similar one for the next episode.
     /// - Parameters:
-    ///   - baseStream: Initial stream to pull metadata from.
-    ///   - streamType: Desired type of stream.
+    ///   - baseStream: Initial stream to pull metadata from
     /// - Returns: A potential matching stream.
-    public func getSimilarStream(baseStream: any MediaStreamProtocol, streamType: StreamType) -> (any MediaStreamProtocol)? {
-        var streams: [any MediaStreamProtocol]
-        switch streamType {
-        case .video: streams = videoStreams
-        case .audio: streams = audioStreams
-        case .subtitle: streams = subtitleStreams
-        case .unknown: return nil
-        }
-        return streams.first { $0.title == baseStream.title }
+    public func getSimilarStream(from baseStream: any MediaVideoStreamProtocol) -> (any MediaVideoStreamProtocol)? {
+        return self.videoStreams.first { $0.title == baseStream.title }
+    }
+    /// Gets a streams based on stream type and title. This is good for having an existing stream for an episode, and finding a
+    /// similar one for the next episode.
+    /// - Parameters:
+    ///   - baseStream: Initial stream to pull metadata from
+    /// - Returns: A potential matching stream.
+    public func getSimilarStream(from baseStream: any MediaAudioStreamProtocol) -> (any MediaAudioStreamProtocol)? {
+        return self.audioStreams.first { $0.title == baseStream.title }
+    }
+    /// Gets a streams based on stream type and title. This is good for having an existing stream for an episode, and finding a
+    /// similar one for the next episode.
+    /// - Parameters:
+    ///   - baseStream: Initial stream to pull metadata from
+    /// - Returns: A potential matching stream.
+    public func getSimilarStream(from baseStream: any MediaSubtitleStreamProtocol) -> (any MediaSubtitleStreamProtocol)? {
+        return self.subtitleStreams.first { $0.title == baseStream.title }
     }
 }
 
@@ -131,15 +139,27 @@ public protocol MediaStreamProtocol: Identifiable {
     var id: String { get }
     /// Title of the media stream. Ex. for subtitles it may read "English [CC]"
     var title: String { get }
-    /// Quickly track what this stream is. Ex. video, audio, subtitles.
-    var type: StreamType { get }
-    /// The bitrate of the stream. Ex. The bitrate for a video stream may be 40,000 Kb/sec.
-    var bitrate: Int { get }
     /// Encoding the stream is using. Ex. The codec for a video stream may be H.264, HEVC, AV9, or VP9.
     var codec: String { get }
     /// Is considered the default stream by the server.
-    var isDefault: Bool { get }
+    var isDefault: Bool { get set }
 }
+
+public protocol MediaVideoStreamProtocol: MediaStreamProtocol {
+    /// The bitrate of the stream in bits per second
+    var bitrate: Int { get }
+    /// The width of the video stream in pixels
+    var width: Int { get }
+    /// The height of the video stream in pixels
+    var height: Int { get }
+}
+
+public protocol MediaAudioStreamProtocol: MediaStreamProtocol {
+    /// The bitrate of the stream in bits per second
+    var bitrate: Int { get }
+}
+
+public protocol MediaSubtitleStreamProtocol: MediaStreamProtocol { }
 
 /// Describes a chapter of content within a piece of media
 public protocol MediaChapterProtocol {

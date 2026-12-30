@@ -237,16 +237,16 @@ public final class TVPlayerViewModel: AVPlayerViewModelProtocol, Hashable {
     /// - Parameter episode: Episode to transition into
     public func newPlayer(episode: any TVEpisodeProtocol) {
         guard let oldVideoStream = self.mediaSource.videoStreams.first(where: { self.playerProgress?.videoID == $0.id }),
-              let newVideoStream = episode.mediaSources.first?.getSimilarStream(baseStream: oldVideoStream, streamType: .video),
+              let newVideoStream = episode.mediaSources.first?.getSimilarStream(from: oldVideoStream),
               let oldAudioStream = self.mediaSource.audioStreams.first(where: { self.playerProgress?.audioID == $0.id }),
-              let newAudioStream = episode.mediaSources.first?.getSimilarStream(baseStream: oldAudioStream, streamType: .audio)
+              let newAudioStream = episode.mediaSources.first?.getSimilarStream(from: oldAudioStream)
                 else {
             Log.warning("Failed to find similar streams for \(episode.title)")
             return
         }
         var newSubtitleStream: (any MediaStreamProtocol)?
         if let oldSubtitleStream = mediaSource.subtitleStreams.first(where: { self.playerProgress?.subtitleID == $0.id }) {
-            newSubtitleStream = episode.mediaSources.first?.getSimilarStream(baseStream: oldSubtitleStream, streamType: .subtitle)
+            newSubtitleStream = episode.mediaSources.first?.getSimilarStream(from: oldSubtitleStream)
         }
         self.savePlaybackDate()
 
