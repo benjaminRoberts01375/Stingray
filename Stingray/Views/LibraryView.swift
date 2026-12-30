@@ -181,6 +181,23 @@ public struct FilteredMediaGridView<ButtonContent: View>: View {
             if self.settings.showFilters && self.settings.showSorting { Divider() }
             if self.settings.showSorting {
                 Menu { // Sort by
+                    switch self.sortBy { // Sorting options for the sort type
+                    case .random:
+                        Button { self.randomSeed = .random(in: .min ... .max) }
+                        label: { Text("Reshuffle") }
+                    case .duration, .releaseDate, .sortTitle, .title:
+                        Button { self.sortOrderAscending = true }
+                        label: {
+                            if self.sortOrderAscending { Label("Ascending", systemImage: "checkmark") }
+                            else { Text("Ascending") }
+                        }
+                        Button { self.sortOrderAscending = false }
+                        label: {
+                            if self.sortOrderAscending { Text("Descending") }
+                            else { Label("Descending", systemImage: "checkmark") }
+                        }
+                    }
+                    Divider()
                     ForEach(SortType.allCases, id: \.self) { sortBy in
                         Button {
                             // Reshuffle every time Random is chosen, even if it's already selected.
@@ -194,19 +211,10 @@ public struct FilteredMediaGridView<ButtonContent: View>: View {
                     }
                 }
                 label: { Text("Sort By: \(self.sortBy.rawValue)") }
-                if self.sortBy == .random { // Reshuffle
-                    Button { self.randomSeed = .random(in: .min ... .max) }
-                    label: { Text("Reshuffle") }
-                }
-                else { // Sort order
-                    Button { self.sortOrderAscending.toggle() }
-                    label: {
-                        if self.sortOrderAscending { Text("Sort Order: Ascending") }
-                        else { Text("Sort Order: Descending") }
-                    }
-                }
             }
-            if (self.settings.showFilters || self.settings.showSorting) && ButtonContent.self != EmptyView.self { Divider() }
+            if (self.settings.showFilters || self.settings.showSorting) && ButtonContent.self != EmptyView.self {
+                Divider()
+            }
             self.additionalButtons()
         }
     }
@@ -623,6 +631,7 @@ public final class PreviewGridMovie: MovieProtocol {
         set { self.base.specialFeatures = newValue }
     }
     public var chapters: [any MediaChapterProtocol] = []
+    public var pixelCounts: Set<Int> { self.base.pixelCounts }
 
     /// Creates a placeholder movie
     /// - Parameters:
