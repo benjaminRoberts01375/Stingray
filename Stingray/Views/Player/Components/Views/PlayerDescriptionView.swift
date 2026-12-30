@@ -123,6 +123,7 @@ fileprivate struct PlayerDescriptionView: View {
 
 /// A placeholder episode
 fileprivate struct PreviewEpisode: TVEpisodeProtocol {
+    let pixelCounts: Set<Int> = [1920 * 1080]
     let id = UUID().uuidString
     let title: String
     let episodeNumber: Int

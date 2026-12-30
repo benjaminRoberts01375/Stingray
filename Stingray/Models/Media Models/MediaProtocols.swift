@@ -19,6 +19,8 @@ public protocol MetadataProtocol: Identifiable, Displayable {
     var sortTitle: String { get }
     /// List of genres that describe the media. Ex `["Action", "Adventure", "Drama"]`
     var genres: Set<String> { get set }
+    /// Total number of pixels for each media source
+    var pixelCounts: Set<Int> { get }
 }
 
 /// The descriptive metadata shared by every kind of media, independent of how it is played.

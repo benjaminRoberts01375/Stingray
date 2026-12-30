@@ -32,6 +32,15 @@ public final class MovieModel: MovieProtocol, Decodable {
     public var mediaSources: [any MediaSourceProtocol]
     public var specialFeatures: SpecialFeaturesStatus
     public var chapters: [any MediaChapterProtocol]
+    public var pixelCounts: Set<Int> {
+        var pixelCounts: Set<Int> = Set()
+        for mediaSource in mediaSources {
+            for videoStream in mediaSource.videoStreams {
+                pixelCounts.insert(videoStream.width * videoStream.height)
+            }
+        }
+        return pixelCounts
+    }
 
     // Hashable conformance
     public func hash(into hasher: inout Hasher) { hasher.combine(id) }

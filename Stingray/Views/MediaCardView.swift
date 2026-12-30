@@ -259,6 +259,7 @@ fileprivate final class PreviewCardMovie: MovieProtocol {
         set { self.base.specialFeatures = newValue }
     }
     var chapters: [any MediaChapterProtocol] = []
+    var pixelCounts: Set<Int> { self.base.pixelCounts }
 
     /// Creates a placeholder movie
     /// - Parameters:

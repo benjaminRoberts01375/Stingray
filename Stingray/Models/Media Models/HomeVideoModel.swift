@@ -28,6 +28,15 @@ public final class HomeVideoModel: HomeVideoProtocol, Decodable {
     public var people: [any MediaPersonProtocol]
     public var mediaSources: [any MediaSourceProtocol]
     public var tagline: String?
+    public var pixelCounts: Set<Int> {
+        var pixelCounts: Set<Int> = Set()
+        for mediaSource in mediaSources {
+            for videoStream in mediaSource.videoStreams {
+                pixelCounts.insert(videoStream.width * videoStream.height)
+            }
+        }
+        return pixelCounts
+    }
 
     // Hashable conformance
     public func hash(into hasher: inout Hasher) { hasher.combine(id) }

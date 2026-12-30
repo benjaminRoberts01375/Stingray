@@ -73,6 +73,7 @@ public final class PreviewMedia: MediaMetadataProtocol, SpecialFeaturesProtocol 
     )
     public let imageTags: (any MediaImagesProtocol)? = MediaImages(thumbnail: "Example", logo: "Example", primary: "Example")
     public var specialFeatures: SpecialFeaturesStatus
+    public let pixelCounts: Set<Int> = [1920 * 1080]
 
     /// Creates placeholder media
     /// - Parameters:

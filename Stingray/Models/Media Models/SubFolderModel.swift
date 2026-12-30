@@ -27,6 +27,18 @@ public final class SubFolderModel: SubFolderProtocol, Decodable {
     public let people: [any MediaPersonProtocol]
     public let imageBlurHashes: (any MediaImagesProtocol)?
     public let imageTags: (any MediaImagesProtocol)?
+    public var pixelCounts: Set<Int> {
+        var pixelCounts: Set<Int> = Set()
+        switch self.media {
+        case .loading, .unloaded: return pixelCounts
+        case .complete(let medias, _), .partial(let medias, _):
+            for media in medias {
+                guard let mediaPixelCounts = media.pixelCounts else { continue }
+                pixelCounts.formUnion(mediaPixelCounts)
+            }
+            return pixelCounts
+        }
+    }
 
     public enum CodingKeys: String, CodingKey {
         case id = "Id"

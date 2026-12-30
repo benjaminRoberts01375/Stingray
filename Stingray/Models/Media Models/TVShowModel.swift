@@ -43,6 +43,8 @@ public protocol TVEpisodeProtocol: Displayable {
     var people: [any MediaPersonProtocol] { get }
     /// The chapters for just this episode
     var chapter: [any MediaChapterProtocol] { get }
+    /// Total number of pixels for each media source
+    var pixelCounts: Set<Int> { get }
 }
 
 /// Track the loading status of TV Seasons
@@ -65,6 +67,19 @@ public final class TVShowModel: TVShowProtocol, Decodable {
     public var people: [any MediaPersonProtocol]
     public var specialFeatures: SpecialFeaturesStatus
     public var seasons: TVSeasonsStatus
+    public var pixelCounts: Set<Int> {
+        var pixelCounts: Set<Int> = Set()
+        switch self.seasons {
+        case .error, .loading, .unloaded: return pixelCounts
+        case .complete(let seasons):
+            for season in seasons {
+                for episode in season.episodes {
+                    pixelCounts.formUnion(episode.pixelCounts)
+                }
+            }
+            return pixelCounts
+        }
+    }
 
     // Hashable conformance
     public func hash(into hasher: inout Hasher) { hasher.combine(id) }
@@ -304,6 +319,15 @@ public final class TVEpisode: TVEpisodeProtocol {
     public var overview: String?
     public let people: [any MediaPersonProtocol]
     public let chapter: [any MediaChapterProtocol]
+    public var pixelCounts: Set<Int> {
+        var pixelCounts: Set<Int> = Set()
+        for mediaSource in mediaSources {
+            for videoStream in mediaSource.videoStreams {
+                pixelCounts.insert(videoStream.width * videoStream.height)
+            }
+        }
+        return pixelCounts
+    }
 
     /// Creates an episode. Built by `TVSeason.decodeSeasons(from:)` rather than decoded directly.
     /// - Parameters:

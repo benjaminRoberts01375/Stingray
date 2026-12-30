@@ -822,6 +822,7 @@ fileprivate final class PreviewTVShow: TVShowProtocol {
         get { self.base.specialFeatures }
         set { self.base.specialFeatures = newValue }
     }
+    var pixelCounts: Set<Int> { self.base.pixelCounts }
 
     /// Creates a placeholder show
     /// - Parameter seasons: Season loading status

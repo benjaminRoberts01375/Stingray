@@ -264,6 +264,8 @@ fileprivate enum ButtonType: Hashable {
 
 /// A placeholder movie with media sources, forwarding its metadata to `PreviewMedia`
 fileprivate final class PreviewMovie: MovieProtocol {
+    let pixelCounts: Set<Int> = [1920 * 1080]
+
     private let base = PreviewMedia()
     let mediaSources: [any MediaSourceProtocol]
 

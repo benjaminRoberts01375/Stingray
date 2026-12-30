@@ -65,6 +65,7 @@ fileprivate final class ExampleMedia: MovieProtocol {
     public let mediaSources: [any MediaSourceProtocol]
     public var specialFeatures: SpecialFeaturesStatus
     public var chapters: [any MediaChapterProtocol]
+    public let pixelCounts: Set<Int> = [1920 * 1080]
 
     public static func == (lhs: ExampleMedia, rhs: ExampleMedia) -> Bool {
         return lhs.id == rhs.id
