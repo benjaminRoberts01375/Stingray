@@ -460,6 +460,7 @@ fileprivate struct AccessibilitySettingsView: View {
                         else { Text(language.name ?? String(localized: "Unknown")) }
                     }
                 }
+                Text("Don't see your language? Contribute on GitHub at benjaminRoberts01375/Stingray!")
             }
             DoubleButtonView(label: "Load Poster Art", sublabel: self.settings.loadThumbnailArt ? "Enabled" : "Disabled") {
                 self.settings.loadThumbnailArt.toggle()
