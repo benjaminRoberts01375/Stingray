@@ -145,11 +145,15 @@ public struct TVShowDetailView: View {
                     }
 
                     // Metadata
-                    HStack(alignment: .top) {
-                        MediaOverviewView(media: self.media)
-                            .focused($focus, equals: .overview)
-                        MediaMetadataView(media: self.media)
-                            .focused($focus, equals: .metadata)
+                    // Skipped entirely when both panels would only show their "not available" placeholders
+                    if !self.media.description.isEmpty ||
+                        !self.media.genres.isEmpty || self.media.releaseDate != nil || self.media.maturity != nil {
+                        HStack(alignment: .top) {
+                            MediaOverviewView(media: self.media)
+                                .focused($focus, equals: .overview)
+                            MediaMetadataView(media: self.media)
+                                .focused($focus, equals: .metadata)
+                        }
                     }
 
                     // Special features

@@ -71,6 +71,7 @@ Configure Stingray to look and feel how you want it.
     - Support the built-in chapter selector
     - Filter library sections that are empty
     - Hide the episode picker if there's just 1 episode
+    - Hide empty description + empty metadata
   - Library
     - Libraries can be nested
     - Overhaul searching
