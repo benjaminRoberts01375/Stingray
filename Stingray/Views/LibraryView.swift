@@ -62,6 +62,55 @@ public struct LibraryView: View {
     }
 }
 
+/// A descriptor of some resolution
+fileprivate enum ScreenResolution: CaseIterable {
+    case extreme
+    case eightK
+    case fourK
+    case fullHD
+    case HD
+    case SD
+    case low
+    
+    /// Denotes the maximum resolution before being considered the next tier. Calculated using 2:1 aspect ratios
+    public var pixelCount: Int {
+        switch self {
+        case .extreme: return 37_324_801 // Do not use this value
+        case .eightK: return 37_324_800 // 7680x4320
+        case .fourK: return 9_331_200 // 4096x2160
+        case .fullHD: return 2_332_800 // 1920x1080
+        case .HD: return 1_036_800 // 1280×720
+        case .SD: return 460_800 // 888x480
+        case .low: return 259_200 // 720x360 and below
+        }
+    }
+
+    /// Translatable labels
+    public var label: LocalizedStringKey {
+        switch self {
+        case .extreme: "Extreme"
+        case .eightK: "8k"
+        case .fourK: "4k"
+        case .fullHD: "FHD"
+        case .HD: "HD"
+        case .SD: "SD"
+        case .low: "Low"
+        }
+    }
+    
+    /// Create a resolution type from some actual resolution
+    /// - Parameter resolution: Actual resolution
+    public init(resolution: Int) {
+        if resolution > Self.eightK.pixelCount { self = .extreme }
+        else if resolution > Self.fourK.pixelCount { self = .eightK }
+        else if resolution > Self.fullHD.pixelCount { self = .fourK }
+        else if resolution > Self.HD.pixelCount { self = .fullHD }
+        else if resolution > Self.SD.pixelCount { self = .HD }
+        else if resolution > Self.low.pixelCount { self = .SD }
+        else { self = .low }
+    }
+}
+
 /// A media grid preceded by a scrolling row of filter, sort, and caller-supplied buttons. Filtering and sorting happen here
 /// rather than on the server, since all media is already local.
 public struct FilteredMediaGridView<ButtonContent: View>: View {
@@ -82,6 +131,10 @@ public struct FilteredMediaGridView<ButtonContent: View>: View {
     /// Width of the button row's scroll view. A `ScrollView` proposes an unbounded width to its content, so the
     /// visible width has to be measured and fed back in as a minimum to keep short rows centered.
     @State private var buttonRowContainerWidth: CGFloat = 0
+    /// Denotes the maximum allowed resolution to display for each media
+    @State private var minimumResolution: ScreenResolution = .low
+    /// Denotes the minimum allowed resolution to display for each media
+    @State private var maximumResolution: ScreenResolution = .extreme
 
     @Binding public var navigation: NavigationPath
 
@@ -107,6 +160,8 @@ public struct FilteredMediaGridView<ButtonContent: View>: View {
                             sortBy: self.sortBy,
                             appliedGenreFilters: self.appliedGenreFilters,
                             appliedMaturityRatingFilters: self.appliedMaturityRatingFilters,
+                            minimumResolution: self.minimumResolution,
+                            maximumResolution: self.maximumResolution,
                             randomSeed: self.randomSeed,
                             sortOrderAscending: self.sortOrderAscending
                         )
@@ -118,6 +173,59 @@ public struct FilteredMediaGridView<ButtonContent: View>: View {
     @ViewBuilder private var buttonRow: some View {
         HStack(spacing: 25) {
             if self.settings.showFilters {
+                Menu { // Resolutions
+                    if self.maximumResolution != .extreme || self.minimumResolution != .low { // Reset
+                        Button(role: .destructive) {
+                            self.maximumResolution = .extreme
+                            self.minimumResolution = .low
+                        }
+                        label: { Label("Reset Resolution Filters", systemImage: "xmark.circle") }
+                        Divider()
+                    }
+
+                    Menu { // Max resolution
+                        ForEach(ScreenResolution.allCases, id: \.pixelCount) { resolution in
+                            Button { self.maximumResolution = resolution }
+                            label: {
+                                if self.maximumResolution == resolution { Label(resolution.label, systemImage: "checkmark") }
+                                else { Text(resolution.label) }
+                            }
+                        }
+                    }
+                    label: {
+                        Text("Maximum Resolution")
+                        Text(self.maximumResolution.label)
+                    }
+
+                    Menu { // Min resolution
+                        ForEach(ScreenResolution.allCases, id: \.pixelCount) { resolution in
+                            Button { self.minimumResolution = resolution }
+                            label: {
+                                if self.minimumResolution == resolution { Label(resolution.label, systemImage: "checkmark") }
+                                else { Text(resolution.label) }
+                            }
+                        }
+                    }
+                    label: {
+                        Text("Minimum Resolution")
+                        Text(self.minimumResolution.label)
+                    }
+                }
+                label: {
+                    if self.maximumResolution == .extreme && self.minimumResolution == .low {
+                        Text("Resolutions")
+                    }
+                    else if self.maximumResolution != .extreme && self.minimumResolution == .low {
+                        Text("Resolutions: ≤\(Text(self.maximumResolution.label))")
+                    }
+                    else if self.maximumResolution == .extreme && self.minimumResolution != .low {
+                        Text("Resolutions: ≥\(Text(self.minimumResolution.label))")
+                    }
+                    else {
+                        Text("Resolutions: \(Text(self.minimumResolution.label))-\(Text(self.maximumResolution.label))")
+                    }
+                }
+
                 Menu { // Genres
                     // Clear action at the top, only when something is selected.
                     if !self.appliedGenreFilters.isEmpty {
@@ -322,6 +430,8 @@ fileprivate struct MediaStorageSection: Identifiable {
         sortBy: SortType,
         appliedGenreFilters: Set<String>,
         appliedMaturityRatingFilters: Set<String>,
+        minimumResolution: ScreenResolution,
+        maximumResolution: ScreenResolution,
         randomSeed: UInt64,
         sortOrderAscending: Bool
     ) -> MediaStorageSection {
@@ -336,6 +446,17 @@ fileprivate struct MediaStorageSection: Identifiable {
             // Keep only media that has every applied maturity
             filtered = filtered.filter { model in
                 appliedMaturityRatingFilters.contains(model.mediaMetadata?.maturity ?? "")
+            }
+        }
+        if minimumResolution != .low || maximumResolution != .extreme {
+            // Keep only media with at least one source whose resolution tier falls within the selected range.
+            // Tiers are compared by their pixel count ceilings, so a min above the max matches nothing.
+            if minimumResolution.pixelCount > maximumResolution.pixelCount { filtered = [] }
+            else {
+                let allowedTiers = minimumResolution.pixelCount ... maximumResolution.pixelCount
+                filtered = filtered.filter { model in
+                    (model.pixelCounts ?? []).contains { allowedTiers.contains(ScreenResolution(resolution: $0).pixelCount) }
+                }
             }
         }
 

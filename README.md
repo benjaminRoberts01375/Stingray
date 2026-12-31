@@ -80,6 +80,7 @@ Configure Stingray to look and feel how you want it.
       - Search word-by-word instead of entire strings
       - Drops the translated word "and"
     - Combine sorting actions into sort menu
+    - Support filtering based on resolution using the "Low," "SD," "HD," "Full HD," "4k," and "Extreme" filters
   - Player
     - Chapters are now requested, stored, and parsed for movies and show episodes
 - Cleanups
