@@ -455,15 +455,14 @@ fileprivate struct MediaStorageSection: Identifiable {
                 appliedMaturityRatingFilters.contains(model.mediaMetadata?.maturity ?? "")
             }
         }
-        if minimumResolution != .low || maximumResolution != .extreme {
-            // Keep only media with at least one source whose resolution tier falls within the selected range.
-            // Tiers are compared by their pixel count ceilings, so a min above the max matches nothing.
-            if minimumResolution.pixelCount > maximumResolution.pixelCount { filtered = [] }
-            else {
-                let allowedTiers = minimumResolution.pixelCount ... maximumResolution.pixelCount
-                filtered = filtered.filter { model in
-                    (model.pixelCounts ?? []).contains { allowedTiers.contains(ScreenResolution(resolution: $0).pixelCount) }
+        if (minimumResolution != .low || maximumResolution != .extreme) && // Only filter when needed
+            minimumResolution.pixelCount <= maximumResolution.pixelCount { // If min > max, skip this
+            let resRange = minimumResolution.pixelCount...maximumResolution.pixelCount
+            filtered = filtered.filter { media in
+                if let maxRes = media.media?.pixelCounts.max(), let minRes = media.media?.pixelCounts.min() {
+                    return resRange.contains(maxRes) || resRange.contains(minRes)
                 }
+                return false
             }
         }
 
