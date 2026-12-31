@@ -190,6 +190,8 @@ public struct FilteredMediaGridView<ButtonContent: View>: View {
                                 if self.maximumResolution == resolution { Label(resolution.label, systemImage: "checkmark") }
                                 else { Text(resolution.label) }
                             }
+                            // A maximum below the current minimum would match nothing
+                            .disabled(resolution.pixelCount < self.minimumResolution.pixelCount)
                         }
                     }
                     label: {
@@ -204,6 +206,8 @@ public struct FilteredMediaGridView<ButtonContent: View>: View {
                                 if self.minimumResolution == resolution { Label(resolution.label, systemImage: "checkmark") }
                                 else { Text(resolution.label) }
                             }
+                            // A minimum above the current maximum would match nothing
+                            .disabled(resolution.pixelCount > self.maximumResolution.pixelCount)
                         }
                     }
                     label: {
