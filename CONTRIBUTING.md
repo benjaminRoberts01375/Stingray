@@ -4,7 +4,7 @@ We appreciate every contribution, and we're happy about every new contributor. S
 
 ## Getting Started (Software Developers)
 
-1. Get a Mac and Apple TV. While an Apple TV is optional, it makes development significantly easier since the simulator doesn't support every feature an Apple TV does (like PiP). One important note is that a developer account isn't needed to actually develop, though it can make life easier as it prolongs the amount of time an application (like Stingray) can be installed for (from 1 Week to 1 Year). Additionally, while Stingray doesn't require any of Apple's server APIs, if it one day does, an Apple Developer Account will be required.
+1. Get a Mac and Apple TV. While an Apple TV is optional, it makes development significantly easier since the simulator doesn't support every feature an Apple TV does (like PiP). One important note is that a developer account isn't needed to actually develop, though it can make life easier as it prolongs the amount of time an application (like Stingray) can be installed for (from one week to one year). Additionally, while Stingray doesn't require any of Apple's server APIs, if it one day does, an Apple Developer Account will be required.
 2. Download [Xcode](https://apps.apple.com/us/app/xcode/id497799835?mt=12) for development, which will allow you to connect to physical devices and simulators. We do use a couple packages which are already set up with the included Xcode project file.
 3. Finally if you want to run Stingray on a physical device or simulator, you'll need to setup a team within Xcode:
     1. In Xcode, open settings by either going to `Xcode > Settings...` or using `Command + ,`
@@ -24,21 +24,23 @@ We appreciate every contribution, and we're happy about every new contributor. S
 
 ## Getting Started (Translators)
 
-Translations are always welcome, and can be added easily via Xcode. Xcode can be downloaded freely via the [Mac App Store](https://apps.apple.com/us/app/xcode/id497799835?mt=12). This is a large application at about 12 gigabytes when installed.
+Translations are always welcome, and can be added easily via Xcode. Xcode can be downloaded freely via the [Mac App Store](https://apps.apple.com/us/app/xcode/id497799835?mt=12), and is a large application at about 10-12 gigabytes when installed.
 
 ### Adding a Language
 
 1. Adding a language can be done by open the project in Xcode.
-2. Click on the `Localizable` file.
+2. In the left pane, expand Stingray (the blue icon), Stingray (the folder), and click on the `Localizable` file (blue lines icon). <img width="424" height="404" alt="Localizable File Picker" src="https://github.com/user-attachments/assets/cbbb5096-cda5-4063-b679-1cfd1e578347" />
+
 3. Press the `+` icon at the bottom. This will add the language to the project and provide the original English variants as a reference.
 
 ### Contributing to an Existing Language
 
 1. Make sure to read the General section below, particularly about which branch to fork.
 2. Hit `Command + B` to build the project to ensure all the translations are up-to-date.
-3. Open the `Localizable` file.
+3. In the left pane, expand Stingray (the blue icon), Stingray (the folder), and click on the `Localizable` file (blue lines icon). <img width="424" height="404" alt="Localizable File Picker" src="https://github.com/user-attachments/assets/cbbb5096-cda5-4063-b679-1cfd1e578347" />
 4. Select the language you wish to translate for, and find instances where a `Key` has a missing or incorrect translation.
     1. You may notice symbols like `$l`, `%1$l`, or `%@`. These are dynamic strings that can have data loaded into them, like a person's name. Make sure they make it into the translations. Check the English language for strong examples.
+<img width="1642" height="399" alt="Translations" src="https://github.com/user-attachments/assets/6a7873d9-9b44-4aa4-a4f1-852c6879b9f9" />
 
 ## General
 
@@ -49,7 +51,7 @@ Translations are always welcome, and can be added easily via Xcode. Xcode can be
 
 ## Finding Work
   
-  Stingray is young still, so feel free to tackle [open issues](https://github.com/benjaminRoberts01375/Stingray/issues).
+Stingray is young still, so feel free to tackle [open issues](https://github.com/benjaminRoberts01375/Stingray/issues).
 
 ## Use of Generative AI
 
