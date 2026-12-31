@@ -69,6 +69,7 @@ Configure Stingray to look and feel how you want it.
       - When there are more than 7 libraries, an "All Libraries" tab is created
     - Shrink player tab heights to 350pt
     - Support the built-in chapter selector
+    - Filter library sections that are empty
   - Library
     - Libraries can be nested
     - Overhaul searching

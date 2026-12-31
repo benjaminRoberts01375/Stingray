@@ -168,6 +168,7 @@ public struct FilteredMediaGridView<ButtonContent: View>: View {
                 )
         }
         return sortedMedia
+            .filter { !$0.items.isEmpty }
     }
 
     @ViewBuilder private var buttonRow: some View {
