@@ -107,6 +107,7 @@ public struct MovieDetailView: View {
                     }
                 }
             }
+            .contentMargins(.bottom, 60, for: .scrollContent)
             .scrollClipDisabled()
             .padding(32)
             .offset(y: shouldRevealBottomShelf ? 0 : 500)

@@ -189,6 +189,7 @@ public struct TVShowDetailView: View {
                     }
                 }())
             }
+            .contentMargins(.bottom, 60, for: .scrollContent)
             .scrollClipDisabled()
             .padding(32)
             .offset(y: self.shouldRevealBottomShelf ? 0 : 500)
