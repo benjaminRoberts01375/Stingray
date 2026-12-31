@@ -2327,6 +2327,9 @@
         }
       }
     },
+    "Resolution: %@" : {
+      "comment" : "List some resolution"
+    },
     "Resolutions" : {
       "comment" : "A label for several resolutions"
     },
