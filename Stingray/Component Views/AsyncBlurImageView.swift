@@ -63,6 +63,7 @@ public struct AsyncBlurImageView: View {
                                     .resizable()
                                     .frame(width: geo.size.width, height: geo.size.height)
                                     .blur(radius: 30)
+                                    .scaleEffect(x: 1.2, y: 1.2)
                                 image // Actual image
                                     .resizable()
                                     .aspectRatio(contentMode: self.scaleType)

@@ -90,6 +90,7 @@ Configure Stingray to look and feel how you want it.
     - Fix focus between episode and play button with 1 episode
     - Fix special features not triggering scroll
     - Fix rare case where content in a detail media view clips the bottom edge of the screen
+    - Mitigate incorrect blur hash bleeding through the loaded image blur
 - Cleanups
   - MediaStorage.readablePlural just use a LocalizedStringKey type
   - Separate the three main stream types from `MediaStream` into `MediaVideoStream`, `MediaAudioStream`, and `MediaSubtitleStream`
