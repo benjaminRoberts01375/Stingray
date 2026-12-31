@@ -81,7 +81,7 @@ public struct TVShowDetailView: View {
                 .focused($focus, equals: .play)
                 .disabled({
                     switch self.focus {
-                    case .play, .overview, .metadata, .season, .person, nil: return false
+                    case .play, .overview, .metadata, .season, .specialFeature, .person, nil: return false
                     case .media, .episodeDetails: return !self.media.seasons.contentAvailable
                     }
                 }())
@@ -162,6 +162,7 @@ public struct TVShowDetailView: View {
                         streamingService: self.streamingService,
                         media: self.media
                     )
+                    .focused($focus, equals: .specialFeature)
 
                     // People
                     if !self.media.people.isEmpty {
@@ -202,7 +203,7 @@ public struct TVShowDetailView: View {
         .defaultFocus($focus, .play)
         .onChange(of: self.focus) { _, newValue in
             switch newValue {
-            case .media, .episodeDetails, .season, .overview, .metadata, .person:
+            case .media, .episodeDetails, .season, .overview, .metadata, .specialFeature, .person:
                 self.shouldBackgroundBlur = true
                 self.shouldRevealBottomShelf = true
             case .play:
@@ -373,7 +374,7 @@ fileprivate struct SeasonSelectorView: View {
                     case .play, .overview, .metadata: return true
                     case .media(let mediaID), .episodeDetails(let mediaID): return !season.episodes.contains { $0.id == mediaID }
                     case nil: return season.id != self.lastFocusedSeasonID
-                    case .season, .person: return false
+                    case .season, .specialFeature, .person: return false
                     }
                 }())
         }
@@ -640,6 +641,8 @@ fileprivate enum ButtonType: Hashable {
     case metadata
     /// The cast and crew row
     case person
+    /// The extras row
+    case specialFeature
 }
 
 // MARK: Previews
