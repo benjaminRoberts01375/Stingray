@@ -177,21 +177,63 @@ public struct MediaSourceTests {
     }
 }
 
-/// Tests for decoding `MediaStream` (main actor isolated for decoding)
-@Suite("Media Stream Init")
+/// Tests for decoding `MediaVideoStream` (main actor isolated for decoding)
+@Suite("Media Video Stream Init")
 @MainActor
-public struct MediaStreamTests {
+public struct MediaVideoStreamTests {
     /// Test that every field lands on the right property
     @Test
     public func decodesAllFields() throws {
-        let stream = try decode(MediaStream.self, from: """
+        let stream = try decode(MediaVideoStream.self, from: """
+        {"Index": 0, "DisplayTitle": "1080p HEVC", "Type": "Video", "BitRate": 8000000, "Codec": "hevc", "IsDefault": true,
+        "Width": 1920, "Height": 1080}
+        """)
+
+        #expect(stream.id == "0")
+        #expect(stream.title == "1080p HEVC")
+        #expect(stream.bitrate == 8_000_000)
+        #expect(stream.codec == "hevc")
+        #expect(stream.isDefault)
+        #expect(stream.width == 1920)
+        #expect(stream.height == 1080)
+    }
+
+    /// Test that an empty object still decodes, using a placeholder for every field
+    @Test
+    public func missingFieldsFallBack() throws {
+        let stream = try decode(MediaVideoStream.self, from: "{}")
+
+        #expect(!stream.id.isEmpty)
+        #expect(stream.title == "Unknown stream")
+        #expect(stream.bitrate == 10_000_000)
+        #expect(stream.codec.isEmpty)
+        #expect(!stream.isDefault)
+        #expect(stream.width == 0)
+        #expect(stream.height == 0)
+    }
+
+    /// Test that AV1 streams ask for a higher bitrate when the Apple TV can't decode AV1, since they'll be transcoded
+    @Test
+    public func av1BoostsBitrate() throws {
+        let stream = try decode(MediaVideoStream.self, from: #"{"Type": "Video", "BitRate": 1000, "Codec": "av1"}"#)
+        #expect(stream.bitrate == (AppleTVCapabilities.current.supportsAV1 ? 1000 : 1750))
+    }
+}
+
+/// Tests for decoding `MediaAudioStream` (main actor isolated for decoding)
+@Suite("Media Audio Stream Init")
+@MainActor
+public struct MediaAudioStreamTests {
+    /// Test that every field lands on the right property
+    @Test
+    public func decodesAllFields() throws {
+        let stream = try decode(MediaAudioStream.self, from: """
         {"Index": 1, "DisplayTitle": "English", "Type": "Audio", "BitRate": 320000, "Codec": "aac", "IsDefault": true}
         """)
 
         #expect(stream.id == "1")
         #expect(stream.title == "English")
-        #expect(stream.type == .audio)
-        #expect(stream.bitrate == 320000)
+        #expect(stream.bitrate == 320_000)
         #expect(stream.codec == "aac")
         #expect(stream.isDefault)
     }
@@ -199,21 +241,42 @@ public struct MediaStreamTests {
     /// Test that an empty object still decodes, using a placeholder for every field
     @Test
     public func missingFieldsFallBack() throws {
-        let stream = try decode(MediaStream.self, from: "{}")
+        let stream = try decode(MediaAudioStream.self, from: "{}")
 
         #expect(!stream.id.isEmpty)
         #expect(stream.title == "Unknown stream")
-        #expect(stream.type == .unknown)
-        #expect(stream.bitrate == 10000)
+        #expect(stream.bitrate == 320_000)
         #expect(stream.codec.isEmpty)
         #expect(!stream.isDefault)
     }
+}
 
-    /// Test that AV1 streams ask for a higher bitrate when the Apple TV can't decode AV1, since they'll be transcoded
+/// Tests for decoding `MediaSubtitleStream` (main actor isolated for decoding)
+@Suite("Media Subtitle Stream Init")
+@MainActor
+public struct MediaSubtitleStreamTests {
+    /// Test that every field lands on the right property
     @Test
-    public func av1BoostsBitrate() throws {
-        let stream = try decode(MediaStream.self, from: #"{"Type": "Video", "BitRate": 1000, "Codec": "av1"}"#)
-        #expect(stream.bitrate == (AppleTVCapabilities.current.supportsAV1 ? 1000 : 1750))
+    public func decodesAllFields() throws {
+        let stream = try decode(MediaSubtitleStream.self, from: """
+        {"Index": 3, "DisplayTitle": "English [CC]", "Type": "Subtitle", "Codec": "srt", "IsDefault": true}
+        """)
+
+        #expect(stream.id == "3")
+        #expect(stream.title == "English [CC]")
+        #expect(stream.codec == "srt")
+        #expect(stream.isDefault)
+    }
+
+    /// Test that an empty object still decodes, using a placeholder for every field
+    @Test
+    public func missingFieldsFallBack() throws {
+        let stream = try decode(MediaSubtitleStream.self, from: "{}")
+
+        #expect(!stream.id.isEmpty)
+        #expect(stream.title == "Unknown stream")
+        #expect(stream.codec.isEmpty)
+        #expect(!stream.isDefault)
     }
 }
 

@@ -443,29 +443,31 @@ public final class MediaSource: Decodable, MediaSourceProtocol {
             let durationTicks = try container.decodeIfPresent(Int.self, forKey: .duration) ?? .zero
             self.duration = TimeInterval(ticks: durationTicks)
 
-            // Decode streams
-            var list = try container.nestedUnkeyedContainer(forKey: .mediaStreams)
+            // Decode streams. A source without any streams is still valid, so a missing list means no streams.
             var videoStreams: [any MediaVideoStreamProtocol] = []
             var audioStreams: [any MediaAudioStreamProtocol] = []
             var subtitleStreams: [any MediaSubtitleStreamProtocol] = []
-            while !list.isAtEnd {
-                let element = try list.superDecoder()
-                let type = try element.container(keyedBy: StreamKeys.self).decode(String.self, forKey: .type)
+            if container.contains(.mediaStreams), try !container.decodeNil(forKey: .mediaStreams) {
+                var list = try container.nestedUnkeyedContainer(forKey: .mediaStreams)
+                while !list.isAtEnd {
+                    let element = try list.superDecoder()
+                    let type = try element.container(keyedBy: StreamKeys.self).decode(String.self, forKey: .type)
 
-                if type == "Video" {
-                    if let videoStream = try? MediaVideoStream(from: element) { videoStreams.append(videoStream) }
-                    else { Log.warning("Failed to decode video stream from \(name)") }
+                    if type == "Video" {
+                        if let videoStream = try? MediaVideoStream(from: element) { videoStreams.append(videoStream) }
+                        else { Log.warning("Failed to decode video stream from \(name)") }
+                    }
+                    else if type == "Audio" {
+                        if let audioStream = try? MediaAudioStream(from: element) { audioStreams.append(audioStream) }
+                        else { Log.warning("Failed to decode audio stream from \(name)") }
+                    }
+                    else if type == "Subtitle" {
+                        if let subtitleStream = try? MediaSubtitleStream(from: element) { subtitleStreams.append(subtitleStream) }
+                        else { Log.warning("Failed to decode subtitle stream from \(name)") }
+                    }
+                    else if type == "Data" || type == "EmbeddedImage" { /* Do nothing for known unusable data */ }
+                    else { Log.warning("Unknown media stream for media source \(name): \"\(type)\"") } // Log bad streams
                 }
-                else if type == "Audio" {
-                    if let audioStream = try? MediaAudioStream(from: element) { audioStreams.append(audioStream) }
-                    else { Log.warning("Failed to decode audio stream from \(name)") }
-                }
-                else if type == "Subtitle" {
-                    if let subtitleStream = try? MediaSubtitleStream(from: element) { subtitleStreams.append(subtitleStream) }
-                    else { Log.warning("Failed to decode subtitle stream from \(name)") }
-                }
-                else if type == "Data" || type == "EmbeddedImage" { /* Do nothing for known unusable data */ }
-                else { Log.warning("Unknown media stream for media source \(name): \"\(type)\"") } // Log bad streams
             }
             self.videoStreams = videoStreams
             self.audioStreams = audioStreams
@@ -543,7 +545,7 @@ public final class MediaVideoStream: Decodable, MediaVideoStreamProtocol {
     }
 }
 
-/// A single stream containing video content
+/// A single stream containing audio content
 @Observable
 public final class MediaAudioStream: Decodable, MediaAudioStreamProtocol {
     public let id: String
@@ -576,16 +578,16 @@ public final class MediaAudioStream: Decodable, MediaAudioStreamProtocol {
             self.isDefault = try container.decodeIfPresent(Bool.self, forKey: .isDefault) ?? false
             self.bitrate = try container.decodeIfPresent(Int.self, forKey: .bitrate) ?? 320_000 // 320kb/sec
         }
-        catch DecodingError.keyNotFound(let key, _) { throw JSONError.missingKey(key.stringValue, "MediaVideoStream") }
+        catch DecodingError.keyNotFound(let key, _) { throw JSONError.missingKey(key.stringValue, "MediaAudioStream") }
         catch DecodingError.valueNotFound(_, let context) {
-            if let key = context.codingPath.last { throw JSONError.missingContainer(key.stringValue, "MediaVideoStream") }
-            else { throw JSONError.failedJSONDecode("MediaVideoStream", DecodingError.valueNotFound(Any.self, context)) }
+            if let key = context.codingPath.last { throw JSONError.missingContainer(key.stringValue, "MediaAudioStream") }
+            else { throw JSONError.failedJSONDecode("MediaAudioStream", DecodingError.valueNotFound(Any.self, context)) }
         }
-        catch let error { throw JSONError.failedJSONDecode("MediaVideoStream", error) }
+        catch let error { throw JSONError.failedJSONDecode("MediaAudioStream", error) }
     }
 }
 
-/// A single stream containing video content
+/// A single stream containing subtitle content
 @Observable
 public final class MediaSubtitleStream: Decodable, MediaSubtitleStreamProtocol {
     public let id: String
@@ -615,12 +617,12 @@ public final class MediaSubtitleStream: Decodable, MediaSubtitleStreamProtocol {
             self.codec = try container.decodeIfPresent(String.self, forKey: .codec) ?? ""
             self.isDefault = try container.decodeIfPresent(Bool.self, forKey: .isDefault) ?? false
         }
-        catch DecodingError.keyNotFound(let key, _) { throw JSONError.missingKey(key.stringValue, "MediaVideoStream") }
+        catch DecodingError.keyNotFound(let key, _) { throw JSONError.missingKey(key.stringValue, "MediaSubtitleStream") }
         catch DecodingError.valueNotFound(_, let context) {
-            if let key = context.codingPath.last { throw JSONError.missingContainer(key.stringValue, "MediaVideoStream") }
-            else { throw JSONError.failedJSONDecode("MediaVideoStream", DecodingError.valueNotFound(Any.self, context)) }
+            if let key = context.codingPath.last { throw JSONError.missingContainer(key.stringValue, "MediaSubtitleStream") }
+            else { throw JSONError.failedJSONDecode("MediaSubtitleStream", DecodingError.valueNotFound(Any.self, context)) }
         }
-        catch let error { throw JSONError.failedJSONDecode("MediaVideoStream", error) }
+        catch let error { throw JSONError.failedJSONDecode("MediaSubtitleStream", error) }
     }
 }
 

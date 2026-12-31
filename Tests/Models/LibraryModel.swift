@@ -92,7 +92,7 @@ public struct LibraryModelTests {
 
     /// Test that a missing required key reports which key was missing
     /// - Parameter key: Required JSON key to remove
-    @Test(arguments: ["Id", "ParentId", "Name", "SortName"])
+    @Test(arguments: ["Id", "Name"])
     public func missingRequiredKeyThrows(key: String) throws {
         var fields = ["Id": "library1", "ParentId": "root1", "Name": "Movies", "SortName": "movies"]
         fields[key] = nil
@@ -106,6 +106,20 @@ public struct LibraryModelTests {
         }
         #expect(missing == key)
         #expect(object == "LibraryModel")
+    }
+
+    /// Test that a missing sort name falls back to the library's title
+    @Test
+    public func missingSortNameUsesTitle() throws {
+        let library = try decode(LibraryModel.self, from: #"{"Id": "library1", "ParentId": "root1", "Name": "Movies"}"#)
+        #expect(library.sortTitle == "Movies")
+    }
+
+    /// Test that a missing parent ID is replaced with a generated one, rather than failing the library
+    @Test
+    public func missingParentIDIsGenerated() throws {
+        let library = try decode(LibraryModel.self, from: #"{"Id": "library1", "Name": "Movies", "SortName": "movies"}"#)
+        #expect(UUID(uuidString: library.parentID) != nil)
     }
 
     /// Test that a `null` required value reports which key was null

@@ -232,6 +232,8 @@ private struct MockEpisode: TVEpisodeProtocol {
     let mediaSources: [any MediaSourceProtocol]
     let overview: String? = nil
     let people: [any MediaPersonProtocol] = []
+    let chapter: [any MediaChapterProtocol] = []
+    let pixelCounts: Set<Int> = []
     let imageBlurHashes: (any MediaImagesProtocol)? = nil
     let imageTags: (any MediaImagesProtocol)? = nil
 }
@@ -240,9 +242,9 @@ private struct MockEpisode: TVEpisodeProtocol {
 private struct MockMediaSource: MediaSourceProtocol {
     let id = UUID().uuidString
     let name = "Source"
-    let videoStreams: [any MediaStreamProtocol] = []
-    let audioStreams: [any MediaStreamProtocol] = []
-    let subtitleStreams: [any MediaStreamProtocol] = []
+    let videoStreams: [any MediaVideoStreamProtocol] = []
+    let audioStreams: [any MediaAudioStreamProtocol] = []
+    let subtitleStreams: [any MediaSubtitleStreamProtocol] = []
     var startPoint: TimeInterval
     let duration: TimeInterval
 }

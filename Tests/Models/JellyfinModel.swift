@@ -115,6 +115,10 @@ private final class FakeNetwork: AdvancedNetworkProtocol {
         URL(string: "https://jellyfin.test/\(mediaID)/\(imageType.rawValue)/\(width)")
     }
 
+    public func getMediaChapterImageURL(mediaID: String, chapterIndex: Int) -> URL? {
+        URL(string: "https://jellyfin.test/\(mediaID)/Chapter/\(chapterIndex)")
+    }
+
     public func logoutUser(accessToken: String) async {
         loggedOutToken = accessToken
     }
