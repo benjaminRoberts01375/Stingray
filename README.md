@@ -70,6 +70,7 @@ Configure Stingray to look and feel how you want it.
     - Shrink player tab heights to 350pt
     - Support the built-in chapter selector
     - Filter library sections that are empty
+    - Hide the episode picker if there's just 1 episode
   - Library
     - Libraries can be nested
     - Overhaul searching

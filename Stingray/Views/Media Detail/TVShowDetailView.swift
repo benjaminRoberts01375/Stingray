@@ -99,44 +99,46 @@ public struct TVShowDetailView: View {
                     // TV Episodes
                     switch self.media.seasons {
                     case .complete(let seasons):
-                        // Season selector
-                        ScrollViewReader { svrProxy in
-                            if seasons.count > 1 { // Only show if there's multiple seasons
+                        if seasons.reduce(0, { $0 + $1.episodes.count }) > 1 { // Hide the episode picker if there's just 1
+                            // Season selector
+                            ScrollViewReader { svrProxy in
+                                if seasons.count > 1 { // Only show if there's multiple seasons
+                                    ScrollView(.horizontal) {
+                                        HStack {
+                                            SeasonSelectorView(
+                                                focus: $focus,
+                                                seasons: seasons,
+                                                scrollProxy: svrProxy
+                                            )
+                                        }
+                                    }
+                                    .scrollClipDisabled()
+                                    .padding(32)
+                                    .opacity(self.shouldRevealBottomShelf ? 1 : 0)
+                                }
+
+                                // Episode selector
                                 ScrollView(.horizontal) {
-                                    HStack {
-                                        SeasonSelectorView(
+                                    LazyHStack {
+                                        EpisodeSelectorView(
                                             focus: $focus,
+                                            navigation: $navigation,
+                                            media: self.media,
                                             seasons: seasons,
-                                            scrollProxy: svrProxy
+                                            streamingService: self.streamingService
                                         )
                                     }
                                 }
+                                .task {
+                                    if let nextEpisodeID = seasons.nextUp()?.id {
+                                        svrProxy.scrollTo(nextEpisodeID, anchor: .center)
+                                    }
+                                }
                                 .scrollClipDisabled()
-                                .padding(32)
-                                .opacity(self.shouldRevealBottomShelf ? 1 : 0)
+                                .padding(.horizontal)
+                                .padding(.bottom)
+                                .focusSection()
                             }
-
-                            // Episode selector
-                            ScrollView(.horizontal) {
-                                LazyHStack {
-                                    EpisodeSelectorView(
-                                        focus: $focus,
-                                        navigation: $navigation,
-                                        media: self.media,
-                                        seasons: seasons,
-                                        streamingService: self.streamingService
-                                    )
-                                }
-                            }
-                            .task {
-                                if let nextEpisodeID = seasons.nextUp()?.id {
-                                    svrProxy.scrollTo(nextEpisodeID, anchor: .center)
-                                }
-                            }
-                            .scrollClipDisabled()
-                            .padding(.horizontal)
-                            .padding(.bottom)
-                            .focusSection()
                         }
                     case .unloaded, .loading: LoadingView("Loading Seasons...")
                     case .error(let error): ErrorView(error: error, summary: "Failed to Load Seasons")
