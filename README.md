@@ -73,6 +73,7 @@ Configure Stingray to look and feel how you want it.
     - Hide the episode picker if there's just 1 episode
     - Hide empty description + empty metadata
     - Add contribution push in language picker
+    - Add library stats to the search page
   - Library
     - Libraries can be nested
     - Overhaul searching

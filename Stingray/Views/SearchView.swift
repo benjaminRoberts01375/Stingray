@@ -123,6 +123,7 @@ public struct SearchView: View {
             case .notFound: Text("No results for \"\(self.searchText)\"")
             case .empty: EmptyView()
             }
+            LibrariesInfoView(streamingService: self.streamingService)
         }
         .searchable(text: $searchText)
     }
