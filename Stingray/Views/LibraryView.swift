@@ -219,6 +219,9 @@ public struct FilteredMediaGridView<ButtonContent: View>: View {
                     if self.maximumResolution == .extreme && self.minimumResolution == .low {
                         Text("Resolutions")
                     }
+                    else if self.maximumResolution == self.minimumResolution {
+                        Text("Resolution: \(Text(self.maximumResolution.label))")
+                    }
                     else if self.maximumResolution != .extreme && self.minimumResolution == .low {
                         Text("Resolutions: ≤\(Text(self.maximumResolution.label))")
                     }
