@@ -26,9 +26,6 @@ public struct AsyncBlurImageView: View {
     private let imageURL: URL?
     /// Describes the scaling of just the image
     private let scaleType: ContentMode
-    
-    /// Aligns content within the parent ZStack based on desired scaling behavior
-    private var alignment: Alignment { self.scaleType == .fill ? .center : .top }
 
     /// Async load an image with a blur hash placeholder
     /// - Parameters:
@@ -45,7 +42,7 @@ public struct AsyncBlurImageView: View {
     
     public var body: some View {
         GeometryReader { geo in
-            ZStack(alignment: self.alignment) {
+            ZStack(alignment: .center) {
                 if let blurImage {
                     Image(uiImage: blurImage)
                         .resizable()
@@ -67,7 +64,7 @@ public struct AsyncBlurImageView: View {
                                 image // Actual image
                                     .resizable()
                                     .aspectRatio(contentMode: self.scaleType)
-                                    .frame(width: geo.size.width, height: geo.size.height, alignment: self.alignment)
+                                    .frame(width: geo.size.width, height: geo.size.height, alignment: .center)
                                     .clipped()
                             }
                             .frame(width: geo.size.width, height: geo.size.height)
