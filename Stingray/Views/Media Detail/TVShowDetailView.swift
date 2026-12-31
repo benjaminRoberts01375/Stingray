@@ -92,6 +92,8 @@ public struct TVShowDetailView: View {
                     case .complete: break
                     }
                 }
+                .frame(maxWidth: .infinity) // Spans the full width so the focus engine catches it
+                .focusSection()
 
                 VStack {
                     // TV Episodes
@@ -134,6 +136,7 @@ public struct TVShowDetailView: View {
                             .scrollClipDisabled()
                             .padding(.horizontal)
                             .padding(.bottom)
+                            .focusSection()
                         }
                     case .unloaded, .loading: LoadingView("Loading Seasons...")
                     case .error(let error): ErrorView(error: error, summary: "Failed to Load Seasons")
@@ -484,7 +487,8 @@ fileprivate struct EpisodeView: View {
             .offset(y: self.isFocused ? -16 : 0)
             .animation(.easeOut(duration: 0.5), value: self.isFocused)
             .onMoveCommand { direction in
-                if direction == .up,
+                // The season selector only exists with multiple seasons. Otherwise the play button's focus section handles it
+                if direction == .up, self.seasons.count > 1,
                    let seasonID = (self.seasons.first { $0.episodes.contains { $0.id == self.episode.id } }?.id) {
                     self.focus = .season(seasonID)
                 }

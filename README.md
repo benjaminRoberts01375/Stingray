@@ -84,6 +84,8 @@ Configure Stingray to look and feel how you want it.
     - Support filtering based on resolution using the "Low," "SD," "HD," "Full HD," "4k," and "Extreme" filters
   - Player
     - Chapters are now requested, stored, and parsed for movies and show episodes
+  - Bug Fixes
+    - Fix focus between episode and play button with 1 episode
 - Cleanups
   - MediaStorage.readablePlural just use a LocalizedStringKey type
   - Separate the three main stream types from `MediaStream` into `MediaVideoStream`, `MediaAudioStream`, and `MediaSubtitleStream`
